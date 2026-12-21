@@ -1,12 +1,12 @@
 import { EmojiNode } from '@/features/editor/Lexical/nodes/EmojiNode';
 import EmojisPlugin from '@/features/editor/Lexical/plugins/EmojisPlugin';
 import './post-card.css';
-import PostGalleryBackdrop from './PostGalleryBackdrop';
+import PostGallery, { type PostGalleryImage } from './PostGallery';
 import { PostMediaContext } from './PostMediaContext';
 import ViewOnceDust from '@/features/chat/ViewOnceDust';
 import React, { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageCircle, Share, Bookmark, MapPin, Calendar, X, ChevronLeft, ChevronRight, CircleCheck, CheckSquare, ListOrdered, Scale, BarChart3, Loader2, ExternalLink, Sparkles, Globe, Users, HandCoins, Heart, HeartOff, Banana, MoreVertical, Trash2, Flag, Eye } from 'lucide-react';
+import { MessageCircle, Share, Bookmark, MapPin, Calendar, X, CircleCheck, CheckSquare, ListOrdered, Scale, BarChart3, Loader2, ExternalLink, Sparkles, Globe, Users, HandCoins, Heart, HeartOff, Banana, MoreVertical, Trash2, Flag, Eye } from 'lucide-react';
 import CheckInTagArtwork from '@/features/checkin/CheckInTagArtwork';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -133,6 +133,7 @@ interface ApiPost {
     is_public: boolean;
     processing_status?: 'pending' | 'processing' | 'ready' | 'failed';
     processing_error?: string | null;
+    variants?: { image?: Partial<Record<AttachmentVariant, { url?: string }>> };
     file: {
       id: string;
       url: string;
@@ -142,6 +143,7 @@ interface ApiPost {
       size: number;
       name: string;
       created_at: string;
+      variants?: { image?: Partial<Record<AttachmentVariant, { url?: string }>> };
     };
     created_at: string;
     updated_at: string;
@@ -321,6 +323,7 @@ interface PostProps {
   defaultShowReply?: boolean;
   loadChildren?: boolean;
   onUpdatePost?: (updatedPost: ApiPost) => void;
+  revealedPhotoKeys?: Set<string>;
 }
 type ApiAttachment = NonNullable<ApiPost['attachments']>[number];
 type AttachmentVariant = 'icon' | 'thumbnail' | 'small' | 'medium' | 'large' | 'original' | 'poster' | 'preview' | 'low' | 'high';
@@ -531,6 +534,7 @@ const Post: React.FC<PostProps> = ({
   defaultShowReply = false,
   loadChildren = false,
   onUpdatePost,
+  revealedPhotoKeys,
 }) => {
   const [post, setPost] = useState<ApiPost>(postProp);
   const [isLiked, setIsLiked] = useState(false);
@@ -545,8 +549,7 @@ const Post: React.FC<PostProps> = ({
   const [showReply, setShowReply] = useState(defaultShowReply);
   const [children, setChildren] = useState<ApiPost[]>([]);
   const [loadingChildren, setLoadingChildren] = useState(false);
-  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
   const [revealedPhotos, setRevealedPhotos] = useState<Set<string>>(new Set());
   const [pressingChoiceId, setPressingChoiceId] = useState<string | null>(null);
@@ -573,6 +576,11 @@ const Post: React.FC<PostProps> = ({
   const { data: appData, defaultLanguage } = useApp();
   const { settings } = useSettings();
   useEffect(() => { setRevealedPhotos(new Set()); }, [post.id, settings.blurPhotos]);
+
+  const revealPhoto = (key: string) => {
+    revealedPhotoKeys?.add(key);
+    setRevealedPhotos(previous => new Set(previous).add(key));
+  };
   const { t, i18n } = useTranslation('common');
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<Leaflet.Map | null>(null);
@@ -873,8 +881,9 @@ const Post: React.FC<PostProps> = ({
     return () => observer.disconnect();
   }, [leaflet, post.event?.location, isEventMapVisible]);
 
+  const hasMap = Boolean(post.location || post.event?.location);
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (!hasMap || typeof window === 'undefined') return;
     let active = true;
     import('leaflet')
       .then((mod) => {
@@ -886,7 +895,7 @@ const Post: React.FC<PostProps> = ({
     return () => {
       active = false;
     };
-  }, []);
+  }, [hasMap]);
 
   // Initialize Leaflet map when location is set
   useEffect(() => {
@@ -1383,17 +1392,7 @@ const Post: React.FC<PostProps> = ({
     }
   };
 
-  // Gallery handlers
-  const openGallery = useCallback((index: number) => {
-    setSelectedImageIndex(index);
-    setIsGalleryOpen(true);
-    document.body.style.overflow = 'hidden'; // Prevent background scrolling
-  }, []);
-
-  const closeGallery = useCallback(() => {
-    setIsGalleryOpen(false);
-    document.body.style.overflow = ''; // Restore scrolling
-  }, []);
+  const closeGallery = useCallback(() => setGalleryIndex(null), []);
 
   const isAttachmentProcessing = useCallback((attachment: ApiAttachment | undefined) => (
     attachment?.processing_status === 'pending' || attachment?.processing_status === 'processing'
@@ -1408,14 +1407,18 @@ const Post: React.FC<PostProps> = ({
       return null;
     }
 
+    const isImage = attachment.file?.mime_type?.startsWith('image/');
     for (const variant of preferredVariants) {
-      const variantUrl = getSafeImageURL(attachment, variant);
+      // The general URL helper falls back to the original when a variant is missing.
+      const variantUrl = isImage
+        ? getSafeImageURL({ url: attachment.file?.variants?.image?.[variant]?.url || attachment.variants?.image?.[variant]?.url })
+        : getSafeImageURL(attachment, variant);
       if (variantUrl) {
         return variantUrl;
       }
     }
 
-    return attachment.file?.url || null;
+    return getSafeImageURL(attachment, 'original') || attachment.file?.url || null;
   }, [isAttachmentProcessing]);
 
   const imageAttachments = useMemo<ApiAttachment[]>(() => {
@@ -1423,14 +1426,20 @@ const Post: React.FC<PostProps> = ({
     return post.attachments.filter(att => att?.file?.mime_type?.startsWith('image/'));
   }, [post.attachments]);
 
-  const galleryImageAttachments = useMemo(
-    () => imageAttachments.filter((attachment) => Boolean(getAttachmentUrl(attachment, ['large', 'medium', 'small', 'original']))),
+  const galleryImages = useMemo<PostGalleryImage[]>(
+    () => imageAttachments.flatMap((attachment) => {
+      const src = getAttachmentUrl(attachment, ['large', 'medium', 'small', 'original']);
+      if (!src) return [];
+      const previewVariant = imageAttachments.length > 5 ? 'small' : 'medium';
+      const previewSrc = getAttachmentUrl(attachment, [previewVariant, 'large', 'medium', 'small', 'original']);
+      return [{ id: attachment.id, src, previewSrc }];
+    }),
     [imageAttachments, getAttachmentUrl],
   );
 
   const galleryImageIndexById = useMemo(
-    () => new Map(galleryImageAttachments.map((attachment, index) => [attachment.id, index])),
-    [galleryImageAttachments],
+    () => new Map(galleryImages.map((image, index) => [image.id, index])),
+    [galleryImages],
   );
 
   const processingAttachmentCount = useMemo(() => {
@@ -1438,25 +1447,9 @@ const Post: React.FC<PostProps> = ({
     return post.attachments.filter((attachment) => isAttachmentProcessing(attachment)).length;
   }, [post.attachments, isAttachmentProcessing]);
 
-  const nextImage = useCallback(() => {
-    if (galleryImageAttachments.length === 0) return;
-    setSelectedImageIndex((prev) => (prev + 1) % galleryImageAttachments.length);
-  }, [galleryImageAttachments.length]);
-
-  const prevImage = useCallback(() => {
-    if (galleryImageAttachments.length === 0) return;
-    setSelectedImageIndex((prev) => (prev - 1 + galleryImageAttachments.length) % galleryImageAttachments.length);
-  }, [galleryImageAttachments.length]);
-
   useEffect(() => {
-    if (selectedImageIndex >= galleryImageAttachments.length && galleryImageAttachments.length > 0) {
-      setSelectedImageIndex(0);
-    }
-
-    if (isGalleryOpen && galleryImageAttachments.length === 0) {
-      closeGallery();
-    }
-  }, [selectedImageIndex, galleryImageAttachments.length, isGalleryOpen, closeGallery]);
+    if (galleryIndex !== null && galleryImages.length === 0) closeGallery();
+  }, [galleryIndex, galleryImages.length, closeGallery]);
 
   useEffect(() => {
     if (!post.public_id || processingAttachmentCount === 0) return;
@@ -1509,25 +1502,6 @@ const Post: React.FC<PostProps> = ({
       }
     };
   }, [post.public_id, processingAttachmentCount, onUpdatePost, isAttachmentProcessing]);
-
-  // Keyboard navigation for gallery
-  useEffect(() => {
-    if (!isGalleryOpen || galleryImageAttachments.length === 0) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeGallery();
-      } else if (e.key === 'ArrowLeft') {
-        prevImage();
-      } else if (e.key === 'ArrowRight') {
-        nextImage();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isGalleryOpen, galleryImageAttachments.length, prevImage, nextImage, closeGallery]);
-
 
   // Handle like
   const handleLike = async (e: React.MouseEvent) => {
@@ -1794,30 +1768,6 @@ const Post: React.FC<PostProps> = ({
   }, [isMenuOpen, showDeleteModal]);
 
 
-  // Touch swipe support
-  const [touchStart, setTouchStart] = useState(0);
-  const [touchEnd, setTouchEnd] = useState(0);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStart(e.targetTouches[0].clientX);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const handleTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    const distance = touchStart - touchEnd;
-    const minSwipeDistance = 50;
-
-    if (distance > minSwipeDistance) {
-      nextImage();
-    } else if (distance < -minSwipeDistance) {
-      prevImage();
-    }
-  };
-
   const refreshPostData = useCallback(async () => {
     if (!post.public_id) return;
     try {
@@ -1927,7 +1877,7 @@ const Post: React.FC<PostProps> = ({
 
     const isLoaded = loadedImages.has(imageUrl);
     const revealKey = `${post.id}:${attachment.id}`;
-    const concealed = settings.blurPhotos && !revealedPhotos.has(revealKey);
+    const concealed = settings.blurPhotos && !revealedPhotos.has(revealKey) && !revealedPhotoKeys?.has(revealKey);
     const galleryIndex = galleryImageIndexById.get(attachment.id) ?? -1;
 
     return (
@@ -1936,14 +1886,16 @@ const Post: React.FC<PostProps> = ({
         <img
           src={imageUrl}
           alt={alt}
+          loading="lazy"
+          decoding="async"
           className={`${imageClassName} ${!isLoaded ? 'opacity-0' : 'opacity-100'}`}
           onLoad={() => handleImageLoad(imageUrl)}
           onClick={(e) => {
             e.stopPropagation();
             if (concealed) {
-              setRevealedPhotos(previous => new Set(previous).add(revealKey));
+              revealPhoto(revealKey);
             } else if (galleryIndex >= 0) {
-              openGallery(galleryIndex);
+              setGalleryIndex(galleryIndex);
             }
           }}
         />
@@ -2335,7 +2287,7 @@ const Post: React.FC<PostProps> = ({
 
                 const isLoaded = loadedImages.has(imageUrl);
                 const revealKey = `${post.id}:${attachment.id}`;
-                const concealed = settings.blurPhotos && !revealedPhotos.has(revealKey);
+                const concealed = settings.blurPhotos && !revealedPhotos.has(revealKey) && !revealedPhotoKeys?.has(revealKey);
                 const galleryIndex = galleryImageIndexById.get(attachment.id) ?? -1;
 
                 return (
@@ -2347,14 +2299,16 @@ const Post: React.FC<PostProps> = ({
                         <img
                           src={imageUrl}
                           alt="Post attachment"
+                          loading="lazy"
+                          decoding="async"
                           className={`mx-auto  rounded-2xl  max-h-[80dvh] aspect-[9/16]  cursor-pointer hover:opacity-90 transition-all duration-300 ${!isLoaded ? 'opacity-0' : 'opacity-100'}`}
                           onLoad={() => handleImageLoad(imageUrl)}
                           onClick={(e) => {
                             e.stopPropagation();
                             if (concealed) {
-                              setRevealedPhotos(previous => new Set(previous).add(revealKey));
+                              revealPhoto(revealKey);
                             } else if (galleryIndex >= 0) {
-                              openGallery(galleryIndex);
+                              setGalleryIndex(galleryIndex);
                             }
                           }}
                         />
@@ -3753,146 +3707,9 @@ const Post: React.FC<PostProps> = ({
         </div>
       )}
 
-      {/* Image Gallery Modal */}
-      {isGalleryOpen && galleryImageAttachments.length > 0 && typeof document !== 'undefined' && createPortal((() => {
-
-        const currentAttachment = galleryImageAttachments[selectedImageIndex];
-        const currentImage = getAttachmentUrl(currentAttachment, ['large', 'medium', 'small', 'original']);
-        if (!currentImage) return null;
-
-        return (
-          <div
-            className="cv-post-gallery fixed inset-0 z-[950] flex items-center justify-center"
-            onClick={(event) => {
-              event.stopPropagation();
-              closeGallery();
-            }}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-          >
-            <PostGalleryBackdrop />
-            {/* Top Bar - Close Button and Image Counter - Absolute positioned */}
-            <div className="absolute top-0 left-0 right-0 flex items-center justify-between p-3 sm:p-4 md:p-6 z-[60]">
-              <div className="flex-1" />
-              {/* Image Counter - Prominent Display - Optimized for mobile */}
-              {galleryImageAttachments.length > 1 && (
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`px-3 py-1.5 sm:px-5 sm:py-2 md:px-6 md:py-3 rounded-full backdrop-blur-xl border ${theme === 'dark'
-                    ? 'cv-card-surface-soft border-white/10 text-white'
-                    : 'bg-white/40 border-gray-300/50 text-gray-900'
-                    }`}
-                >
-                  <span className="text-sm sm:text-base font-semibold tracking-wide">
-                    {selectedImageIndex + 1} / {galleryImageAttachments.length}
-                  </span>
-                </motion.div>
-              )}
-              <div className="flex-1 flex justify-end">
-                <motion.button
-                  aria-label={t('app.close')}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    closeGallery();
-                  }}
-                  whileTap={{ scale: 0.9 }}
-                  whileHover={{ scale: 1.05 }}
-                  className={`p-2 sm:p-2.5 md:p-3 rounded-full backdrop-blur-xl border transition-all ${theme === 'dark'
-                    ? 'cv-card-surface-soft hover:bg-white/[0.08] border-white/10 text-white'
-                    : 'bg-white/40 hover:bg-white/50 border-gray-300/50 text-gray-900'
-                    }`}
-                >
-                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
-                </motion.button>
-              </div>
-            </div>
-
-            {/* Main Image Container - Centered with equal padding on all sides - Optimized for mobile */}
-            <div className="relative bg-transparent w-full h-full flex items-center justify-center p-3 sm:p-6 md:p-8 lg:p-12 xl:p-16">
-              {/* Image wrapper - Professional constraints with equal spacing - Mobile optimized */}
-              <motion.div
-                key={selectedImageIndex}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.3 }}
-                className="relative  z-10 w-full h-full flex items-center justify-center"
-              >
-                {/* Responsive max constraints - Mobile first approach */}
-                <div className="relative w-full h-full flex items-center justify-center" style={{
-                  maxWidth: 'min(calc(100vw - 1.5rem), 1400px)',
-                  maxHeight: 'min(calc(100vh - 1.5rem), 900px)'
-                }}>
-
-
-                  {/* Shimmer loading effect for gallery image - Facebook style */}
-                  {!loadedImages.has(currentImage) && (
-                    <div className="pointer-events-none absolute inset-0 rounded-xl sm:rounded-2xl overflow-hidden z-20">
-                      <ImageShimmer className="absolute inset-0 w-full h-full" />
-                    </div>
-                  )}
-
-                  {/* Foreground image - Mobile optimized */}
-                  <img
-                    src={currentImage}
-                    alt={`Gallery image ${selectedImageIndex + 1} of ${galleryImageAttachments.length}`}
-                    className={`relative max-w-full max-h-full object-cover rounded-xl sm:rounded-2xl shadow-2xl select-none transition-all duration-300 ${loadedImages.has(currentImage) ? 'opacity-100' : 'opacity-0'
-                      }`}
-                    style={{
-                      filter: loadedImages.has(currentImage) ? 'drop-shadow(0 0 40px rgba(0,0,0,0.15))' : 'none'
-                    }}
-                    draggable={false}
-                    onClick={(event) => event.stopPropagation()}
-                    onLoad={() => handleImageLoad(currentImage)}
-                    onError={(e) => {
-                      console.error('Image load error:', e);
-                      // Mark as loaded even on error to hide shimmer
-                      handleImageLoad(currentImage);
-                    }}
-                  />
-                </div>
-              </motion.div>
-
-              {/* Navigation Buttons - Positioned on sides, outside image - Mobile optimized */}
-              {galleryImageAttachments.length > 1 && (
-                <>
-                  <motion.button
-                    aria-label="Previous image"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      prevImage();
-                    }}
-                    whileTap={{ scale: 0.9 }}
-                    whileHover={{ scale: 1.05 }}
-                    className={`absolute left-2 sm:left-4 md:left-6 lg:left-8 z-[60] p-2.5 sm:p-3 md:p-4 rounded-full backdrop-blur-xl border transition-all ${theme === 'dark'
-                      ? 'cv-card-surface-soft hover:bg-white/[0.08] border-white/10 text-white'
-                      : 'bg-white/40 hover:bg-white/50 border-gray-300/50 text-gray-900'
-                      }`}
-                  >
-                    <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7" />
-                  </motion.button>
-                  <motion.button
-                    aria-label="Next image"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      nextImage();
-                    }}
-                    whileTap={{ scale: 0.9 }}
-                    whileHover={{ scale: 1.05 }}
-                    className={`absolute right-2 sm:right-4 md:right-6 lg:right-8 z-[60] p-2.5 sm:p-3 md:p-4 rounded-full backdrop-blur-xl border transition-all ${theme === 'dark'
-                      ? 'cv-card-surface-soft hover:bg-white/[0.08] border-white/10 text-white'
-                      : 'bg-white/40 hover:bg-white/50 border-gray-300/50 text-gray-900'
-                      }`}
-                  >
-                    <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7" />
-                  </motion.button>
-                </>
-              )}
-            </div>
-          </div>
-        );
-      })(), document.body)}
+      {galleryIndex !== null && galleryImages.length > 0 && (
+        <PostGallery images={galleryImages} initialIndex={galleryIndex} onClose={closeGallery} />
+      )}
 
       {/* Delete Confirmation Modal */}
       {typeof document !== 'undefined' && createPortal(<AnimatePresence>

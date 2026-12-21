@@ -1,4 +1,10 @@
 {
+  "coolFeedGalleryReview": {
+    "route": "/?tab=flows",
+    "scope": ["Cool feed scrolling and pagination", "Post photo galleries in feed and detail"],
+    "assets": ["Existing post previews and full photo variants", "Existing gallery control icons", "SVG edge refraction maps and highlights"],
+    "verification": "Component, SVG markup, compiled stylesheet and interface regression checks passed. The end-to-end browser fixture could not launch."
+  },
   "voicePlaybackReview": {
     "route": "/messages",
     "scope": ["Voice recording preview", "Incoming and outgoing single-audio message cards", "Audio in mixed attachments"],

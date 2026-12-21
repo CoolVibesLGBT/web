@@ -40,18 +40,115 @@
 .cv-post-photo { position: relative; isolation: isolate; overflow: hidden; }
 .cv-post-photo[data-concealed] > img { filter: blur(1rem); transform: scale(1.12); }
 
-.cv-post-gallery-backdrop {
-  background-color: rgb(0 0 0 / 35%);
-  -webkit-backdrop-filter: blur(3.4px) saturate(1.35);
-  backdrop-filter: var(--cv-post-gallery-refraction, blur(3.4px) saturate(1.35));
+.cv-post-gallery {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  border: 0;
+  color: white;
+  background: transparent;
 }
 
+.cv-post-gallery::backdrop {
+  background: rgb(8 10 14 / 24%);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.cv-post-gallery-glass { --cv-glass-rim: clamp(18px, 2.65vmin, 34px); position: absolute; inset: 0; pointer-events: none; }
+.cv-post-gallery-glass-defs { position: absolute; }
+.cv-post-gallery-refraction { position: absolute; }
+.cv-post-gallery-refraction::before { content: ''; position: absolute; inset: 0; backdrop-filter: var(--cv-edge-filter); }
+.cv-post-gallery-refraction:is([data-edge='top'], [data-edge='bottom']) { inset-inline: 0; height: var(--cv-glass-rim); }
+.cv-post-gallery-refraction:is([data-edge='left'], [data-edge='right']) { top: var(--cv-glass-rim); bottom: var(--cv-glass-rim); width: var(--cv-glass-rim); }
+.cv-post-gallery-refraction[data-edge='top'] { top: 0; }
+.cv-post-gallery-refraction[data-edge='bottom'] { bottom: 0; }
+.cv-post-gallery-refraction[data-edge='left'] { left: 0; }
+.cv-post-gallery-refraction[data-edge='right'] { right: 0; }
+.cv-post-gallery-gleam { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .64; }
+.cv-post-gallery-refraction:is([data-edge='bottom'], [data-edge='right']) .cv-post-gallery-gleam { rotate: 180deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .cv-post-gallery-gleam { animation: cv-post-gallery-gleam 850ms ease-out both; }
+}
+@keyframes cv-post-gallery-gleam {
+  0% { opacity: 0; }
+  40% { opacity: 1; }
+  100% { opacity: .64; }
+}
 @media (prefers-reduced-transparency: reduce) {
-  .cv-post-gallery-backdrop {
-    background-color: rgb(0 0 0 / 85%);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  .cv-post-gallery::backdrop { background: #080a0e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .cv-post-gallery-glass { display: none; }
+}
+
+.cv-post-gallery-stage {
+  position: absolute;
+  inset: max(3.5rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  max-width: 1400px;
+  margin-inline: auto;
+  pointer-events: none;
+}
+.cv-post-gallery-stage > * { grid-area: 1 / 1; }
+.cv-post-gallery-stage img { display: block; max-width: 100%; max-height: 100%; border-radius: .75rem; object-fit: contain; pointer-events: auto; user-select: none; }
+.cv-post-gallery-stage img[data-loading] { opacity: 0; pointer-events: none; }
+.cv-post-gallery-status { padding: .375rem .75rem; border-radius: .75rem; background: #262930; font-size: .882rem; text-align: center; }
+.cv-post-gallery-toolbar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  padding: .75rem;
+  padding-top: max(.75rem, env(safe-area-inset-top));
+  pointer-events: none;
+}
+.cv-post-gallery-button, .cv-post-gallery-counter { border: 1px solid rgb(209 213 219 / 50%); border-radius: 999px; color: #111827; background: rgb(255 255 255 / 85%); }
+.dark .cv-post-gallery-button, .dark .cv-post-gallery-counter { border-color: rgb(255 255 255 / 10%); color: white; background: var(--cv-card-bg-soft); }
+.cv-post-gallery-button { display: grid; min-width: 44px; min-height: 44px; place-items: center; padding: .5rem; cursor: pointer; pointer-events: auto; }
+.cv-post-gallery-button:hover { background: white; }
+.dark .cv-post-gallery-button:hover { background: var(--cv-card-bg-solid); }
+.cv-post-gallery-button > svg { width: 1.25rem; height: 1.25rem; }
+.cv-post-gallery-close { grid-area: 1 / 3; justify-self: end; }
+.cv-post-gallery-counter { grid-area: 1 / 2; padding: .375rem .75rem; font-size: .875rem; font-weight: 600; letter-spacing: .025em; font-variant-numeric: tabular-nums; }
+.cv-post-gallery-prev, .cv-post-gallery-next { position: absolute; top: 50%; z-index: 1; padding: .625rem; translate: 0 -50%; }
+.cv-post-gallery-prev { left: max(.5rem, env(safe-area-inset-left)); }
+.cv-post-gallery-next { right: max(.5rem, env(safe-area-inset-right)); }
+@media (min-width: 640px) {
+  .cv-post-gallery-toolbar { padding: 1rem; padding-top: max(1rem, env(safe-area-inset-top)); }
+  .cv-post-gallery-close { padding: .625rem; }
+  .cv-post-gallery-counter { padding: .5rem 1.25rem; font-size: 1rem; }
+  .cv-post-gallery-prev, .cv-post-gallery-next { padding: .75rem; }
+  .cv-post-gallery-prev { left: max(1rem, env(safe-area-inset-left)); }
+  .cv-post-gallery-next { right: max(1rem, env(safe-area-inset-right)); }
+  .cv-post-gallery-button > svg { width: 1.5rem; height: 1.5rem; }
+}
+@media (min-width: 768px) {
+  .cv-post-gallery-toolbar { padding: 1.5rem; padding-top: max(1.5rem, env(safe-area-inset-top)); }
+  .cv-post-gallery-close { padding: .75rem; }
+  .cv-post-gallery-counter { padding: .75rem 1.5rem; }
+  .cv-post-gallery-prev, .cv-post-gallery-next { padding: 1rem; }
+  .cv-post-gallery-prev { left: max(1.5rem, env(safe-area-inset-left)); }
+  .cv-post-gallery-next { right: max(1.5rem, env(safe-area-inset-right)); }
+  :is(.cv-post-gallery-prev, .cv-post-gallery-next) > svg { width: 1.75rem; height: 1.75rem; }
+}
+@media (min-width: 1024px) {
+  .cv-post-gallery-prev { left: max(2rem, env(safe-area-inset-left)); }
+  .cv-post-gallery-next { right: max(2rem, env(safe-area-inset-right)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cv-post-gallery-button { transition: scale 120ms ease, background-color 120ms ease; }
+  .cv-post-gallery-button:hover { scale: 1.05; }
+  .cv-post-gallery-button:active { scale: .9; }
 }
 
 .cv-post-inline-media { position: relative; isolation: isolate; overflow: hidden; width: fit-content; max-width: 100%; border-radius: .75rem; }

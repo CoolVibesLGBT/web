@@ -1,5 +1,13 @@
 # Web interface design record
 
+## Cool feed scrolling and post gallery
+
+The Cool feed renders its visible range through Virtuoso. Stories and popular users scroll with the feed. The next page loads near the end, and a failed page can be retried below the loaded posts. Previously revealed photos stay revealed when a row leaves and returns to the rendered range.
+
+The post gallery shows the feed preview while the active photo decodes. A fixed 4px blur and light tint keep the page visible behind the modal. SVG light refraction is confined to four narrow edges, where a brief highlight plays when the modal opens. The close button, counter and navigation arrows keep their previous placement. The gallery closes with Escape or a backdrop click and restores the page's scroll setting on close.
+
+Component checks covered gallery controls, keyboard and swipe navigation, scroll-setting restoration, virtual list wiring and pagination. SVG markup and compiled styles confirmed four static maps, narrow filter regions and reduced-effects rules. The interface regression checks passed. Browser launch failed before the end-to-end fixture could run.
+
 ## Chat voice playback
 
 The `/messages` recording preview and sent voice attachments share play, pause and seeking controls. The composer places the waveform and duration inside a tinted field. A message with one audio attachment uses a dedicated voice card with a filled play button, waveform and a shared row for duration, timestamp and read receipt. Captions and expiry notices keep their own room below the player. The waveform uses samples from the recording or authorized audio. A segmented seek track covers sources without decodable samples.

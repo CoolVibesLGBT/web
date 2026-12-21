@@ -1,5 +1,7 @@
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, type CSSProperties } from 'react';
+import { Virtuoso } from 'react-virtuoso';
+import { useSettings } from '@/contexts/SettingsContext';
 import { motion } from 'framer-motion';
 import { useTheme } from '../../contexts/ThemeContext';
 import Post from './Post';
@@ -15,6 +17,7 @@ import {
   filterDeletedPosts,
   getTimelineCursor,
   getTimelinePosts,
+  hasUsableTimelineCursor,
   type TimelineResponse,
   withTimeout,
 } from '@/features/post/timelineUtils';
@@ -201,20 +204,8 @@ interface MemoizedPostItemProps {
   post: ApiPost;
   onPostClick: (postId: string, username: string) => void;
   onProfileClick: (username: string) => void;
+  revealedPhotoKeys?: Set<string>;
 }
-
-const MemoizedPostItem = React.memo(({ post, onPostClick, onProfileClick }: MemoizedPostItemProps) => {
-  return (
-    <CoolVibesPostCard
-      post={post}
-      onPostClick={onPostClick}
-      onProfileClick={onProfileClick}
-    />
-  );
-}, (prevProps, nextProps) => {
-  // Sadece ana prop değişikliklerinde re-render et (fonksiyon referanslarını es geç)
-  return prevProps.post === nextProps.post;
-});
 
 const FeedFooter = React.memo(({ context }: any) => {
   const { theme, loadingMore, hasMore, postsLength } = context || {};
@@ -299,9 +290,7 @@ export const FlowMasonryItem = ({
 };
 
 const flowCardRenderStyle: CSSProperties = {
-  contentVisibility: 'auto',
   contain: 'layout paint style',
-  containIntrinsicSize: '1px 680px',
 };
 
 const YOUTUBE_URL_PATTERN = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?[^\s#]*v=|embed\/|shorts\/|live\/)|youtu\.be\/)/i;
@@ -370,7 +359,7 @@ export const isWideMediaPost = (post: ApiPost): boolean => {
 };
 
 /** Feed and detail use the same post renderer, permissions and API actions. */
-export const CoolVibesPostCard = React.memo(({ post, onPostClick, onProfileClick }: MemoizedPostItemProps) => {
+export const CoolVibesPostCard = React.memo(({ post, onPostClick, onProfileClick, revealedPhotoKeys }: MemoizedPostItemProps) => {
   const setFeedState = useSetAtom(flowsStateAtom);
   const handleUpdate = useCallback((updatedPost: ApiPost) => {
     setFeedState(previous => ({
@@ -381,7 +370,7 @@ export const CoolVibesPostCard = React.memo(({ post, onPostClick, onProfileClick
     }));
   }, [setFeedState]);
   return <div className="cv-feed-post" style={flowCardRenderStyle}>
-    <Post post={post} onPostClick={onPostClick} onProfileClick={onProfileClick} onUpdatePost={handleUpdate} showChildren={false} loadChildren={false} defaultShowReply={false} />
+    <Post post={post} onPostClick={onPostClick} onProfileClick={onProfileClick} revealedPhotoKeys={revealedPhotoKeys} onUpdatePost={handleUpdate} showChildren={false} loadChildren={false} defaultShowReply={false} />
   </div>;
 });
 CoolVibesPostCard.displayName = 'CoolVibesPostCard';
@@ -416,6 +405,10 @@ const Flows: React.FC<FlowsProps> = ({ onPostClick, onProfileClick, scrollParent
   const nextCursor = feedState.cursor !== null && feedState.cursor !== undefined ? String(feedState.cursor) : '';
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [paginationFailed, setPaginationFailed] = useState(false);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const { settings: { blurPhotos } } = useSettings();
+  const revealedPhotoKeys = useMemo(() => blurPhotos ? new Set<string>() : undefined, [blurPhotos]);
   const isMountedRef = useRef(true);
   const requestIdRef = useRef(0);
   // debug response removed
@@ -433,65 +426,15 @@ const Flows: React.FC<FlowsProps> = ({ onPostClick, onProfileClick, scrollParent
     };
   }, []);
 
-  // Use refs to track values and avoid stale closures
   const isRequestPendingRef = useRef(false);
-  const loadingMoreRef = useRef(loadingMore);
-  const hasMoreRef = useRef(hasMore);
-  const loadingRef = useRef(loading);
-  const nextCursorRef = useRef(nextCursor);
-  const containerRef = useRef<HTMLDivElement>(null);
   const adsInFlowsEnabled = useMemo(() => isFeatureEnabled('ads_in_flows'), []);
-
-  // Update refs when state changes
-  useEffect(() => {
-    loadingMoreRef.current = loadingMore;
-  }, [loadingMore]);
-
-  useEffect(() => {
-    hasMoreRef.current = hasMore;
-  }, [hasMore]);
-
-  useEffect(() => {
-    loadingRef.current = loading;
-  }, [loading]);
-
-  useEffect(() => {
-    nextCursorRef.current = nextCursor;
-  }, [nextCursor]);
-
-  // Wait for posts to render before hiding loading
-  useEffect(() => {
-    if (posts.length > 0 && loading) {
-      // Use requestAnimationFrame for better performance
-      let rafId: number;
-      const timeoutId = setTimeout(() => {
-        rafId = requestAnimationFrame(() => {
-          setFeedState(prev => ({ ...prev, isLoading: false }));
-        });
-      }, 50); // Reduced delay
-
-      return () => {
-        clearTimeout(timeoutId);
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-        }
-      };
-    }
-  }, [posts, loading]);
-
-  // Safety: if we already have posts, don't keep initial loading on
-  useEffect(() => {
-    if (loading && posts.length > 0) {
-      setFeedState(prev => ({ ...prev, isLoading: false }));
-    }
-  }, [loading, posts.length, setFeedState]);
 
   // Fetch posts from API
   useEffect(() => {
     const fetchPosts = async () => {
       try {
         if (!isMountedRef.current) return;
-        setFeedState(prev => ({ ...prev, isLoading: true, error: null }));
+        setFeedState(prev => ({ ...prev, isLoading: true, isLoadingMore: false, error: null }));
         const requestId = ++requestIdRef.current;
         const response: TimelineResponse = await withTimeout(
           api.fetchTimeline({ limit: 10 }),
@@ -499,7 +442,6 @@ const Flows: React.FC<FlowsProps> = ({ onPostClick, onProfileClick, scrollParent
         );
         if (requestId !== requestIdRef.current) return;
         if (!isMountedRef.current) return;
-        console.log('Initial fetch response:', response);
         const filteredPosts = filterDeletedPosts(getTimelinePosts(response));
 
         const rawCursor = getTimelineCursor(response);
@@ -508,10 +450,8 @@ const Flows: React.FC<FlowsProps> = ({ onPostClick, onProfileClick, scrollParent
           newCursor = String(rawCursor);
         }
 
-        console.log('Initial cursor:', newCursor);
         // hasMore should be based on whether there's a next cursor
         const hasMorePosts = newCursor !== '' && newCursor !== '0' && newCursor !== 'null' && newCursor !== 'undefined';
-        console.log('Initial hasMore:', hasMorePosts);
         setFeedState(prev => ({
           ...prev,
           items: filteredPosts,
@@ -533,141 +473,50 @@ const Flows: React.FC<FlowsProps> = ({ onPostClick, onProfileClick, scrollParent
     fetchPosts();
   }, [t]);  
 
-  // Load more posts function - using refs to avoid dependency issues
   const loadMorePosts = useCallback(async () => {
-    // Get current values from refs to avoid stale closure
-    const currentNextCursor = nextCursorRef.current;
-    const currentLoadingMore = loadingMoreRef.current;
-    const currentHasMore = hasMoreRef.current;
+    if (!isMountedRef.current || loading || loadingMore || !hasMore || !hasUsableTimelineCursor(nextCursor) || isRequestPendingRef.current) return;
 
-    console.log('loadMorePosts called with:', {
-      currentNextCursor,
-      currentLoadingMore,
-      currentHasMore,
-      isPending: isRequestPendingRef.current
-    });
-
-    // Check if nextCursor is valid (not empty string, not '0', and not null/undefined)
-    if (
-      !currentNextCursor ||
-      currentNextCursor === '' ||
-      currentNextCursor === '0' ||
-      currentNextCursor === 'null' ||
-      currentNextCursor === 'undefined' ||
-      currentLoadingMore ||
-      !currentHasMore ||
-      isRequestPendingRef.current
-    ) {
-      console.log('Load more skipped:', {
-        nextCursor: currentNextCursor,
-        loadingMore: currentLoadingMore,
-        hasMore: currentHasMore,
-        isPending: isRequestPendingRef.current
-      });
-      return;
-    }
-
+    isRequestPendingRef.current = true;
+    setPaginationFailed(false);
+    setFeedState(prev => ({ ...prev, isLoadingMore: true }));
+    const requestId = ++requestIdRef.current;
     try {
-      if (!isMountedRef.current) return;
-      console.log('Loading more posts with cursor:', currentNextCursor);
-      setFeedState(prev => ({ ...prev, isLoadingMore: true }));
-      isRequestPendingRef.current = true;
+      const response: TimelineResponse = await withTimeout(api.fetchTimeline({ limit: 10, cursor: nextCursor }), 8000);
+      if (!isMountedRef.current || requestId !== requestIdRef.current) return;
 
-      // Wait for skeleton to render (single frame is enough)
-      await new Promise(resolve => {
-        requestAnimationFrame(() => {
-          resolve(undefined);
-        });
-      });
-
-      // Minimum loading time to ensure skeleton is visible
-      const minLoadingTime = 300; // Reduced to 300ms for better UX
-      const startTime = Date.now();
-
-      const requestId = ++requestIdRef.current;
-      const response: TimelineResponse = await withTimeout(
-        api.fetchTimeline({ limit: 10, cursor: currentNextCursor }),
-        8000
-      );
-      if (requestId !== requestIdRef.current) return;
-      if (!isMountedRef.current) return;
-
-      console.log('Load more response:', response);
-
-      const filteredPosts = filterDeletedPosts(getTimelinePosts(response));
+      const incoming = filterDeletedPosts(getTimelinePosts(response));
       const rawCursor = getTimelineCursor(response);
-      let newCursor = '';
-      if (rawCursor !== null && rawCursor !== undefined) {
-        newCursor = String(rawCursor);
-      }
-
-      console.log('New cursor after load more:', newCursor);
-      // Update hasMore based on whether there's a next cursor
-      const hasMorePosts = newCursor !== '' && newCursor !== '0' && newCursor !== 'null' && newCursor !== 'undefined';
-      console.log('Has more after load more:', hasMorePosts);
+      const cursor = hasUsableTimelineCursor(rawCursor) && String(rawCursor) !== nextCursor ? String(rawCursor) : null;
       setFeedState(prev => {
-        const existingIds = new Set(prev.items.map(p => p.id));
-        const newUniquePosts = filteredPosts.filter(p => !existingIds.has(p.id));
-        const mergedItems = newUniquePosts.length > 0 ? [...prev.items, ...newUniquePosts] : prev.items;
-        if (!hasMorePosts && filteredPosts.length === 0) {
-          console.log('No more posts available');
-        }
+        const existingIds = new Set(prev.items.map(post => post.id));
+        const newPosts = incoming.filter(post => !existingIds.has(post.id));
         return {
           ...prev,
-          items: mergedItems,
-          cursor: newCursor !== '' ? newCursor : null,
-          hasMore: hasMorePosts,
-          isLoadingMore: false
+          items: newPosts.length > 0 ? [...prev.items, ...newPosts] : prev.items,
+          cursor,
+          hasMore: cursor !== null,
+          isLoadingMore: false,
         };
       });
-
-      // Ensure minimum loading time for skeleton visibility
-      const elapsedTime = Date.now() - startTime;
-      const remainingTime = Math.max(0, minLoadingTime - elapsedTime);
-
-      if (remainingTime > 0) {
-        await new Promise(resolve => setTimeout(resolve, remainingTime));
-      }
     } catch (err) {
+      if (!isMountedRef.current || requestId !== requestIdRef.current) return;
       console.error('Error loading more posts:', err);
-      if (!isMountedRef.current) return;
-      setFeedState(prev => ({ ...prev, error: t('post_feed.error_generic') }));
+      setPaginationFailed(true);
+      setFeedState(prev => ({ ...prev, isLoadingMore: false }));
     } finally {
-      if (isMountedRef.current) {
-        setFeedState(prev => ({ ...prev, isLoadingMore: false }));
-      }
       isRequestPendingRef.current = false;
     }
-  }, [t]);
+  }, [hasMore, loading, loadingMore, nextCursor, setFeedState]);
 
   useEffect(() => {
-    const target = scrollElement;
-    const threshold = 900;
-
-    const handleNearEnd = () => {
-      if (target) {
-        const remaining = target.scrollHeight - target.scrollTop - target.clientHeight;
-        if (remaining < threshold) {
-          loadMorePosts();
-        }
-        return;
-      }
-
-      const documentElement = document.documentElement;
-      const remaining = documentElement.scrollHeight - window.scrollY - window.innerHeight;
-      if (remaining < threshold) {
-        loadMorePosts();
-      }
-    };
-
-    if (target) {
-      target.addEventListener('scroll', handleNearEnd, { passive: true });
-      return () => target.removeEventListener('scroll', handleNearEnd);
-    }
-
-    window.addEventListener('scroll', handleNearEnd, { passive: true });
-    return () => window.removeEventListener('scroll', handleNearEnd);
-  }, [loadMorePosts, scrollElement]);
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || !hasMore || loading || loadingMore || paginationFailed) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) void loadMorePosts();
+    }, { root: scrollElement, rootMargin: '0px 0px 900px' });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loadMorePosts, loading, loadingMore, paginationFailed, scrollElement]);
 
   const refreshPosts = async () => {
     try {
@@ -691,7 +540,6 @@ const Flows: React.FC<FlowsProps> = ({ onPostClick, onProfileClick, scrollParent
       );
       if (requestId !== requestIdRef.current) return;
       if (!isMountedRef.current) return;
-      console.log('Refresh response:', response);
       const filteredPosts = filterDeletedPosts(getTimelinePosts(response));
       setFeedState(prev => {
         if (prev.items.length === 0) {
@@ -718,10 +566,8 @@ const Flows: React.FC<FlowsProps> = ({ onPostClick, onProfileClick, scrollParent
         newCursor = String(rawCursor);
       }
 
-      console.log('Refresh cursor:', newCursor);
       // hasMore should be based on whether there's a next cursor
       const hasMorePosts = newCursor !== '' && newCursor !== '0' && newCursor !== 'null' && newCursor !== 'undefined';
-      console.log('Refresh hasMore:', hasMorePosts);
       setFeedState(prev => ({
         ...prev,
         cursor: newCursor !== '' ? newCursor : null,
@@ -756,7 +602,7 @@ const Flows: React.FC<FlowsProps> = ({ onPostClick, onProfileClick, scrollParent
     [posts, adsInFlowsEnabled]
   );
   return (
-    <div ref={containerRef} className='w-full relative'>
+    <div className='w-full relative'>
       {isRefreshing && (
         <motion.div
           initial={{ opacity: 0, y: -6 }}
@@ -832,23 +678,31 @@ const Flows: React.FC<FlowsProps> = ({ onPostClick, onProfileClick, scrollParent
           <AnimatedEmptyState title={t('post_feed.empty')} />
         ) : (
           <>
-            <div className="flex flex-col">
-              {feedRows.map((item) => (
-                <React.Fragment key={item.id}>
-                  {item.kind === 'ad' ? (
-                    <div style={flowCardRenderStyle} className="cv-item overflow-hidden">
-                      <FeatureAdCard theme={theme} placement="flows" />
-                    </div>
-                  ) : (
-                    <MemoizedPostItem
-                      post={item.post}
-                      onPostClick={onPostClick}
-                      onProfileClick={onProfileClick}
-                    />
-                  )}
-                </React.Fragment>
-              ))}
-            </div>
+            {(!scrollParentRef || scrollElement) && (
+              <Virtuoso
+                customScrollParent={scrollElement ?? undefined}
+                useWindowScroll={!scrollElement}
+                data={feedRows}
+                computeItemKey={(_, item) => item.id}
+                increaseViewportBy={{ top: 400, bottom: 650 }}
+                itemContent={(_, item) => item.kind === 'ad' ? (
+                  <div style={flowCardRenderStyle} className="cv-item overflow-hidden">
+                    <FeatureAdCard theme={theme} placement="flows" />
+                  </div>
+                ) : (
+                  <CoolVibesPostCard post={item.post} onPostClick={onPostClick}
+                    onProfileClick={onProfileClick} revealedPhotoKeys={revealedPhotoKeys} />
+                )}
+              />
+            )}
+            <div ref={loadMoreRef} className="h-px" aria-hidden="true" />
+            {paginationFailed && (
+              <div className="flex justify-center py-4">
+                <button type="button" className="cv-btn cv-btn-secondary" onClick={() => void loadMorePosts()}>
+                  {t('post_feed.reload')}
+                </button>
+              </div>
+            )}
             <FeedFooter context={footerContext} />
           </>
         )}

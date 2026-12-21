@@ -31,9 +31,6 @@ import { Users2 } from 'lucide-react';
 
 const LiveTab = React.lazy(() => import('./LiveTab'));
 
-const MAX_HEADER_HEIGHT = 335;
-const MIN_HEADER_HEIGHT = 80;
-
 const getRequestedTab = (search: string, liveEnabled: boolean) => {
   const tab = new URLSearchParams(search).get('tab');
   switch (tab) {
@@ -118,52 +115,6 @@ const HomeScreen: React.FC = () => {
   }, [navigate]);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const storiesShellRef = useRef<HTMLDivElement>(null);
-  const lastScrollTopRef = useRef(0);
-  const isTickingRef = useRef(false);
-
-  const updateHeaderVisibility = useCallback(() => {
-    const scrollTop = lastScrollTopRef.current;
-    const nextHeight = Math.max(MIN_HEADER_HEIGHT, MAX_HEADER_HEIGHT - scrollTop);
-    const progress = Math.max(
-      0,
-      Math.min(
-        1,
-        (nextHeight - MIN_HEADER_HEIGHT) / (MAX_HEADER_HEIGHT - MIN_HEADER_HEIGHT)
-      )
-    );
-    const storiesShell = storiesShellRef.current;
-    if (storiesShell) {
-      storiesShell.style.opacity = progress.toFixed(3);
-      // Bar hikâye bloğunu ortadan kesmesin diye en ufak kaydırmada kapat:
-      // eşik yüksekte, yükseklik de kapanır, akış boşluğu yutar.
-      storiesShell.style.maxHeight = progress < 0.85 ? '0px' : '640px';
-      storiesShell.style.pointerEvents = progress < 0.85 ? 'none' : 'auto';
-    }
-    isTickingRef.current = false;
-  }, []);
-
-  const handleScroll = useCallback(() => {
-    if (!scrollContainerRef.current) return;
-    lastScrollTopRef.current = scrollContainerRef.current.scrollTop;
-
-    if (!isTickingRef.current) {
-      isTickingRef.current = true;
-      requestAnimationFrame(updateHeaderVisibility);
-    }
-  }, [updateHeaderVisibility]);
-
-  useEffect(() => {
-    const current = scrollContainerRef.current;
-    if (current) {
-      current.addEventListener('scroll', handleScroll, { passive: true });
-    }
-    return () => {
-      if (current) {
-        current.removeEventListener('scroll', handleScroll);
-      }
-    };
-  }, [handleScroll]);
 
   const refreshFeedAfterPostCreated = useCallback(async (createdPost?: ApiPost) => {
     setActiveTab('flows');
@@ -236,14 +187,7 @@ const HomeScreen: React.FC = () => {
 
       {
         activeTab === "flows" && (
-          <div
-            ref={storiesShellRef}
-            className="flex-shrink-0 px-1 pb-4 transition-[opacity,max-height] duration-200 ease-out flex flex-col gap-4 overflow-hidden"
-            style={{
-              opacity: 1,
-              pointerEvents: 'auto',
-              maxHeight: 640,
-            }}>
+          <div className="flex shrink-0 flex-col gap-4 overflow-hidden px-1 pb-4">
             <div style={{ minHeight: reserveStoriesSpace ? 112 : 0 }}>
               <Stories />
             </div>
