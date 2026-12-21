@@ -762,6 +762,7 @@ const MessagesScreen: React.FC = () => {
   const isRefreshingMessages = chatState.isRefreshingMessages;
   const chatsMutationVersionRef = useRef(0);
   const chatsRefreshRequestRef = useRef(0);
+  const openedChatIdRef = useRef<string | null>(null);
   const refreshChatsRef = useRef<(() => Promise<void>) | null>(null);
   const setChatsList = useCallback((updater: ChatItem[] | ((prev: ChatItem[]) => ChatItem[])) => {
     chatsMutationVersionRef.current += 1;
@@ -1529,9 +1530,9 @@ const MessagesScreen: React.FC = () => {
     }
   }, [selectedChat, isMobile]);
 
-  // Handle navigation state to open chat from MatchScreen
+  // Apply the chat entry and the selection in one write to the shared atom.
   React.useEffect(() => {
-    const state = location.state as { openChat?: string; userId?: string; publicId?: number; username?: string; groupChat?: ChatItem; openGroupInfo?: boolean } | null;
+    const state = location.state as { openChat?: string; userId?: string; publicId?: string | number; username?: string; displayName?: string; avatarUrl?: string; groupChat?: ChatItem; openGroupInfo?: boolean } | null;
     if (state?.groupChat) {
       const group = state.groupChat;
       setChatsList(previous => [group, ...previous.filter(chat => chat.chatId !== group.chatId)]);
@@ -1540,70 +1541,37 @@ const MessagesScreen: React.FC = () => {
       return;
     }
     if (state?.openChat || state?.userId || state?.publicId) {
-      // Find chat by chat ID, username, or user ID
-      setChatsList(prev => {
-        const chatToOpen = prev.find(chat => {
-          // First try to find by real chat ID (from newly created chat)
-          if (state.openChat && (chat.chatId === state.openChat || chat.id === state.openChat)) {
-            return true;
-          }
-          // Then try username
-          if (state.username && chat.username === state.username) {
-            return true;
-          }
-          // Then try user ID
-          if (state.userId && chat.id === state.userId) {
-            return true;
-          }
-          return false;
-        });
+      const { openChat, username, displayName, avatarUrl } = state;
+      const peerId = state.publicId == null ? state.userId : String(state.publicId);
+      const openChatId = openChat && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(openChat) ? openChat : null;
+      openedChatIdRef.current = openChatId;
+      chatsMutationVersionRef.current += 1;
+      setChatState(previous => {
+        const existing = previous.chatsList.find(chat => openChat && (chat.chatId === openChat || chat.id === openChat));
+        const matchingPeer = previous.chatsList.find(chat => chat.type !== 'group' && (
+          (peerId && (chat.peerId === peerId || chat.id === peerId)) ||
+          (state.userId && chat.id === state.userId) ||
+          (username && chat.username === username)
+        ));
+        const chat = existing || (!openChatId || matchingPeer?.chatId === openChatId ? matchingPeer : undefined);
+        if (chat) return { ...previous, selectedChatId: chat.id };
+        if (!openChatId || !peerId) return previous;
 
-        if (chatToOpen) {
-          setSelectedChat(chatToOpen.id);
-          setShowSidebar(false);
-          if (state.openGroupInfo) setShowProfile(true);
-          return prev;
-        } else {
-          // Chat doesn't exist in list, create a temporary entry
-          // state.openChat must be the real chat ID from backend (from MatchScreen)
-          if (!state.openChat) {
-            console.error('Cannot create chat entry without chat ID');
-            return prev;
-          }
-
-          const realChatId = state.openChat; // Real chat ID from backend
-          const displayId = state.userId || state.openChat || `temp-${Date.now()}`;
-          const chatName = state.username || state.openChat || 'User';
-          const newChat = {
-            id: displayId,
-            chatId: realChatId, // Real chat ID from backend - required for sending messages
-            name: chatName,
-            username: state.username || chatName.toLowerCase(),
-            emojis: '',
-            avatar: null as null,
-            avatarLetter: chatName.charAt(0).toUpperCase(),
-            lastMessage: '',
-            lastTime: 'now',
-            unread: 0,
-            online: true,
-            verified: false,
-            encrypted: false
-          };
-
-          // Add to chat list if not already present
-          if (!prev.find(c => c.id === displayId || c.chatId === realChatId)) {
-            setSelectedChat(displayId);
-            setShowSidebar(false);
-            return [newChat, ...prev];
-          }
-          return prev;
-        }
+        const name = displayName || username || t('messages.user');
+        const entry: ChatItem = {
+          id: peerId, peerId, type: 'private', chatId: openChatId,
+          name, username: username || '', emojis: '', avatar: avatarUrl || null,
+          avatarLetter: name.charAt(0).toUpperCase(), lastMessage: '', lastTime: '',
+          unread: 0, online: false, verified: false, encrypted: false,
+        };
+        return { ...previous, chatsList: [entry, ...previous.chatsList.filter(item => item.id !== entry.id)], selectedChatId: entry.id };
       });
 
-      // Clear navigation state
+      setShowSidebar(false);
+      setShowProfile(!!state.openGroupInfo);
       navigate(location.pathname, { replace: true, state: {} });
     }
-  }, [location.state, navigate, location.pathname]);
+  }, [location.state, navigate, location.pathname, setChatState, setChatsList, setSelectedChat, t]);
 
   const refreshChats = useCallback(async () => {
     if (!isAuthenticated || !user?.id) {
@@ -1630,14 +1598,10 @@ const MessagesScreen: React.FC = () => {
       if (response?.chats && Array.isArray(response.chats)) {
         const mappedChats = (response.chats as any[]).map((chat: any) => {
           // For private chats, find the other participant (not current user)
-          const otherParticipant = chat.participants?.find(
-            (p: any) => p.user_id !== user.id
-          );
-
-          // Find current user's participant to get unread_count
-          const currentUserParticipant = chat.participants?.find(
-            (p: any) => p.user_id === user.id
-          );
+          const isViewer = (p: { user_id: string | number }) => String(p.user_id) === String(user.id)
+            || (user.public_id != null && String(p.user_id) === String(user.public_id));
+          const otherParticipant = chat.participants?.find((p: { user_id: string | number }) => !isViewer(p));
+          const currentUserParticipant = chat.participants?.find(isViewer);
 
           const otherUser = otherParticipant?.user;
           const isGroup = chat.type === 'group';
@@ -1688,7 +1652,7 @@ const MessagesScreen: React.FC = () => {
           }
 
           return {
-            id: isGroup ? chat.id : otherUser?.id || chat.id,
+            id: String(isGroup ? chat.id : otherUser?.id || chat.id),
             peerId: isGroup ? undefined : String(otherUser?.public_id || otherParticipant?.user_id || otherUser?.id || ''),
             type: chat.type,
             participantCount: chat.participants?.length,
@@ -1716,7 +1680,13 @@ const MessagesScreen: React.FC = () => {
           };
         });
 
-        setChatsList(mappedChats);
+        setChatsList(previous => {
+          const openedChatId = openedChatIdRef.current;
+          if (!openedChatId || mappedChats.some(chat => chat.chatId === openedChatId)) return mappedChats;
+          // The first inbox page can omit a just-created conversation or an older one.
+          const openedChat = previous.find(chat => chat.chatId === openedChatId);
+          return openedChat ? [openedChat, ...mappedChats.filter(chat => chat.id !== openedChat.id)] : mappedChats;
+        });
       }
     } catch (error) {
       if (requestId === chatsRefreshRequestRef.current) {

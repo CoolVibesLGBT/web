@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { random } from '../../../helpers/helpers';
 import { Ban, Heart, MessageCircle, Plus, X } from './Icons';
 import {
@@ -75,13 +76,16 @@ export const createOverlayStreaks = (_type: BurstType, key: number) => Array.fro
 
 // --- ACTION BAR COMPONENT ---
 interface ActionBarProps {
-    avatarUrl: string;
+    avatarUrl?: string;
     onLike: () => void;
     onMessage: () => void;
+    messageDisabled?: boolean;
+    messagePending?: boolean;
     openProfile : () => void;
 }
 
-export const ActionBar: React.FC<ActionBarProps> = ({ avatarUrl, onLike, onMessage,openProfile }) => {
+export const ActionBar: React.FC<ActionBarProps> = ({ avatarUrl, onLike, onMessage, messageDisabled, messagePending, openProfile }) => {
+    const { t } = useTranslation('common');
     const [overlay, setOverlay] = useState<BurstOverlayState | null>(null);
     const [isOverlayReady, setIsOverlayReady] = useState(false);
 
@@ -128,7 +132,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({ avatarUrl, onLike, onMessa
                 </div>
                 
                 <ActionButton icon={Heart} label="Like" onClick={createHandler(onLike, BurstType.LIKE)} />
-                <ActionButton icon={MessageCircle} label="Message" onClick={onMessage} />
+                <ActionButton icon={MessageCircle} label={t('profile.send_message')} onClick={onMessage} disabled={messageDisabled} busy={messagePending} />
 
               
                 {/* <ActionButton icon={Share} label="Share" onClick={onShare} /> */}
@@ -161,8 +165,8 @@ export const ActionBar: React.FC<ActionBarProps> = ({ avatarUrl, onLike, onMessa
 };
 
 // --- HELPER COMPONENTS ---
-const ActionButton: React.FC<{ icon: React.ComponentType<{ className?: string }>; label: string; onClick: () => void; }> = ({ icon: Icon, label, onClick }) => (
-    <button onClick={onClick} className="flex flex-col items-center gap-1.5 transition-transform hover:scale-110" aria-label={label}>
+const ActionButton: React.FC<{ icon: React.ComponentType<{ className?: string }>; label: string; onClick: () => void; disabled?: boolean; busy?: boolean }> = ({ icon: Icon, label, onClick, disabled, busy }) => (
+    <button type="button" onClick={onClick} className="flex flex-col items-center gap-1.5 transition-transform enabled:hover:scale-110 disabled:opacity-60" aria-label={label} disabled={disabled} aria-busy={busy || undefined}>
         <Icon className="w-9 h-9 drop-shadow-md" />
         <span className="text-xs font-semibold">{label}</span>
     </button>

@@ -1,113 +1,92 @@
-import React from 'react';
-import { calculateAge } from '../../../helpers/helpers';
-import { ActionBar } from './ActionBar';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@/router';
-import { api } from '../../../services/api';
+import { api } from '@/services/api';
+import { calculateAge } from '@/helpers/helpers';
+import type { VibeItem as Vibe } from '@/state/vibes';
+import { ActionBar } from './ActionBar';
 
-interface ReelItemProps {
-    vibe: any;
+interface VibeAuthor {
+    id?: string | number;
+    public_id?: string | number;
+    username?: string;
+    displayname?: string;
 }
 
-export const VibeItem: React.FC<ReelItemProps> = ({ vibe }) => {
-  const navigate = useNavigate();
+export function VibeItem({ vibe }: { vibe: Vibe }) {
+    const navigate = useNavigate();
+    const { t } = useTranslation('common');
+    const author = vibe.author as VibeAuthor | undefined;
+    const rawPeerId = author?.public_id || author?.id;
+    const peerId = rawPeerId == null ? '' : String(rawPeerId);
+    const [messagePending, setMessagePending] = useState(false);
+    const [messageError, setMessageError] = useState(false);
+    const requestInProgress = useRef(false);
+    const mounted = useRef(false);
+    useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
 
-  
-    const handleLikeAction = async (postId: string) => {
-      try{
-           await api.handlePostLike(postId);
-        
-        
-            } catch (error) {
-              console.error('Error toggling like:', error);
-            }
-
-    };
-    const handleOpenProfile = async(user:any) => {
-        if (user?.username) navigate('/'+user.username)
-
-    }
- 
-const handleMessage =async (user: any) => {
-  if (!user?.id ){
-      console.error('User or profile ID is missing');
-      return;
-    }
-
-    try {
-      // Create chat via API
-      const chatResponse = await api.createChat([user.id], 'private') as {
-        chat: {
-          id: string;
-          type: string;
-          participants?: Array<{
-            user_id: string;
-            user?: {
-              id: string;
-              username?: string;
-              displayname?: string;
-            };
-          }>;
-        };
-        success: boolean;
-      };
-
-      const chatId = chatResponse?.chat?.id;
-
-      if (chatId) {
-        // Navigate to messages screen with chat ID
-        navigate('/messages', {
-          state: {
-            openChat: chatId,
-            userId: user.id,
-            publicId: user.public_id,
-            username: user.username
-          }
-        });
-      } else {
-        console.error('Chat creation failed - no chat ID returned');
-      }
-    } catch (error) {
-      console.error('Error creating chat:', error);
-      // Navigate anyway, MessagesScreen will handle creating a temporary chat
-      navigate('/messages', {
-        state: {
-          openChat: user.username || user.id,
-          userId: user.id,
-          publicId: user.public_id
+    const handleLike = async () => {
+        try {
+            await api.handlePostLike(vibe.id);
+        } catch (error) {
+            console.error('Error toggling like:', error);
         }
-      });
-    }
-        
+    };
 
+    const handleMessage = async () => {
+        if (!peerId || requestInProgress.current) return;
+        requestInProgress.current = true;
+        setMessagePending(true);
+        setMessageError(false);
+        try {
+            const { chat } = await api.createChat([peerId], 'private') as { chat?: { id?: string } };
+            if (!chat?.id || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(chat.id)) {
+                throw new Error('Missing chat ID');
+            }
+            if (mounted.current) {
+                navigate('/messages', {
+                    state: {
+                        openChat: chat.id,
+                        publicId: peerId,
+                        userId: peerId,
+                        username: author?.username || vibe.username,
+                        displayName: author?.displayname,
+                        avatarUrl: vibe.avatar,
+                    },
+                });
+            }
+        } catch {
+            if (mounted.current) setMessageError(true);
+        } finally {
+            requestInProgress.current = false;
+            if (mounted.current) setMessagePending(false);
+        }
     };
 
     const age = vibe.date_of_birth ? calculateAge(vibe.date_of_birth) : null;
-
     return (
-        // This is now an overlay for the WebGL canvas.
-        // pointer-events-none on the container lets gestures pass through to the canvas.
-        <div className="absolute inset-0 z-20 flex items-end justify-between p-4 sm:p-6 pointer-events-none">
-            {/* Gradient overlay for text readability */}
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-end justify-between p-4 sm:p-6">
             <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 via-black/40 to-transparent" />
-
-            {/* Left Side: User Info - Re-enable pointer events for interaction */}
-            <div className="flex-1 min-w-0 self-end z-10 pointer-events-auto">
-                <h2 className="text-2xl sm:text-3xl font-bold text-white drop-shadow-lg">
+            <div className="pointer-events-auto z-10 min-w-0 flex-1 self-end">
+                <h2 className="text-2xl font-bold text-white drop-shadow-lg sm:text-3xl">
                     {vibe.username}
-                    {age !== null && Number.isFinite(age) && <span className="ml-2 font-light text-xl sm:text-2xl">{age}</span>}
+                    {age !== null && Number.isFinite(age) && <span className="ml-2 text-xl font-light sm:text-2xl">{age}</span>}
                 </h2>
-                <p className="mt-1 text-sm sm:text-base text-gray-200 drop-shadow-lg max-w-md">
-                    {vibe.bio}
-                </p>
+                {messageError && <p role="alert" className="mt-2 rounded-lg bg-black/75 px-3 py-2 text-sm text-white">{t('chat_actions.action_failed')}</p>}
             </div>
-            <div className="flex-shrink-0 z-10 pointer-events-auto">
+            <div className="pointer-events-auto z-10 shrink-0">
                 <ActionBar
                     avatarUrl={vibe.avatar}
-                    onLike={() => handleLikeAction(vibe.id)}
-                    onMessage={() => handleMessage(vibe.author)}
-                    openProfile={()=>handleOpenProfile(vibe.author)}
+                    onLike={() => void handleLike()}
+                    onMessage={() => void handleMessage()}
+                    messageDisabled={!peerId || messagePending}
+                    messagePending={messagePending}
+                    openProfile={() => { if (author?.username) navigate('/' + author.username); }}
                 />
             </div>
         </div>
     );
-};
+}
