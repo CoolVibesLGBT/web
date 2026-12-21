@@ -1,6 +1,5 @@
 import React from 'react';
-// FIX: LucideProps is not exported from 'react'. Import it from the local types definition.
-import type { LucideProps } from '../types';
+import type { LucideProps } from 'lucide-react';
 
 export const Heart = React.forwardRef<SVGSVGElement, LucideProps>(
   ({ color = "currentColor", size = 24, strokeWidth = 2, ...props }, ref) => (

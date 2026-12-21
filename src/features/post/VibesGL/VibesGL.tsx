@@ -8,15 +8,57 @@ import React, {
 } from "react";
 import { useAtom } from "jotai";
 import { useTranslation } from 'react-i18next';
-import { getTimelinePosts, getTimelineCursor, hasUsableTimelineCursor, withTimeout, type TimelineResponse } from '@/features/post/timelineUtils';
-import { vibesStateAtom } from '@/state/vibes';
+import { filterDeletedPosts, getTimelinePosts, getTimelineCursor, hasUsableTimelineCursor, withTimeout, type TimelineResponse } from '@/features/post/timelineUtils';
+import { vibesStateAtom, type VibeItem as Vibe } from '@/state/vibes';
 import { VibeItem } from "./VibeItem";
+import NativeVibeMedia from './NativeVibeMedia';
 import { api } from "../../../services/api";
-import { getSafeImageURL, getSafeImageURLEx } from "../../../helpers/helpers";
+import { buildSafeURL, getSafeImageURLEx } from "../../../helpers/helpers";
 import { defaultServiceServerId, serviceURL } from "../../../appSettings";
 import { useWebGLCoverflow } from "../../../hooks/useWebGLCoverflow";
 import { Volume2, VolumeX, Loader2, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+function getVibe(post: ReturnType<typeof getTimelinePosts>[number]): Vibe | null {
+    for (const attachment of post.attachments ?? []) {
+        const file = attachment?.file as (NonNullable<typeof attachment>['file'] & {
+            variants?: { image?: Record<string, { url?: string }>; video?: Record<string, { url?: string }> };
+        }) | undefined;
+        const isVideo = file?.mime_type?.startsWith('video/');
+        if (!file || (!isVideo && !file.mime_type?.startsWith('image/'))) continue;
+
+        const variants = isVideo ? file.variants?.video : file.variants?.image;
+        const priorities = isVideo ? ['high', 'medium', 'low', 'original', 'preview'] : ['large', 'medium', 'small', 'original'];
+        const serviceUri = serviceURL[defaultServiceServerId];
+        const variantUrl = priorities.map(key => buildSafeURL(serviceUri, variants?.[key]?.url)).find(Boolean);
+        const mediaUrl = variantUrl || buildSafeURL(serviceUri, file.url) || buildSafeURL(serviceUri, file.storage_path);
+        if (!mediaUrl) continue;
+
+        const author = post.author;
+        return {
+            id: String(post.public_id ?? post.id),
+            mediaUrl,
+            mediaType: isVideo ? 'video' : 'image',
+            posterUrl: isVideo ? buildSafeURL(serviceUri, variants?.poster?.url) ?? undefined : undefined,
+            username: author?.username || '',
+            date_of_birth: author?.date_of_birth,
+            avatar: getSafeImageURLEx(author?.public_id, author?.avatar, 'small') ?? undefined,
+            author,
+        };
+    }
+    return null;
+}
+
+function VibesCanvas({ vibes, isMuted, onIndexChange, onMediaState }: {
+    vibes: Vibe[];
+    isMuted: boolean;
+    onIndexChange: (index: number) => void;
+    onMediaState: (loading: boolean, failed?: boolean) => void;
+}) {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange: onIndexChange, isMuted, onActiveMediaLoadingChange: onMediaState });
+    return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />;
+}
 
 const VibesGL: React.FC = () => {
     const { t } = useTranslation('common');
@@ -24,13 +66,19 @@ const VibesGL: React.FC = () => {
     const [feedState, setFeedState] = useAtom(vibesStateAtom);
 
     const [activeIndex, setActiveIndex] = useState(0);
-    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const isMounted = useRef(false);
+    useEffect(() => {
+        isMounted.current = true;
+        return () => { isMounted.current = false; };
+    }, []);
 
     const isLoading = feedState.isLoading;
     const hasMore = feedState.hasMore;
 
     const vibes = useMemo(() => feedState.items ?? [], [feedState.items]);
-    const [isMuted, setIsMuted] = useState(false);
+    const [isMuted, setIsMuted] = useState(true);
+    const [useNativeMedia, setUseNativeMedia] = useState(false);
+    const [mediaAttempt, setMediaAttempt] = useState(0);
 
     // Refs for safe fetching
     const cursorRef = useRef(feedState.cursor);
@@ -59,69 +107,24 @@ const VibesGL: React.FC = () => {
                     setFeedState(prev => ({ ...prev, isLoadingMore: true, error: null }));
                 }
 
-                const currentCursor = loadMore ? (cursorRef.current?.toString?.() || "") : "";
-
-                const response = await withTimeout(api.fetchVibes({
-                    limit: 15, // Increased limit for smoother experience
-                    cursor: currentCursor
-                }) as Promise<TimelineResponse>, 12000);
-
-                const posts = getTimelinePosts(response);
-                const incomingVibes = posts
-                    .filter((post: any) => post.attachments?.some((attachment: any) => attachment?.file))
-                    .map((post: any) => {
-                        const attachment = post.attachments.find((attachment: any) => attachment?.file);
-                        const file = attachment.file;
-                        const author = post.author || {};
-
-                        const mimeType = file?.mime_type || "";
-                        const isVideo = mimeType.startsWith("video/");
-
-                        let mediaUrl = "";
-                        let posterUrl = "";
-
-                        if (isVideo) {
-                            mediaUrl =
-                                getSafeImageURL(attachment, "high") ||
-                                getSafeImageURL(attachment, "medium") ||
-                                getSafeImageURL(attachment, "low") ||
-                                getSafeImageURL(attachment, "preview") ||
-                                getSafeImageURL(attachment, "original") ||
-                                "";
-
-                            if (!mediaUrl && file?.storage_path) {
-                                const serviceURI = serviceURL[defaultServiceServerId];
-                                const path = file.storage_path.replace(/^\.\//, "");
-                                mediaUrl = `${serviceURI}/${path}`;
-                            }
-
-                            posterUrl = getSafeImageURL(attachment, "poster") || "";
-                        } else {
-                            mediaUrl =
-                                getSafeImageURL(attachment, "large") ||
-                                getSafeImageURL(attachment, "medium") ||
-                                getSafeImageURL(attachment, "small") ||
-                                getSafeImageURL(attachment, "original") ||
-                                "";
-                        }
-
-                        const avatar = getSafeImageURLEx(author.public_id, author.avatar, "small");
-
-                        return {
-                            id: String(post.public_id ?? post.id),
-                            mediaUrl,
-                            mediaType: isVideo ? "video" as const : "image" as const,
-                            posterUrl: isVideo ? posterUrl : undefined,
-                            username: author.username || "Unknown",
-                            date_of_birth: author.date_of_birth,
-                            avatar: avatar || undefined,
-                            description: file?.name || "Vibe",
-                            author: author
-                        };
-                    }).filter((vibe: any) => vibe.mediaUrl);
-
-                const nextCursor = getTimelineCursor(response);
-                const hasMorePosts = hasUsableTimelineCursor(nextCursor) && String(nextCursor) !== currentCursor;
+                let cursor = loadMore ? String(cursorRef.current ?? '') : '';
+                let nextCursor: string | number | null;
+                let incomingVibes: Vibe[];
+                const visited = new Set<string>();
+                // The public feed can contain entire pages of text-only posts.
+                do {
+                    visited.add(cursor);
+                    const response = await withTimeout(api.fetchVibes({ limit: 15, cursor }) as Promise<TimelineResponse>, 12000);
+                    if (!isMounted.current) return;
+                    incomingVibes = filterDeletedPosts(getTimelinePosts(response)).flatMap(post => {
+                        const vibe = getVibe(post);
+                        return vibe ? [vibe] : [];
+                    });
+                    const next = getTimelineCursor(response);
+                    nextCursor = hasUsableTimelineCursor(next) && !visited.has(String(next)) ? next : null;
+                    cursor = String(nextCursor ?? '');
+                } while (!incomingVibes.length && nextCursor !== null);
+                const hasMorePosts = nextCursor !== null;
 
                 setFeedState(prev => {
                     if (!loadMore) {
@@ -151,6 +154,7 @@ const VibesGL: React.FC = () => {
                 hasMoreRef.current = hasMorePosts;
                 
             } catch (err) {
+                if (!isMounted.current) return;
                 console.error("fetchVibes error:", err);
                 setFeedState(prev => ({
                     ...prev,
@@ -179,29 +183,29 @@ const VibesGL: React.FC = () => {
     // Infinite Scroll
     useEffect(() => {
         // Trigger load more when we reach the last 5 items
-        if (vibes.length > 0 && hasMoreRef.current && activeIndex >= vibes.length - 5) {
+        if (!feedState.error && vibes.length > 0 && hasMoreRef.current && activeIndex >= vibes.length - 5) {
             fetchVibesFromAPI(true);
         }
-    }, [activeIndex, vibes.length, fetchVibesFromAPI]);
+    }, [activeIndex, vibes.length, feedState.cursor, feedState.error, fetchVibesFromAPI]);
 
     const [mediaState, setMediaState] = useState({ loading: false, failed: false });
     const handleMediaState = useCallback((loading: boolean, failed = false) => {
         setMediaState(previous => previous.loading === loading && previous.failed === failed ? previous : { loading, failed });
     }, []);
 
-    useWebGLCoverflow({
-        canvasRef: canvasRef as React.RefObject<HTMLCanvasElement>,
-        vibes,
-        onActiveIndexChange: setActiveIndex,
-        isMuted: isMuted,
-        onActiveMediaLoadingChange: handleMediaState
-    });
+    const handleCanvasState = useCallback((loading: boolean, failed = false) => {
+        if (failed) setUseNativeMedia(true);
+        handleMediaState(loading && !failed);
+    }, [handleMediaState]);
+    const stepNative = useCallback((direction: number) => {
+        setActiveIndex(index => Math.min(vibes.length - 1, Math.max(0, index + direction)));
+    }, [vibes.length]);
 
     const currentVibe = useMemo(() => vibes[activeIndex], [vibes, activeIndex]);
 
     return (
         <div
-            className="relative w-full h-full overflow-hidden bg-black"
+            className="relative h-full min-h-64 w-full overflow-hidden bg-black"
             style={{ cursor: "grab" }}
         >
             <AnimatePresence>
@@ -224,14 +228,18 @@ const VibesGL: React.FC = () => {
             </AnimatePresence>
 
             {!isLoading && (vibes.length === 0 || mediaState.failed) && (
-                <div className="absolute inset-0 z-40 flex flex-col items-center justify-center text-white bg-black">
-                    <AnimatedEmptyState inverse title={t(feedState.error ? 'discovery.vibes_error' : mediaState.failed && vibes.length > 0 ? 'discovery.media_error' : 'discovery.empty_vibes')} description={!feedState.error && vibes.length === 0 ? t('discovery.empty_vibes_description') : undefined}>
-                      {(feedState.error || (mediaState.failed && vibes.length > 0)) && <button type="button" className="min-h-11 rounded-xl bg-white/10 px-5 py-3 text-white" onClick={() => { handleMediaState(false); void fetchVibesFromAPI(false); }}>{t('emoticons.retry')}</button>}
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-white bg-black">
+                    <AnimatedEmptyState inverse title={t(mediaState.failed && currentVibe ? 'discovery.media_error' : feedState.error ? 'discovery.vibes_error' : 'discovery.empty_vibes')} description={!feedState.error && vibes.length === 0 ? t('discovery.empty_vibes_description') : undefined}>
+                      {(feedState.error || mediaState.failed) && <button type="button" className="min-h-11 rounded-xl bg-white/10 px-5 py-3 text-white" onClick={() => {
+                          handleMediaState(false);
+                          if (currentVibe) setMediaAttempt(value => value + 1);
+                          else void fetchVibesFromAPI(false);
+                      }}>{t('emoticons.retry')}</button>}
                     </AnimatedEmptyState>
                 </div>
             )}
 
-            <div className="absolute top-6 right-6 z-20 flex gap-3">
+            {currentVibe?.mediaType === 'video' && <div className="absolute top-6 right-6 z-20 flex gap-3">
                 <button
                     onClick={() => setIsMuted(m => !m)}
                     className="p-3 bg-black/40 hover:bg-black/60 rounded-full text-white backdrop-blur-xl border border-white/10 transition-all active:scale-90"
@@ -239,13 +247,22 @@ const VibesGL: React.FC = () => {
                 >
                     {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                 </button>
-            </div>
+            </div>}
 
-            <canvas
-                ref={canvasRef}
-                className="absolute inset-0 w-full h-full"
-            />
-            {currentVibe && <VibeItem key={currentVibe.id} vibe={currentVibe} />}
+            {currentVibe && feedState.error && !mediaState.failed && (
+                <button type="button" className="absolute left-4 top-6 z-20 min-h-11 rounded-full bg-black/65 px-4 text-white"
+                    onClick={() => void fetchVibesFromAPI(true)}>{t('emoticons.retry')}</button>
+            )}
+
+            {useNativeMedia ? currentVibe && (
+                <NativeVibeMedia vibe={currentVibe} attempt={mediaAttempt} isMuted={isMuted}
+                    canGoBack={activeIndex > 0} canGoForward={activeIndex < vibes.length - 1 || Boolean(feedState.error && hasMore)}
+                    onStep={direction => {
+                        if (direction > 0 && activeIndex === vibes.length - 1 && feedState.error && hasMore) void fetchVibesFromAPI(true);
+                        else if (vibes[activeIndex + direction]) { handleMediaState(false); stepNative(direction); }
+                    }} onMediaState={handleMediaState} />
+            ) : <VibesCanvas vibes={vibes} isMuted={isMuted} onIndexChange={setActiveIndex} onMediaState={handleCanvasState} />}
+            {currentVibe && !mediaState.failed && <VibeItem key={currentVibe.id} vibe={currentVibe} />}
         </div >
     );
 };

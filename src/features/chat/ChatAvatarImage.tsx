@@ -1,15 +1,33 @@
-import { useEffect, useState, type ImgHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
 import { serviceURL } from '@/appSettings';
 
 /** Chat-owned images require the same bearer authorization as message media. */
 export default function ChatAvatarImage({ src, protectedMedia = false, ...props }: ImgHTMLAttributes<HTMLImageElement> & { protectedMedia?: boolean }) {
   const [loaded, setLoaded] = useState<{ source: string; url: string } | null>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+  const placeholderRef = useRef<HTMLSpanElement>(null);
+  // Account credentials may only be sent to this application's configured API origins.
+  const isApiImage = !!(protectedMedia && src && serviceURL.some(base => {
+    try { return new URL(base).origin === new URL(src, location.origin).origin; } catch { return false; }
+  }));
+  // Native lazy loading only covers the <img>, which has no URL until the authenticated fetch finishes.
+  const deferFetch = isApiImage && props.loading === 'lazy' && typeof IntersectionObserver !== 'undefined' && !nearViewport;
+
   useEffect(() => {
-    if (!protectedMedia || !src) return;
-    let address: URL;
-    try { address = new URL(src, location.origin); } catch { return; }
-    // Account credentials may only be sent to this application's configured API origins.
-    if (!serviceURL.some(base => { try { return new URL(base).origin === address.origin; } catch { return false; } })) return;
+    if (!deferFetch || !placeholderRef.current) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries[0]?.isIntersecting) {
+        observer.disconnect();
+        setNearViewport(true);
+      }
+    }, { rootMargin: '160px 0px' });
+    observer.observe(placeholderRef.current);
+    return () => observer.disconnect();
+  }, [deferFetch]);
+
+  useEffect(() => {
+    if (!isApiImage || !src || deferFetch) return;
+    const address = new URL(src, location.origin);
     const controller = new AbortController(); let objectUrl: string | undefined;
     const token = localStorage.getItem('authToken');
     const authorization = token ? /^Bearer /i.test(token) ? token : `Bearer ${token}` : '';
@@ -20,8 +38,8 @@ export default function ChatAvatarImage({ src, protectedMedia = false, ...props 
       objectUrl = URL.createObjectURL(blob); setLoaded({ source: src, url: objectUrl });
     }).catch(() => { /* The peer's initials remain visible underneath. */ });
     return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [src, protectedMedia]);
-  const isApiImage = protectedMedia && src && serviceURL.some(base => { try { return new URL(base).origin === new URL(src, location.origin).origin; } catch { return false; } });
+  }, [src, isApiImage, deferFetch]);
+  if (deferFetch) return <span ref={placeholderRef} className="pointer-events-none absolute inset-0" aria-hidden="true" />;
   const resolved = isApiImage ? loaded?.source === src ? loaded.url : undefined : src;
   return resolved ? <img {...props} src={resolved} /> : null;
 }

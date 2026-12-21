@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ImgHTMLAttributes, type ReactNode } from 'react';
 import { UserRound } from 'lucide-react';
 import './profile.css';
 
@@ -7,17 +7,24 @@ interface ProfileHeaderProps {
   username: string;
   avatarUrl?: string | null;
   coverUrl?: string | null;
+  coverFallbackUrl?: string | null;
   blurMedia?: boolean;
   actions: ReactNode;
   children: ReactNode;
 }
 
-export default function ProfileHeader({ displayName, username, avatarUrl, coverUrl, blurMedia, actions, children }: ProfileHeaderProps) {
+export function ProfileCoverImage({ src, fallbackUrl, ...props }: ImgHTMLAttributes<HTMLImageElement> & { fallbackUrl?: string | null }) {
+  const [failedSource, setFailedSource] = useState<string>();
+  const useFallback = src === failedSource && fallbackUrl && fallbackUrl !== src;
+  return <img {...props} src={useFallback ? fallbackUrl : src} onError={() => setFailedSource(src)} />;
+}
+
+export default function ProfileHeader({ displayName, username, avatarUrl, coverUrl, coverFallbackUrl, blurMedia, actions, children }: ProfileHeaderProps) {
   return (
     <header className="cv-profile-header">
       {coverUrl && (
         <div className="cv-profile-cover">
-          <img src={coverUrl} alt="" className={blurMedia ? 'blur-xl' : undefined} />
+          <ProfileCoverImage src={coverUrl} fallbackUrl={coverFallbackUrl} alt="" className={blurMedia ? 'blur-xl' : undefined} />
         </div>
       )}
       <div className="cv-profile-summary">

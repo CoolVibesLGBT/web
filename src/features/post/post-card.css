@@ -40,6 +40,20 @@
 .cv-post-photo { position: relative; isolation: isolate; overflow: hidden; }
 .cv-post-photo[data-concealed] > img { filter: blur(1rem); transform: scale(1.12); }
 
+.cv-post-gallery-backdrop {
+  background-color: rgb(0 0 0 / 35%);
+  -webkit-backdrop-filter: blur(3.4px) saturate(1.35);
+  backdrop-filter: var(--cv-post-gallery-refraction, blur(3.4px) saturate(1.35));
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .cv-post-gallery-backdrop {
+    background-color: rgb(0 0 0 / 85%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 .cv-post-inline-media { position: relative; isolation: isolate; overflow: hidden; width: fit-content; max-width: 100%; border-radius: .75rem; }
 .cv-post-inline-media[data-concealed] { cursor: pointer; }
 .cv-post-inline-media[data-concealed] > img { filter: blur(1rem); transform: scale(1.12); }

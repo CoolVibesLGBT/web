@@ -25,8 +25,9 @@ interface AuthWizardProps {
 const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal' }): React.ReactElement | null => {
   const { theme } = useTheme();
   const { login } = useAuth();
+  const defaultAuthMode = mode === 'modal' ? 'login' : null;
   const [currentStep, setCurrentStep] = useState(0);
-  const [authMode, setAuthMode] = useState<'login' | 'register' | null>(null);
+  const [authMode, setAuthMode] = useState<'login' | 'register' | null>(defaultAuthMode);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState('');
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
@@ -41,11 +42,11 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
 
   useEffect(() => {
     if (!isOpen) return;
-    setAuthMode(null);
+    setAuthMode(defaultAuthMode);
     setCurrentStep(0);
     setError('');
     setRecaptchaToken(null);
-  }, [isOpen]);
+  }, [isOpen, defaultAuthMode]);
 
   const languageDisplay = React.useMemo(() => {
     const lang = i18n?.language || 'en';

@@ -7,7 +7,7 @@ import PhotoAlbum from '@/features/profile/PhotoAlbum';
 import FriendsPanel from '@/features/profile/FriendsPanel';
 import PreferenceSection, { resolveCatalogSelection, type ProfilePreferenceSelection } from '@/features/profile/PreferenceSection';
 import ProfileSocialTools from '@/features/profile/ProfileSocialTools';
-import ProfileHeader from '@/features/profile/ProfileHeader';
+import ProfileHeader, { ProfileCoverImage } from '@/features/profile/ProfileHeader';
 import React, { useState, useEffect, useRef, type CSSProperties } from 'react';
 import { useSEO } from '../hooks/useSEO';
 import { useParams, useNavigate, useLocation } from '@/router';
@@ -338,14 +338,18 @@ const getProfileAvatarUrl = (profile: Partial<ProfileUser> | null | undefined): 
   );
 };
 
-const getProfileCoverUrl = (profile: Partial<ProfileUser> | null | undefined): string | null => {
+const processedCoverVariants = ['large', 'medium', 'small', 'thumbnail'];
+// Processed covers have a blurred background baked into the image.
+const coverVariants = ['original', ...processedCoverVariants];
+
+const getProfileCoverUrl = (profile: Partial<ProfileUser> | null | undefined, variants = coverVariants): string | null => {
   if (!profile) {
     return null;
   }
 
   return (
-    resolveImageAttachmentUrl(profile.cover, ['large', 'medium', 'original', 'small']) ||
-    resolveImageAttachmentUrl(profile.cover_image, ['large', 'medium', 'original', 'small']) ||
+    resolveImageAttachmentUrl(profile.cover, variants) ||
+    resolveImageAttachmentUrl(profile.cover_image, variants) ||
     (typeof profile.cover_image_url === 'string' && profile.cover_image_url.trim() ? profile.cover_image_url.trim() : null)
   );
 };
@@ -1858,10 +1862,9 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
     return getProfileAvatarUrl(source as Partial<ProfileUser> | null | undefined);
   };
 
-  const getCoverImageUrl = () => {
-    const source = isOwnProfile && authUser ? authUser : user;
-    return getProfileCoverUrl(source as Partial<ProfileUser> | null | undefined);
-  };
+  const coverSource = (isOwnProfile && authUser ? authUser : user) as Partial<ProfileUser> | null | undefined;
+  const coverImageUrl = getProfileCoverUrl(coverSource);
+  const coverFallbackUrl = getProfileCoverUrl(coverSource, processedCoverVariants);
 
   // Get preferences_flags from user
   const userToCheck = (isAuthenticated && isOwnProfile && authUser) ? authUser : user;
@@ -2957,18 +2960,14 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
     const attachment = extractUploadAttachment(response, kind);
     const variants = kind === 'avatar'
       ? ['icon', 'thumbnail', 'small', 'medium', 'large', 'original']
-      : ['large', 'medium', 'original', 'small', 'thumbnail'];
+      : coverVariants;
     const responseUserImageUrl = responseUser
       ? kind === 'avatar'
         ? resolveImageAttachmentUrl(responseUser.avatar, variants) ||
           (typeof responseUser.profile_image_url === 'string' && responseUser.profile_image_url.trim()
             ? responseUser.profile_image_url.trim()
             : null)
-        : resolveImageAttachmentUrl(responseUser.cover, variants) ||
-          resolveImageAttachmentUrl(responseUser.cover_image, variants) ||
-          (typeof responseUser.cover_image_url === 'string' && responseUser.cover_image_url.trim()
-            ? responseUser.cover_image_url.trim()
-            : null)
+        : getProfileCoverUrl(responseUser)
       : null;
     const attachmentImageUrl = resolveImageAttachmentUrl(attachment, variants);
     const imageUrl = attachmentImageUrl || responseUserImageUrl;
@@ -3328,7 +3327,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
         const normalizedUserData = {
           ...userData,
           profile_image_url: (userData as any).avatar?.file?.url || (userData as any).profile_image_url || undefined,
-          cover_image_url: getSafeImageURL((userData as any).cover, 'large') || getSafeImageURL((userData as any).cover_image, 'large') || (userData as any).cover_image_url || undefined,
+          cover_image_url: getProfileCoverUrl(userData) ?? undefined,
           followers_count: followerCountFromEngagements,
           following_count: followingCountFromEngagements,
         };
@@ -3949,7 +3948,8 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
 
   const hasBirthdateForWizard = Boolean((editFormData.date_of_birth || user.date_of_birth || '').toString().trim());
   const hasAvatarForWizard = Boolean(profileImagePreview || getProfileImageUrl());
-  const hasCoverForWizard = Boolean(coverImagePreview || getCoverImageUrl());
+  const editCoverUrl = coverImagePreview || coverImageUrl;
+  const hasCoverForWizard = Boolean(editCoverUrl);
 
   const profileWizardSteps: Array<{
     id: ProfileWizardStepId;
@@ -4085,10 +4085,11 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
                     </label>
                     <div className="relative">
                       <div className={`w-full h-48 rounded-[20px] overflow-hidden border ${theme === 'dark' ? 'bg-white/[0.06] border-white/10' : 'bg-white/70 border-[var(--cv-inner-border)]'}`}>
-                        {(coverImagePreview || getCoverImageUrl()) ? (
-                          <img
-                            src={coverImagePreview || getCoverImageUrl() || ''}
-                            alt="Cover"
+                        {editCoverUrl ? (
+                          <ProfileCoverImage
+                            src={editCoverUrl}
+                            fallbackUrl={!coverImagePreview || coverImagePreview === coverImageUrl ? coverFallbackUrl : null}
+                            alt=""
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -5489,7 +5490,8 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
               displayName={user.displayname || user.username}
               username={user.username}
               avatarUrl={getProfileImageUrl()}
-              coverUrl={getCoverImageUrl()}
+              coverUrl={coverImageUrl}
+              coverFallbackUrl={coverFallbackUrl}
               blurMedia={!isAuthenticated}
               actions={isOwnProfile ? (
                 <>

@@ -1,6 +1,7 @@
 import { EmojiNode } from '@/features/editor/Lexical/nodes/EmojiNode';
 import EmojisPlugin from '@/features/editor/Lexical/plugins/EmojisPlugin';
 import './post-card.css';
+import PostGalleryBackdrop from './PostGalleryBackdrop';
 import { PostMediaContext } from './PostMediaContext';
 import ViewOnceDust from '@/features/chat/ViewOnceDust';
 import React, { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from 'react';
@@ -3760,29 +3761,17 @@ const Post: React.FC<PostProps> = ({
         if (!currentImage) return null;
 
         return (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{
-              backgroundImage: theme === "dark" ? 'radial-gradient(transparent 1px, #000000 1px)' : 'radial-gradient(transparent 1px, #000000 1px)',
-
-              backdropFilter: `blur(3px)`,
-              backgroundColor: 'transparent',
-
-              backgroundSize: '2px 3px',
-              transform: "none",
-              maskImage: 'linear-gradient(#ffffff calc(100% - 20px), transparent)',
-              WebkitMaskImage: 'linear-gradient(#ffffff calc(100% - 20px), transparent)', // Safari için
+          <div
+            className="cv-post-gallery fixed inset-0 z-[950] flex items-center justify-center"
+            onClick={(event) => {
+              event.stopPropagation();
+              closeGallery();
             }}
-
-
-            className="cv-post-gallery fixed inset-0 z-50 flex items-center justify-center"
-            onClick={closeGallery}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
           >
+            <PostGalleryBackdrop />
             {/* Top Bar - Close Button and Image Counter - Absolute positioned */}
             <div className="absolute top-0 left-0 right-0 flex items-center justify-between p-3 sm:p-4 md:p-6 z-[60]">
               <div className="flex-1" />
@@ -3821,15 +3810,7 @@ const Post: React.FC<PostProps> = ({
             </div>
 
             {/* Main Image Container - Centered with equal padding on all sides - Optimized for mobile */}
-            <div
-
-
-              className="relative bg-transparent w-full h-full flex items-center justify-center p-3 sm:p-6 md:p-8 lg:p-12 xl:p-16"
-              onClick={(e) => e.stopPropagation()}
-            >
-
-
-
+            <div className="relative bg-transparent w-full h-full flex items-center justify-center p-3 sm:p-6 md:p-8 lg:p-12 xl:p-16">
               {/* Image wrapper - Professional constraints with equal spacing - Mobile optimized */}
               <motion.div
                 key={selectedImageIndex}
@@ -3847,7 +3828,7 @@ const Post: React.FC<PostProps> = ({
 
                   {/* Shimmer loading effect for gallery image - Facebook style */}
                   {!loadedImages.has(currentImage) && (
-                    <div className="absolute inset-0 rounded-xl sm:rounded-2xl overflow-hidden z-20">
+                    <div className="pointer-events-none absolute inset-0 rounded-xl sm:rounded-2xl overflow-hidden z-20">
                       <ImageShimmer className="absolute inset-0 w-full h-full" />
                     </div>
                   )}
@@ -3862,6 +3843,7 @@ const Post: React.FC<PostProps> = ({
                       filter: loadedImages.has(currentImage) ? 'drop-shadow(0 0 40px rgba(0,0,0,0.15))' : 'none'
                     }}
                     draggable={false}
+                    onClick={(event) => event.stopPropagation()}
                     onLoad={() => handleImageLoad(currentImage)}
                     onError={(e) => {
                       console.error('Image load error:', e);
@@ -3908,7 +3890,7 @@ const Post: React.FC<PostProps> = ({
                 </>
               )}
             </div>
-          </motion.div>
+          </div>
         );
       })(), document.body)}
 

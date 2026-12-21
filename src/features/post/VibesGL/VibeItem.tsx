@@ -1,6 +1,4 @@
 import React from 'react';
-import { useSetAtom } from 'jotai';
-import { globalState } from '../../../state/nearby';
 import { calculateAge } from '../../../helpers/helpers';
 import { ActionBar } from './ActionBar';
 import { useNavigate } from '@/router';
@@ -11,23 +9,10 @@ interface ReelItemProps {
 }
 
 export const VibeItem: React.FC<ReelItemProps> = ({ vibe }) => {
-    const setState = useSetAtom(globalState);
   const navigate = useNavigate();
 
   
-      const handleBlockAction = async (_userId: string) => {
-            const _action = "block"
-
-      }
     const handleLikeAction = async (postId: string) => {
-      const action = "like"
-        setState(prevState => ({
-            ...prevState,
-            nearbyUsers: prevState.nearbyUsers.map(u =>
-                u.id === postId ? { ...u, [action + 'd']: !(u as any)[action + 'd'] } : u
-            ),
-        }));
-
       try{
            await api.handlePostLike(postId);
         
@@ -38,7 +23,7 @@ export const VibeItem: React.FC<ReelItemProps> = ({ vibe }) => {
 
     };
     const handleOpenProfile = async(user:any) => {
-        navigate('/'+user.username)
+        if (user?.username) navigate('/'+user.username)
 
     }
  
@@ -96,11 +81,7 @@ const handleMessage =async (user: any) => {
 
     };
 
-    const handleShare = (userId: string) => {
-        console.log(`Sharing user profile: ${userId}`);
-    };
-
-    console.log("VIBE",vibe)
+    const age = vibe.date_of_birth ? calculateAge(vibe.date_of_birth) : null;
 
     return (
         // This is now an overlay for the WebGL canvas.
@@ -113,9 +94,7 @@ const handleMessage =async (user: any) => {
             <div className="flex-1 min-w-0 self-end z-10 pointer-events-auto">
                 <h2 className="text-2xl sm:text-3xl font-bold text-white drop-shadow-lg">
                     {vibe.username}
-                     <span className="ml-2 font-light text-xl sm:text-2xl">
-                        {calculateAge(vibe.date_of_birth)}
-                    </span>
+                    {age !== null && Number.isFinite(age) && <span className="ml-2 font-light text-xl sm:text-2xl">{age}</span>}
                 </h2>
                 <p className="mt-1 text-sm sm:text-base text-gray-200 drop-shadow-lg max-w-md">
                     {vibe.bio}
@@ -125,10 +104,8 @@ const handleMessage =async (user: any) => {
                 <ActionBar
                     avatarUrl={vibe.avatar}
                     onLike={() => handleLikeAction(vibe.id)}
-                    onBlock={() => handleBlockAction(vibe.id)}
                     onMessage={() => handleMessage(vibe.author)}
                     openProfile={()=>handleOpenProfile(vibe.author)}
-                    onShare={() => handleShare(vibe.author.public_id)}
                 />
             </div>
         </div>

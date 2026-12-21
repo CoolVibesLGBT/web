@@ -81,6 +81,21 @@
 .cv-chat-compose-field .cv-chat-send svg { width: 1.375rem; height: 1.375rem; margin-inline-start: -3px; margin-bottom: -1px; }
 .cv-chat-compose-field .cv-chat-send:hover { background: var(--color-brand-hovered); }
 .cv-chat-compose-field .cv-chat-send:disabled { color: white; background: var(--cv-neutral-3); opacity: 1; cursor: default; }
+.cv-chat-compose-field .cv-chat-mic { color: white; background: var(--color-brand); }
+.cv-chat-compose-field .cv-chat-mic:hover { background: var(--color-brand-hovered); }
+.cv-chat-compose-field .cv-chat-mic:disabled { background: var(--cv-neutral-3); }
+.cv-chat-voice-player { display: block; width: 17rem; max-width: 100%; min-height: 44px; }
+.cv-chat-voice-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .25rem; flex: 1; min-width: 0; }
+.cv-chat-voice-controls > p { margin: 0; padding-inline: .25rem; font-size: .875rem; color: var(--cv-neutral-1); overflow-wrap: anywhere; }
+.cv-chat-voice-controls .cv-chat-voice-player { width: 100%; }
+.cv-chat-voice-controls .cv-chat-voice-cancel,
+.cv-chat-voice-controls .cv-chat-voice-stop,
+.cv-chat-voice-controls > [role='alert'] { color: var(--cv-menu-danger); }
+.cv-chat-voice-controls > .cv-chat-voice-error { grid-column: 2 / -1; padding-block-end: .25rem; }
+.cv-chat-voice-controls .cv-chat-voice-stop svg { width: 1rem; height: 1rem; }
+.cv-chat-voice-status { display: flex; align-items: center; gap: .5rem; }
+.cv-chat-voice-status > span { flex: 0 0 .5rem; height: .5rem; border-radius: 50%; background: var(--cv-menu-danger); }
+.cv-chat-voice-status bdi { font-variant-numeric: tabular-nums; margin-inline-start: auto; }
 [dir='rtl'] .cv-chat-send svg { transform: scaleX(-1); }
 .cv-chat-empty { position: relative; isolation: isolate; background: transparent !important; }
 .cv-chat-empty-label { position: relative; z-index: 1; border-radius: 1rem; padding: .75rem 1rem; color: white; background: rgb(0 0 0 / 22%); max-width: 85%; }

@@ -1,11 +1,12 @@
 import { EmojiText } from '@/features/emoticons/Emoji';
-import { ChatMediaImage, ChatMediaVideo } from '@/features/chat/ProtectedChatMedia';
+import { ChatMediaAudio, ChatMediaImage, ChatMediaVideo } from '@/features/chat/ProtectedChatMedia';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
 import SearchField from '@/components/ui/SearchField';
 import ChatWallpaper from '@/features/appearance/ChatWallpaper';
 import ViewOnceDust from '@/features/chat/ViewOnceDust';
 import MediaSendDialog from '@/features/chat/MediaSendDialog';
+import VoiceMessageRecorder from '@/features/chat/VoiceMessageRecorder';
 import { createViewOncePreview, readViewOncePreview } from '@/features/chat/viewOncePreview';
 import '@/features/chat/telegram-chat.css';
 import ChatAvatarImage from '@/features/chat/ChatAvatarImage';
@@ -62,6 +63,7 @@ import { useAtom } from 'jotai';
 import { chatStateAtom, initialChatState, type Attachment, type ChatItem, type ChatMessage } from '@/state/chat';
 import ChatMediaViewer from '@/features/chat/ChatMediaViewer';
 import {
+  resolveAttachmentFileUrl,
   resolveChatMedia,
   resolveChatMediaItems,
 } from '@/features/chat/chatMedia';
@@ -625,6 +627,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
           <div data-count={msg.attachments.length} className="cv-chat-media-grid">
             {msg.attachments.map((attachment, idx) => {
               const file = attachment.file;
+              const audioUrl = file.mime_type?.startsWith('audio/') ? resolveAttachmentFileUrl(attachment) : null;
               const media = resolveChatMedia(attachment);
               const isImage = media?.kind === 'image';
               const isVideo = media?.kind === 'video';
@@ -679,6 +682,11 @@ const MessageItem: React.FC<MessageItemProps> = ({
                       </span>
                       <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/30" />
                     </button>
+                  ) : audioUrl ? (
+                    <ChatMediaAudio src={audioUrl} className="cv-chat-voice-player" controls preload="metadata"
+                      onClick={event => event.stopPropagation()}
+                      aria-label={t('messages.voice_message')}
+                      unavailable={<p role="status">{t('messages.media_load_error')}</p>} />
                   ) : (
                     <div
                       className={`flex max-w-[220px] items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 ${isMe ? 'border-white/30 bg-white/16' : theme === 'dark' ? 'border-white/10 bg-white/8' : 'border-[var(--cv-inner-border)] bg-slate-100/85'}`}
@@ -1307,7 +1315,9 @@ const MessagesScreen: React.FC = () => {
               ? t('messages.hidden_disappearing_message')
               : newMessage.emoticon ? newMessage.emoticon.kind === 'gif' ? t('emoticons.gifs') : `${t('emoticons.stickers')} ${newMessage.emoticon.emoji || ''}` : newMessage.text || (newMessage.attachments?.some(
                 (attachment) => attachment.file.mime_type?.startsWith('image/'),
-              ) ? t('messages.photo') : t('messages.media'));
+              ) ? t('messages.photo') : newMessage.attachments?.some(
+                (attachment) => attachment.file.mime_type?.startsWith('audio/'),
+              ) ? t('messages.voice_message') : t('messages.media'));
 
           updateChatListFromMessage(
             messageChatId,
@@ -1672,7 +1682,9 @@ const MessagesScreen: React.FC = () => {
           if (!lastMessageText && Array.isArray(chat.last_message?.attachments)) {
             lastMessageText = chat.last_message.attachments.some(
               (attachment: Attachment) => attachment.file?.mime_type?.startsWith('image/'),
-            ) ? t('messages.photo') : t('messages.media');
+            ) ? t('messages.photo') : chat.last_message.attachments.some(
+              (attachment: Attachment) => attachment.file?.mime_type?.startsWith('audio/'),
+            ) ? t('messages.voice_message') : t('messages.media');
           }
 
           return {
@@ -2209,9 +2221,10 @@ const MessagesScreen: React.FC = () => {
     }
   }, [chatsList, fetchMessages, messages, selectedChat, setMessages, user?.id]);
 
-  const handleSendMessage = async (emoticon?: ChatEmoticon) => {
+  const handleSendMessage = async (emoticon?: ChatEmoticon, voiceFile?: File) => {
     if (sendingMessageRef.current) return;
     if (!user?.id) return;
+    if (voiceFile && (pendingForward || editingMessage || actionBusy)) return;
     setFailedEmoticon(null); setActionError(false);
     if (pendingForward && !emoticon) {
       const target = chatsList.find(chat => chat.id === selectedChat && chat.chatId === pendingForward.targetChatId);
@@ -2225,7 +2238,7 @@ const MessagesScreen: React.FC = () => {
       return;
     }
     const totalMedia = selectedImages.length + selectedVideos.length;
-    if (!selectedChat || (!message.trim() && totalMedia === 0 && !emoticon)) {
+    if (!selectedChat || (!message.trim() && totalMedia === 0 && !emoticon && !voiceFile)) {
       return;
     }
     if (editingMessage && !emoticon) {
@@ -2278,11 +2291,11 @@ const MessagesScreen: React.FC = () => {
 
 
     const replySnapshot = replyTo;
-    const messageText = emoticon ? '' : message.trim();
+    const messageText = emoticon || voiceFile ? '' : message.trim();
     // Store files before clearing state
-    const imagesToSend = emoticon ? [] : [...selectedImages];
-    const videosToSend = emoticon ? [] : [...selectedVideos];
-    const allFiles = [...imagesToSend, ...videosToSend];
+    const imagesToSend = emoticon || voiceFile ? [] : [...selectedImages];
+    const videosToSend = emoticon || voiceFile ? [] : [...selectedVideos];
+    const allFiles = voiceFile ? [voiceFile] : [...imagesToSend, ...videosToSend];
     sendingMessageRef.current = true;
     setActionBusy(true);
     setActionError(false);
@@ -2313,11 +2326,11 @@ const MessagesScreen: React.FC = () => {
                   original: { url: objectUrl },
                 },
               }
-              : {
+              : file.type.startsWith('video/') ? {
                 video: {
                   original: { url: objectUrl },
                 },
-              },
+              } : undefined,
           },
         };
       })
@@ -2385,7 +2398,8 @@ const MessagesScreen: React.FC = () => {
         content: messageText,
         reply_to: replySnapshot?.id,
         extras: emoticon ? { emoticon } : viewOncePreview ? { view_once_preview: viewOncePreview } : undefined,
-        images: imagesToSend.length > 0 ? imagesToSend : undefined,
+        // The chat upload endpoint uses images[] for voice files in the mobile app too.
+        images: voiceFile ? [voiceFile] : imagesToSend.length > 0 ? imagesToSend : undefined,
         videos: videosToSend.length > 0 ? videosToSend : undefined,
         expires_in_seconds: messageExpirySeconds,
         client_id: tempMessageId,
@@ -2397,8 +2411,8 @@ const MessagesScreen: React.FC = () => {
       };
 
       const resolvedMessage = response?.message;
-      if (selectedChatRef.current !== selectedChatAtSend) { void refreshChatsRef.current?.(); return; }
       if (!resolvedMessage && !response?.message_id && !response?.id) throw new Error('Missing sent message');
+      if (selectedChatRef.current !== selectedChatAtSend) { void refreshChatsRef.current?.(); return true; }
 
       if (resolvedMessage) {
         const normalizedMessage = normalizeChatMessage(resolvedMessage, String(user.id), {
@@ -2478,13 +2492,14 @@ const MessagesScreen: React.FC = () => {
         setSelectedVideos([]);
         setViewOnceEnabled(false);
       }
+      return true;
     } catch (error) {
       console.error('Error sending message:', error);
       if (selectedChatRef.current === selectedChatAtSend) {
         setMessages(prev => prev.filter(msg => msg.id !== tempMessageId));
-        setActionError(true);
+        if (!voiceFile) setActionError(true);
         if (emoticon) setFailedEmoticon(emoticon);
-        else {
+        else if (!voiceFile) {
           setMessage(current => current || messageText);
           setSelectedImages(current => current.length ? current : imagesToSend);
           setSelectedVideos(current => current.length ? current : videosToSend);
@@ -2845,6 +2860,8 @@ const MessagesScreen: React.FC = () => {
   };
 
   const hasValidViewOncePhoto = selectedImages.length === 1 && selectedVideos.length === 0;
+  const canRecordVoice = !editingMessage && !pendingForward && !message.trim()
+    && selectedImages.length === 0 && selectedVideos.length === 0 && selectedMessages.size === 0;
 
   const handleViewOnceToggle = () => {
     if (viewOnceEnabled) { setViewOnceEnabled(false); return; }
@@ -3359,24 +3376,30 @@ const MessagesScreen: React.FC = () => {
                           <button type="button" aria-label={t('app.cancel')} onClick={() => { setPendingForward(null); setReplyTo(null); if (editingMessage) setMessage(''); setEditingMessage(null); }}><X /></button>
                         </div>}
                       <div className="cv-chat-compose-field">
-                        <button ref={attachmentButtonRef} type="button" aria-label={t('messages.composer_options')} aria-expanded={showComposerOptions} aria-controls="chat-composer-options" onClick={() => { setShowComposerOptions(value => !value); setShowEmojiPicker(false); }} className="cv-chat-attach" disabled={!!pendingForward}>
-                          <TelegramIcon name="attach" />
-                        </button>
-                        <textarea
-                          ref={messageInputRef}
-                          rows={1}
-                          value={message}
-                          onChange={handleTyping}
-                          onKeyDown={handleKeyPress}
-                          aria-label={t('messages.send_message_placeholder')}
-                          placeholder={t('messages.send_message_placeholder')}
-                        />
-                        <button type="button" className="cv-chat-emoji-toggle" data-ripple="off" aria-label={t('messages.emoji')} ref={emojiButtonRef} aria-expanded={showEmojiPicker} onClick={() => { setShowEmojiPicker(value => !value); setShowComposerOptions(false); }}>
-                          <TelegramIcon name={showEmojiPicker ? 'keyboard' : 'smile'} />
-                        </button>
-                        <button type="button" className="cv-chat-send" aria-label={t(editingMessage ? 'chat_actions.save' : 'messages.send')} onClick={() => void handleSendMessage()} disabled={actionBusy || (!pendingForward && !message.trim() && selectedImages.length === 0 && selectedVideos.length === 0)}>
-                          <TelegramIcon name={editingMessage ? 'check' : 'logo'} />
-                        </button>
+                        <VoiceMessageRecorder key={selectedChat} canRecord={canRecordVoice} disabled={actionBusy || !selectedPrivateChat?.chatId} busy={actionBusy}
+                          onStart={() => { setShowComposerOptions(false); setShowEmojiPicker(false); }}
+                          onSend={file => handleSendMessage(undefined, file)}>
+                          <button ref={attachmentButtonRef} type="button" aria-label={t('messages.composer_options')} aria-expanded={showComposerOptions} aria-controls="chat-composer-options" onClick={() => { setShowComposerOptions(value => !value); setShowEmojiPicker(false); }} className="cv-chat-attach" disabled={!!pendingForward}>
+                            <TelegramIcon name="attach" />
+                          </button>
+                          <textarea
+                            ref={messageInputRef}
+                            rows={1}
+                            value={message}
+                            onChange={handleTyping}
+                            onKeyDown={handleKeyPress}
+                            aria-label={t('messages.send_message_placeholder')}
+                            placeholder={t('messages.send_message_placeholder')}
+                          />
+                          <button type="button" className="cv-chat-emoji-toggle" data-ripple="off" aria-label={t('messages.emoji')} ref={emojiButtonRef} aria-expanded={showEmojiPicker} onClick={() => { setShowEmojiPicker(value => !value); setShowComposerOptions(false); }}>
+                            <TelegramIcon name={showEmojiPicker ? 'keyboard' : 'smile'} />
+                          </button>
+                          {!canRecordVoice && (
+                            <button type="button" className="cv-chat-send" aria-label={t(editingMessage ? 'chat_actions.save' : 'messages.send')} onClick={() => void handleSendMessage()} disabled={actionBusy || (!pendingForward && !message.trim() && selectedImages.length === 0 && selectedVideos.length === 0)}>
+                              <TelegramIcon name={editingMessage ? 'check' : 'logo'} />
+                            </button>
+                          )}
+                        </VoiceMessageRecorder>
                       </div>
                       </div>
                     </div>

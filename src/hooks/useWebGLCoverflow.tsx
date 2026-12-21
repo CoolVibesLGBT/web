@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { createProgram, createShader } from '../helpers/webgl';
 import type { VibeItem as Vibe } from '@/state/vibes';
 
@@ -72,7 +72,7 @@ const FRAGMENT_SHADER_SOURCE = `
 `;
 
 interface WebGLReelsOptions {
-    canvasRef: React.RefObject<HTMLCanvasElement>;
+    canvasRef: RefObject<HTMLCanvasElement | null>;
     vibes: Vibe[];
     onActiveIndexChange: (index: number) => void;
     isMuted: boolean;
@@ -108,7 +108,6 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
         lastY: 0,
         dragHistory: [] as { time: number, y: number }[],
         lastWheelTime: 0,
-        hasInteracted: false,
     });
 
     useEffect(() => {
@@ -119,14 +118,14 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
 
         const gl = canvas.getContext('webgl', { antialias: true, premultipliedAlpha: false });
         if (!gl) { onActiveMediaLoadingChange?.(false, true); return; }
-        glRef.current = gl;
 
         const vertexShader = createShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SOURCE);
         const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SOURCE);
-        if (!vertexShader || !fragmentShader) return;
-
-        const program = createProgram(gl, vertexShader, fragmentShader);
-        if (!program) return;
+        const program = vertexShader && fragmentShader ? createProgram(gl, vertexShader, fragmentShader) : null;
+        gl.deleteShader(vertexShader);
+        gl.deleteShader(fragmentShader);
+        if (!program) { onActiveMediaLoadingChange?.(false, true); return; }
+        glRef.current = gl;
         programRef.current = program;
 
         const positionBuffer = gl.createBuffer();
@@ -147,7 +146,31 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
         gl.bindBuffer(gl.ARRAY_BUFFER, texcoordBuffer);
         gl.vertexAttribPointer(texcoordAttributeLocation, 2, gl.FLOAT, false, 0, 0);
 
-    }, [canvasRef, vibes]);
+        const handleContextLoss = () => onActiveMediaLoadingChange?.(false, true);
+        canvas.addEventListener('webglcontextlost', handleContextLoss);
+        return () => {
+            canvas.removeEventListener('webglcontextlost', handleContextLoss);
+            cancelAnimationFrame(animationFrameRef.current);
+            mediaItemsRef.current.forEach(({ element, texture }) => {
+                if (element instanceof HTMLVideoElement) {
+                    element.pause();
+                    element.removeAttribute('src');
+                    element.load();
+                } else {
+                    element.onload = null;
+                    element.removeAttribute('src');
+                }
+                gl.deleteTexture(texture);
+            });
+            gl.deleteBuffer(positionBuffer);
+            gl.deleteBuffer(texcoordBuffer);
+            gl.deleteProgram(program);
+            mediaItemsRef.current = [];
+            prevVibesLengthRef.current = 0;
+            programRef.current = null;
+            glRef.current = null;
+        };
+    }, [canvasRef, onActiveMediaLoadingChange]);
 
     const prevVibesLengthRef = useRef(0);
 
@@ -166,6 +189,12 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
 
             const newMediaItems = newVibes.map((vibe) => {
                 const texture = gl.createTexture()!;
+                gl.bindTexture(gl.TEXTURE_2D, texture);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
                 gl.bindTexture(gl.TEXTURE_2D, texture);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -311,29 +340,19 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
     }, [vibes]);
 
     // Encapsulated function to handle the first user interaction that unlocks video playback
-    const unlockPlayback = () => {
-        if (interactionRef.current.hasInteracted) return;
-        interactionRef.current.hasInteracted = true;
-
-        // Attempt to play the current video to meet autoplay policies
-        const activeIndex = Math.round(posRef.current.current);
+    const playActiveVideo = useCallback((activeIndex = Math.round(posRef.current.current)) => {
         const activeItem = mediaItemsRef.current[activeIndex];
         if (activeItem && activeItem.isVideo) {
             const video = activeItem.element as HTMLVideoElement;
             if (video.paused) {
                 video.play().catch(e => {
-                    if (e.name !== 'AbortError') console.error("Initial video play error", e);
+                    if (e.name === 'NotAllowedError') onActiveMediaLoadingChange?.(false, true);
                 });
             }
         }
-    };
+    }, [onActiveMediaLoadingChange]);
 
     useEffect(() => {
-        // When the user explicitly unmutes, treat it as an interaction
-        if (!isMuted) {
-            unlockPlayback();
-        }
-
         // Sync the muted state to all video elements
         mediaItemsRef.current.forEach(item => {
             if (item.isVideo) {
@@ -364,7 +383,7 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
         const render = (time: number) => {
             animationFrameRef.current = requestAnimationFrame(render);
             if (lastTime === 0) lastTime = time;
-            const deltaTime = (time - lastTime) * 0.001;
+            const deltaTime = Math.min(0.033, (time - lastTime) * 0.001);
             lastTime = time;
 
             const dpr = window.devicePixelRatio || 1;
@@ -387,7 +406,7 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
                 pos.current += pos.velocity * deltaTime;
             }
 
-            const activeIndex = Math.round(pos.current);
+            const activeIndex = Math.max(0, Math.min(vibes.length - 1, Math.round(pos.current)));
             const activeItem = mediaItemsRef.current[activeIndex];
 
             if (onActiveMediaLoadingChange && activeItem) {
@@ -403,22 +422,11 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
 
             if (activeIndex !== lastActiveIndex) {
                 onActiveIndexChange(activeIndex);
-                lastActiveIndex = activeIndex;
-            }
-
-            if (interactionRef.current.hasInteracted) {
                 mediaItemsRef.current.forEach((item, idx) => {
-                    if (item.isVideo) {
-                        const video = item.element as HTMLVideoElement;
-                        if (idx === activeIndex && video.paused) {
-                            video.play().catch(e => {
-                                if (e.name !== 'AbortError') console.error("Video play error", e);
-                            });
-                        } else if (idx !== activeIndex && !video.paused) {
-                            video.pause();
-                        }
-                    }
+                    if (item.isVideo && idx !== activeIndex) (item.element as HTMLVideoElement).pause();
                 });
+                playActiveVideo(activeIndex);
+                lastActiveIndex = activeIndex;
             }
 
             gl.clearColor(0, 0, 0, 1);
@@ -439,7 +447,7 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
             gl.bindTexture(gl.TEXTURE_2D, fromItem.texture);
             if (fromItem.isReady && fromItem.isVideo) {
                 const video = fromItem.element as HTMLVideoElement;
-                if (video.currentTime > 0 && video.readyState >= video.HAVE_CURRENT_DATA) {
+                if (video.readyState >= video.HAVE_CURRENT_DATA) {
                     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
                 }
             }
@@ -449,7 +457,7 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
             gl.bindTexture(gl.TEXTURE_2D, toItem.texture);
             if (toItem.isReady && toItem.isVideo) {
                 const video = toItem.element as HTMLVideoElement;
-                if (video.currentTime > 0 && video.readyState >= video.HAVE_CURRENT_DATA) {
+                if (video.readyState >= video.HAVE_CURRENT_DATA) {
                     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
                 }
             }
@@ -472,14 +480,14 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
                 }
             });
         };
-    }, [vibes, onActiveIndexChange, canvasRef]);
+    }, [vibes, onActiveIndexChange, canvasRef, onActiveMediaLoadingChange, playActiveVideo]);
 
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
 
         const handlePointerDown = (e: PointerEvent) => {
-            unlockPlayback();
+            playActiveVideo();
             interactionRef.current.isDragging = true;
             interactionRef.current.startY = e.clientY;
             interactionRef.current.lastY = e.clientY;
@@ -506,7 +514,7 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
         const handlePointerUp = (e: PointerEvent) => {
             if (!interactionRef.current.isDragging) return;
             interactionRef.current.isDragging = false;
-            canvas.releasePointerCapture(e.pointerId);
+            if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
             canvas.style.cursor = 'grab';
 
             const history = interactionRef.current.dragHistory;
@@ -529,7 +537,7 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
 
         const handleWheel = (e: WheelEvent) => {
             e.preventDefault();
-            unlockPlayback();
+            playActiveVideo();
             const now = Date.now();
             if (now - interactionRef.current.lastWheelTime < 500) return;
             interactionRef.current.lastWheelTime = now;
@@ -543,6 +551,7 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
         canvas.addEventListener('pointerdown', handlePointerDown);
         canvas.addEventListener('pointermove', handlePointerMove);
         canvas.addEventListener('pointerup', handlePointerUp);
+        canvas.addEventListener('pointercancel', handlePointerUp);
         canvas.addEventListener('pointerleave', handlePointerUp);
         canvas.addEventListener('wheel', handleWheel, { passive: false });
 
@@ -550,8 +559,9 @@ export function useWebGLCoverflow({ canvasRef, vibes, onActiveIndexChange, isMut
             canvas.removeEventListener('pointerdown', handlePointerDown);
             canvas.removeEventListener('pointermove', handlePointerMove);
             canvas.removeEventListener('pointerup', handlePointerUp);
+            canvas.removeEventListener('pointercancel', handlePointerUp);
             canvas.removeEventListener('pointerleave', handlePointerUp);
             canvas.removeEventListener('wheel', handleWheel);
         }
-    }, [vibes, canvasRef, onActiveIndexChange]);
+    }, [vibes, canvasRef, playActiveVideo]);
 }

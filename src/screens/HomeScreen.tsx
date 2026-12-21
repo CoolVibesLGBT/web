@@ -26,13 +26,27 @@ import {
 } from '@/features/post/timelineUtils';
 
 import PopularUsersPanel from '../features/discovery/PopularUsersPanel';
-import PopularGroupsPanel from '../features/discovery/PopularGroupsPanel';
+import PopularGroupsPanel, { prefetchPopularGroups } from '../features/discovery/PopularGroupsPanel';
 import { Users2 } from 'lucide-react';
 
 const LiveTab = React.lazy(() => import('./LiveTab'));
 
 const MAX_HEADER_HEIGHT = 335;
 const MIN_HEADER_HEIGHT = 80;
+
+const getRequestedTab = (search: string, liveEnabled: boolean) => {
+  const tab = new URLSearchParams(search).get('tab');
+  switch (tab) {
+    case 'live': return liveEnabled ? 'live' : 'flows';
+    case 'cool':
+    case 'flows': return 'flows';
+    case 'vibes': return 'vibes';
+    case 'groups':
+    case 'people':
+    case 'users': return 'groups';
+    default: return null;
+  }
+};
 
 const getFeedPostKey = (post: ApiPost) => post.id || post.public_id;
 
@@ -58,28 +72,23 @@ const HomeScreen: React.FC = () => {
   // Hikâye satırı boşken (yüklenmiyor + veri yok) 112px'lik ölü alan
   // ayırtma — bar ile içerik arası boşluk gibi görünüyordu.
   const reserveStoriesSpace = storiesState.isLoading || storiesState.items.length > 0;
-  const [activeTab, setActiveTab] = useState('flows');
+  const [activeTab, setActiveTab] = useState(() => getRequestedTab(location.search, liveEnabled) ?? 'flows');
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
   const { setShowBottomBar } = useSettings();
 
   useEffect(() => {
-    const tab = new URLSearchParams(location.search || '').get('tab');
-    if (tab === 'live') {
-      setActiveTab(liveEnabled ? 'live' : 'flows');
-      return;
-    }
-    if (tab === 'cool' || tab === 'flows') {
-      setActiveTab('flows');
-      return;
-    }
-    if (tab === 'vibes') {
-      setActiveTab('vibes');
-      return;
-    }
-    if (tab === 'groups' || tab === 'people' || tab === 'users') {
-      setActiveTab('groups');
-    }
+    const tab = getRequestedTab(location.search, liveEnabled);
+    if (tab) setActiveTab(tab);
   }, [location.search, liveEnabled]);
+
+  useEffect(() => {
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(prefetchPopularGroups, { timeout: 1000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(prefetchPopularGroups, 300);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     setShowBottomBar(activeTab === 'flows' || activeTab === 'groups');
@@ -257,7 +266,7 @@ const HomeScreen: React.FC = () => {
             />
           ) : activeTab === 'groups' ? (
             <div key="groups" className="w-full max-w-[640px] mx-auto px-4 py-2">
-              <PopularGroupsPanel limit={24} showHeader={true} />
+              <PopularGroupsPanel />
             </div>
           ) : activeTab === 'live' && liveEnabled ? (
             <React.Suspense fallback={null}>
