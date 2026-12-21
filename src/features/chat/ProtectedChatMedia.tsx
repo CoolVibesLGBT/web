@@ -1,5 +1,6 @@
-import { useEffect, useState, type AudioHTMLAttributes, type ImgHTMLAttributes, type VideoHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useState, type ImgHTMLAttributes, type VideoHTMLAttributes, type ReactNode } from 'react'
 import { serviceURL } from '@/appSettings'
+import VoiceMessagePlayer from './VoiceMessagePlayer'
 
 function requiresAuthorization(src: string | undefined) {
   if (!src) return false
@@ -10,14 +11,17 @@ function requiresAuthorization(src: string | undefined) {
 }
 
 /** Load private chat files without putting credentials in URLs or public requests. */
-function useChatMediaSource(src: string | undefined, audio = false): { url?: string; failed?: boolean } {
+type ChatMediaSource = { url?: string; failed?: boolean; blob?: Blob }
+
+function useChatMediaSource(src: string | undefined, audio = false): ChatMediaSource {
   const protectedSource = requiresAuthorization(src)
-  const [result, setResult] = useState<{ source: string; url?: string; failed?: boolean } | null>(null)
+  const localAudio = audio && src?.startsWith('blob:')
+  const [result, setResult] = useState<(ChatMediaSource & { source: string }) | null>(null)
   useEffect(() => {
-    if (!src || !protectedSource) return
+    if (!src || (!protectedSource && !localAudio)) return
     const controller = new AbortController()
     let objectUrl: string | undefined
-    const token = localStorage.getItem('authToken')
+    const token = protectedSource ? localStorage.getItem('authToken') : null
     const authorization = token ? /^Bearer /i.test(token) ? token : `Bearer ${token}` : ''
     void fetch(src, { headers: authorization ? { Authorization: authorization } : {}, signal: controller.signal, cache: 'no-store' })
       .then(async response => {
@@ -27,12 +31,12 @@ function useChatMediaSource(src: string | undefined, audio = false): { url?: str
         if (!response.ok || !allowed.test(contentType)) throw new Error('Media unavailable')
         const blob = await response.blob()
         if (controller.signal.aborted) return
-        objectUrl = URL.createObjectURL(blob)
-        setResult({ source: src, url: objectUrl })
+        if (protectedSource) objectUrl = URL.createObjectURL(blob)
+        setResult({ source: src, url: objectUrl ?? src, blob: audio ? blob : undefined })
       }).catch(() => { if (!controller.signal.aborted) setResult({ source: src, failed: true }) })
     return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl) }
-  }, [src, protectedSource, audio])
-  if (!protectedSource) return { url: src }
+  }, [src, protectedSource, localAudio, audio])
+  if (!protectedSource) return { url: src, blob: result?.source === src ? result?.blob : undefined }
   return result && result.source === src ? result : {}
 }
 
@@ -49,8 +53,7 @@ export function ChatMediaVideo({ src, poster, unavailable, ...props }: VideoHTML
   return source.url ? <video {...props} src={source.url} poster={preview.url} /> : null
 }
 
-export function ChatMediaAudio({ src, unavailable, ...props }: AudioHTMLAttributes<HTMLAudioElement> & { unavailable?: ReactNode }) {
+export function ChatMediaAudio({ src, selecting, meta }: { src?: string; selecting: boolean; meta?: ReactNode }) {
   const source = useChatMediaSource(src, true)
-  if (source.failed) return <>{unavailable}</>
-  return source.url ? <audio {...props} src={source.url} /> : null
+  return <VoiceMessagePlayer key={source.url ?? src} url={source.url} blob={source.blob} variant="bubble" unavailable={!src || source.failed} selecting={selecting} meta={meta} />
 }

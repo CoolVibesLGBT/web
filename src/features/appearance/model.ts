@@ -74,9 +74,9 @@ export function readAppearance(raw: string | null, legacy: string | null): Appea
 }
 
 const BASE = {
-  day: { accent: '#0088ff', surface: '#ffffff', background: '#f4f4f5', text: '#000000', secondary: '#707579', border: '#dfe1e5', incoming: '#ffffff', bubble: [0x5ca853], wallpaper: [0xdbddbb, 0x6ba587, 0xd5d88d, 0x88b884] },
+  day: { accent: '#0088ff', surface: '#ffffff', background: '#fcfcfc', text: '#000000', secondary: '#707579', border: '#dfe1e5', incoming: '#ffffff', bubble: [0x5ca853], wallpaper: [0xdbddbb, 0x6ba587, 0xd5d88d, 0x88b884] },
   night: { accent: '#3e88f7', surface: '#212121', background: '#181818', text: '#ffffff', secondary: '#aaaaaa', border: '#0f0f0f', incoming: '#212121', bubble: [0x8774e1], wallpaper: [0xfec496, 0xdd6cb9, 0x962fbf, 0x4f5bd5] },
-  light: { accent: '#0088ff', surface: '#ffffff', background: '#f4f4f5', text: '#333333', secondary: '#8c8e91', border: '#dfe1e5', incoming: '#f0f0f0', bubble: [0x2d7ed5], wallpaper: [0xb1e0fa, 0x82b0d8, 0xa0d8e8, 0xe5f0f8] },
+  light: { accent: '#0088ff', surface: '#ffffff', background: '#fcfcfc', text: '#333333', secondary: '#8c8e91', border: '#dfe1e5', incoming: '#f0f0f0', bubble: [0x2d7ed5], wallpaper: [0xb1e0fa, 0x82b0d8, 0xa0d8e8, 0xe5f0f8] },
   tinted: { accent: '#2ea6ff', surface: '#1d2733', background: '#151e27', text: '#ffffff', secondary: '#7d8b99', border: '#0f151b', incoming: '#232e3b', bubble: PRESETS.tinted[0].message_colors, wallpaper: [0x1e3557, 0x182036, 0x1c4352, 0x16263a] },
 };
 

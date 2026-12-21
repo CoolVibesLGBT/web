@@ -1,5 +1,11 @@
 # Web interface design record
 
+## Chat voice playback
+
+The `/messages` recording preview and sent voice attachments share play, pause and seeking controls. The composer places the waveform and duration inside a tinted field. A message with one audio attachment uses a dedicated voice card with a filled play button, waveform and a shared row for duration, timestamp and read receipt. Captions and expiry notices keep their own room below the player. The waveform uses samples from the recording or authorized audio. A segmented seek track covers sources without decodable samples.
+
+Component checks covered waveform amplitude, playback progress, seeking and cleanup with simulated media events. Rendered markup checks covered the dedicated card, timestamps, receipts, captions, older audio attachments and hidden messages. The Vite stylesheet and interface regression checks passed. Visual review and live microphone playback remain unverified.
+
 Current standard: the supplied Telegram source, as documented in `ui-reference.md`, supersedes the earlier Apple and preview-only entries below. Current profiles use embedded Photos/Friends tabs, shared popup tones, real photo-permission actions and the existing source Lottie lock. Earlier entries are historical verification records.
 
 Scope: this web repository only. Apple visual hierarchy and typography; web/Android browser behavior remains native. No hotel flows, UIKit handlers or mobile project were added.

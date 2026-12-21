@@ -2,7 +2,7 @@
 :root {
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  --cv-page-bg: #f2f2f7;
+  --cv-page-bg: #fcfcfc;
   --cv-card-bg: #fff;
   --cv-card-bg-solid: #fff;
   --cv-card-bg-soft: rgb(255 255 255 / 94%);

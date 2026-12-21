@@ -1,4 +1,10 @@
 {
+  "voicePlaybackReview": {
+    "route": "/messages",
+    "scope": ["Voice recording preview", "Incoming and outgoing single-audio message cards", "Audio in mixed attachments"],
+    "assets": ["Existing Lucide play and pause icons", "Waveform derived from recorded or authorized chat audio"],
+    "verification": "Component and markup checks covered waveform behavior, voice card metadata, captions, older audio attachments and hidden messages. The Vite stylesheet and interface regression checks passed. Visual review and live microphone playback remain unverified."
+  },
   "registrationCaptchaReview": {
     "date": "2026-11-03",
     "scope": "AuthWizard registration",

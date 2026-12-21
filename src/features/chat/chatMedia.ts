@@ -45,7 +45,21 @@ export const resolveAttachmentFileUrl = (attachment: Attachment): string | null 
   return resolvePath(attachment.file.url) || resolvePath(attachment.file.storage_path);
 };
 
+export const isChatAudioAttachment = (attachment: Attachment): boolean => {
+  const file = attachment.file;
+  if (!file) return false;
+  const mime = file.mime_type?.split(';', 1)[0].trim().toLowerCase();
+  if (mime?.startsWith('audio/')) return true;
+  if (mime && !['application/octet-stream', 'application/ogg', 'video/mp4', 'video/webm'].includes(mime)) return false;
+  return [file.name, file.url, file.storage_path].some(value => {
+    const filename = value?.split(/[?#]/, 1)[0].split('/').pop() ?? '';
+    return /\.(?:m4a|mp3|aac|wav|flac|oga|opus)$/i.test(filename)
+      || /^voice[ -]message\.(?:ogg|webm)$/i.test(filename);
+  });
+};
+
 export const resolveChatMedia = (attachment: Attachment): ResolvedChatMedia | null => {
+  if (isChatAudioAttachment(attachment)) return null;
   const file = attachment.file;
   const mimeType = file.mime_type || '';
   const imageVariants = file.variants?.image as VariantMap | undefined;

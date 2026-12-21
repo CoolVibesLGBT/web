@@ -33,7 +33,7 @@
   --color-brand-light: rgba(255, 55, 199, 0.08);
   --color-brand-light-solid: #fff3fc;
   --color-brand-glow: color-mix(in oklab, var(--color-brand), transparent 50%);
-  --cv-page-bg: #f8fafc;
+  --cv-page-bg: #fcfcfc;
   --cv-card-bg: rgba(255, 255, 255, 0.92);
   --cv-card-bg-solid: #ffffff;
   --cv-card-bg-soft: rgba(255, 255, 255, 0.78);
@@ -149,18 +149,10 @@ html, body {
   position: fixed;  /* body'yi sabitle */
   width: 100dvw;     /* yatay genişliği kapla */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background:   linear-gradient(135deg,
-      #ffffff 0%,
-      #ffffff 38%,
-      #fff8fa 43%,
-      #fff7ef 46%,
-      #fffde9 49%,
-      #f3fbef 52%,
-      #eef7ff 55%,
-      #f7f1ff 58%,
-      #ffffff 64%,
-      #ffffff 100%),
-    #ffffff;;
+  font-family: var(--font-sans);
+  background: var(--cv-page-bg);
+  color: var(--cv-neutral-1);
+  @apply antialiased;
 }
 
 a{
@@ -372,17 +364,6 @@ input[type="range"]::-moz-range-track {
   cursor: not-allowed;
   opacity: 0.45;
 }
-
-html, body {
-  font-family: var(--font-sans);
-  @apply bg-slate-50 text-slate-950 transition-colors duration-500 antialiased;
-}
-
-.dark body {
-  background: var(--cv-page-bg);
-  @apply text-white;
-}
-
 
 button,
 input,

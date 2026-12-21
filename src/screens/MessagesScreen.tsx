@@ -63,6 +63,7 @@ import { useAtom } from 'jotai';
 import { chatStateAtom, initialChatState, type Attachment, type ChatItem, type ChatMessage } from '@/state/chat';
 import ChatMediaViewer from '@/features/chat/ChatMediaViewer';
 import {
+  isChatAudioAttachment,
   resolveAttachmentFileUrl,
   resolveChatMedia,
   resolveChatMediaItems,
@@ -479,22 +480,28 @@ const MessageItem: React.FC<MessageItemProps> = ({
   const longPressTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const bubbleRef = React.useRef<HTMLDivElement>(null);
   const timeRef = React.useRef<HTMLDivElement>(null);
-  React.useLayoutEffect(() => {
-    const time = timeRef.current;
-    const bubble = bubbleRef.current;
-    if (!time || !bubble) return;
-    const measure = () => bubble.style.setProperty('--cv-message-time-width', `${time.getBoundingClientRect().width + 8}px`);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(time);
-    return () => observer.disconnect();
-  }, []);
   React.useEffect(() => () => { if (longPressTimer.current) clearTimeout(longPressTimer.current); }, []);
   const isMe = msg.sender === 'me';
   const isHiddenDisappearing = Boolean(
     msg.isDisappearing && msg.contentHidden && !isMe && !msg.viewOnce,
   );
   const { t } = useTranslation('common');
+  const visibleAttachments = !msg.viewOnce && !isHiddenDisappearing ? msg.attachments : undefined;
+  const voiceAttachment = visibleAttachments?.length === 1 && isChatAudioAttachment(visibleAttachments[0])
+    ? visibleAttachments[0]
+    : undefined;
+  const isVoiceCard = !!voiceAttachment;
+  const inlineVoiceMeta = isVoiceCard && !msg.text && !msg.isDisappearing;
+  React.useLayoutEffect(() => {
+    const time = timeRef.current;
+    const bubble = bubbleRef.current;
+    if (isVoiceCard || !time || !bubble) return;
+    const measure = () => bubble.style.setProperty('--cv-message-time-width', `${time.getBoundingClientRect().width + 8}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(time);
+    return () => observer.disconnect();
+  }, [isVoiceCard]);
   const expiresAtMs = msg.expiresAt ? Date.parse(msg.expiresAt) : Number.NaN;
   const remainingSeconds = Number.isFinite(expiresAtMs)
     ? Math.max(0, Math.ceil((expiresAtMs - nowMs) / 1000))
@@ -511,6 +518,34 @@ const MessageItem: React.FC<MessageItemProps> = ({
         : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
       return days > 0 ? `${t('messages.days_short', { count: days })} ${clock}` : clock;
     })();
+
+  const messageMeta = (
+    <div ref={timeRef} className={`cv-chat-time flex items-center ${isMe ? 'justify-end' : ''} mt-1 gap-1`}>
+      {countdown !== null && (
+        <span
+          className={`mr-1 inline-flex items-center gap-1 text-[0.765rem] font-semibold ${isMe ? 'text-white/80' : theme === 'dark' ? 'text-amber-300' : 'text-amber-700'}`}
+          title={t('messages.disappearing_message')}
+        >
+          <Timer className="h-3 w-3" />
+          {countdown}
+        </span>
+      )}
+      {isMe && msg.isDisappearing && !msg.openedAt && !msg.viewOnce && (
+        <span
+          className="mr-1 inline-flex items-center gap-1 text-[0.765rem] font-semibold text-white/80"
+          title={t('messages.waiting_to_open')}
+        >
+          <Timer className="h-3 w-3" />
+          {t('messages.waiting_to_open')}
+        </span>
+      )}
+      <span className={`text-[0.765rem] ${isMe
+        ? 'text-white/70'
+        : theme === 'dark' ? 'text-zinc-400' : 'text-slate-500'
+        }`}>{msg.time}</span>
+      {isMe && <CheckCheck className="w-3 h-3 text-white/70" />}
+    </div>
+  );
 
   const handleTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0];
@@ -556,7 +591,8 @@ const MessageItem: React.FC<MessageItemProps> = ({
         data-has-text={!!msg.text}
         data-has-timer={msg.isDisappearing || undefined}
         ref={bubbleRef}
-        data-has-media={!msg.viewOnce && !isHiddenDisappearing && !!msg.attachments?.some(attachment => resolveChatMedia(attachment))}
+        data-voice-card={isVoiceCard || undefined}
+        data-has-media={!!visibleAttachments?.some(attachment => resolveChatMedia(attachment))}
         className="cv-chat-bubble"
         onLoadCapture={onMediaReady}
         onLoadedMetadataCapture={onMediaReady}
@@ -623,11 +659,14 @@ const MessageItem: React.FC<MessageItemProps> = ({
         )}
 
         {/* Media Files */}
-        {!msg.viewOnce && !isHiddenDisappearing && msg.attachments && msg.attachments.length > 0 && (
-          <div data-count={msg.attachments.length} className="cv-chat-media-grid">
-            {msg.attachments.map((attachment, idx) => {
+        {voiceAttachment ? (
+          <ChatMediaAudio src={resolveAttachmentFileUrl(voiceAttachment) ?? undefined} selecting={selectionMode}
+            meta={inlineVoiceMeta ? messageMeta : undefined} />
+        ) : visibleAttachments && visibleAttachments.length > 0 && (
+          <div data-count={visibleAttachments.length} className="cv-chat-media-grid">
+            {visibleAttachments.map((attachment, idx) => {
               const file = attachment.file;
-              const audioUrl = file.mime_type?.startsWith('audio/') ? resolveAttachmentFileUrl(attachment) : null;
+              const isAudio = isChatAudioAttachment(attachment);
               const media = resolveChatMedia(attachment);
               const isImage = media?.kind === 'image';
               const isVideo = media?.kind === 'video';
@@ -682,11 +721,8 @@ const MessageItem: React.FC<MessageItemProps> = ({
                       </span>
                       <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/30" />
                     </button>
-                  ) : audioUrl ? (
-                    <ChatMediaAudio src={audioUrl} className="cv-chat-voice-player" controls preload="metadata"
-                      onClick={event => event.stopPropagation()}
-                      aria-label={t('messages.voice_message')}
-                      unavailable={<p role="status">{t('messages.media_load_error')}</p>} />
+                  ) : isAudio ? (
+                    <ChatMediaAudio src={resolveAttachmentFileUrl(attachment) ?? undefined} selecting={selectionMode} />
                   ) : (
                     <div
                       className={`flex max-w-[220px] items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 ${isMe ? 'border-white/30 bg-white/16' : theme === 'dark' ? 'border-white/10 bg-white/8' : 'border-[var(--cv-inner-border)] bg-slate-100/85'}`}
@@ -710,36 +746,11 @@ const MessageItem: React.FC<MessageItemProps> = ({
         {!isHiddenDisappearing && msg.text && (
           <div className="cv-chat-message-text text-sm leading-relaxed mb-1 whitespace-pre-wrap break-words">
             <EmojiText>{msg.text}</EmojiText>
-            {!msg.isDisappearing && <span className="cv-message-time-space" aria-hidden="true" />}
+            {!voiceAttachment && !msg.isDisappearing && <span className="cv-message-time-space" aria-hidden="true" />}
           </div>
         )}
 
-        {/* Time and Status */}
-        <div ref={timeRef} className={`cv-chat-time flex items-center ${isMe ? 'justify-end' : ''} mt-1 gap-1`}>
-          {countdown !== null && (
-            <span
-              className={`mr-1 inline-flex items-center gap-1 text-[0.765rem] font-semibold ${isMe ? 'text-white/80' : theme === 'dark' ? 'text-amber-300' : 'text-amber-700'}`}
-              title={t('messages.disappearing_message')}
-            >
-              <Timer className="h-3 w-3" />
-              {countdown}
-            </span>
-          )}
-          {isMe && msg.isDisappearing && !msg.openedAt && !msg.viewOnce && (
-            <span
-              className="mr-1 inline-flex items-center gap-1 text-[0.765rem] font-semibold text-white/80"
-              title={t('messages.waiting_to_open')}
-            >
-              <Timer className="h-3 w-3" />
-              {t('messages.waiting_to_open')}
-            </span>
-          )}
-          <span className={`text-[0.765rem] ${isMe
-            ? 'text-white/70'
-            : theme === 'dark' ? 'text-zinc-400' : 'text-slate-500'
-            }`}>{msg.time}</span>
-          {isMe && <CheckCheck className="w-3 h-3 text-white/70" />}
-        </div>
+        {!inlineVoiceMeta && messageMeta}
       </div>
     </div>
   );
@@ -1317,7 +1328,7 @@ const MessagesScreen: React.FC = () => {
               : newMessage.emoticon ? newMessage.emoticon.kind === 'gif' ? t('emoticons.gifs') : `${t('emoticons.stickers')} ${newMessage.emoticon.emoji || ''}` : newMessage.text || (newMessage.attachments?.some(
                 (attachment) => attachment.file.mime_type?.startsWith('image/'),
               ) ? t('messages.photo') : newMessage.attachments?.some(
-                (attachment) => attachment.file.mime_type?.startsWith('audio/'),
+                isChatAudioAttachment,
               ) ? t('messages.voice_message') : t('messages.media'));
 
           updateChatListFromMessage(
@@ -1647,7 +1658,7 @@ const MessagesScreen: React.FC = () => {
             lastMessageText = chat.last_message.attachments.some(
               (attachment: Attachment) => attachment.file?.mime_type?.startsWith('image/'),
             ) ? t('messages.photo') : chat.last_message.attachments.some(
-              (attachment: Attachment) => attachment.file?.mime_type?.startsWith('audio/'),
+              isChatAudioAttachment,
             ) ? t('messages.voice_message') : t('messages.media');
           }
 

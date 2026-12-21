@@ -971,7 +971,7 @@ function AppContent() {
   }
 
   return (
-    <div data-tab-bar={showDock ? 'true' : 'false'} className={`cv-app-shell overflow-hidden text-slate-950 transition-colors duration-700 dark:text-white ${
+    <div data-tab-bar={showDock ? 'true' : 'false'} className={`cv-app-shell overflow-hidden ${
       isHomePerformanceRoute ? 'cv-home-performance' : ''
     }`}>
       {showShellHud && <AppHeader
