@@ -1,54 +1,48 @@
 {
-  "method": "DOM-only browser assertions against localhost:5173, intercepted API fixtures, no screenshots or listing writes",
+  "date": "2026-12-29",
+  "method": "scripts/ui/profile-controls.mjs in Chromium with local assets and intercepted API responses. No listing writes or screenshots.",
+  "checks": [
+    "Five distinct WebP images decode",
+    "Keyboard activation prefills each template title",
+    "44 px circular close buttons dismiss each sheet",
+    "No document overflow"
+  ],
   "results": [
     {
       "width": 320,
-      "language": "en",
+      "height": 568,
+      "language": "tr",
       "theme": "light",
+      "large": false,
       "cards": 5,
-      "artwork": {
-        "width": 2164,
-        "height": 727
-      },
-      "status": "passed",
-      "checks": "artwork decode; five distinct crops; readable expanding text; contained scroll; keyboard activation and prefilled template"
+      "status": "passed"
     },
     {
       "width": 390,
-      "language": "tr",
+      "height": 844,
+      "language": "en",
       "theme": "dark",
+      "large": false,
       "cards": 5,
-      "artwork": {
-        "width": 2164,
-        "height": 727
-      },
-      "status": "passed",
-      "checks": "artwork decode; five distinct crops; readable expanding text; contained scroll; keyboard activation and prefilled template"
+      "status": "passed"
     },
     {
       "width": 820,
+      "height": 900,
       "language": "ar",
-      "theme": "light",
+      "theme": "dark",
       "large": true,
       "cards": 5,
-      "artwork": {
-        "width": 2164,
-        "height": 727
-      },
-      "status": "passed",
-      "checks": "artwork decode; five distinct crops; readable expanding text; contained scroll; keyboard activation and prefilled template"
+      "status": "passed"
     },
     {
       "width": 1440,
-      "language": "en",
-      "theme": "dark",
+      "height": 900,
+      "language": "tr",
+      "theme": "light",
+      "large": false,
       "cards": 5,
-      "artwork": {
-        "width": 2164,
-        "height": 727
-      },
-      "status": "passed",
-      "checks": "artwork decode; five distinct crops; readable expanding text; contained scroll; keyboard activation and prefilled template"
+      "status": "passed"
     }
   ]
 }

@@ -1,5 +1,13 @@
 # Web interface design record
 
+## Profile images, listing ideas and check-in — 2026-12-29
+
+Profile photos try the available image sizes and original URL before the app draws initials locally. Missing images no longer count as completed photo uploads. The nearby grid uses distinct message, heart, menu and location symbols. Bubble view rotates circular profile buttons and crops photos with object-fit. An ordinary drag leaves the profile sheet closed.
+
+The five listing ideas use separate illustrations for roommates, hiring, job searches, tutoring and pets. [Artwork and prompts](classifieds-artwork.json) and [browser checks](classifieds-layout-checks.json) describe the assets and template behavior. The create form now uses the shared sheet. The check-in editor has one location control at the beginning of its toolbar. Selecting a place enables submission.
+
+`yarn check:ui profile-controls` passed in Chromium at 320 × 568 (Turkish), 390 × 844 (English, dark), 820 × 900 (Arabic RTL, dark, enlarged text) and 1440 × 900 (Turkish). The fixtures exercised 50 profiles, a failed thumbnail with a wide original, missing avatars, keyboard selection, five prefilled forms and location search. Close controls in the person menu, listing form and check-in measured 44 × 44 CSS pixels with a 50% radius. Discovery, matches, guest profile, posts and notification fixtures also passed. Other custom dialogs were not individually measured. Live uploads, GPS, physical devices and production writes remain untested.
+
 ## Matches and sharing — 2026-12-29
 
 The discovery card at `/match` leaves room for all three decision controls at 320 × 568. At 1440 × 900 the center column is 587 px wide. History now fits three 178 px cards across it. Previously five 104 px cards made the message and unmatch actions stack. A match notification opens `/match?tab=matches`, and reloading restores the selected tab.
@@ -221,7 +229,7 @@ DOM checks passed at 320px English/light, 390px Turkish/dark, 820px Arabic/RTL w
 
 The profile header now reserves distinct space for avatar, name, handle, actions and metrics. A cover appears only when an image exists; the obsolete 72px content offset is removed. The shared metrics sheet preserves all ten statistics and existing gates. Fixture DOM/layout and interaction results are in `profile-layout-checks.json`.
 
-Five classifieds template cards share an original Day of the Tentacle-inspired street illustration with separate crops and dark copy panels. The optimized asset is `public/images/classifieds/tentacle-street-v1.webp`; browser fixture results are in `classifieds-layout-checks.json`. Labels, keyboard activation and template prefill remain functional. No live listing was created. The exact image-generation prompt, built-in tool and saved asset paths are recorded in `classifieds-artwork.json`.
+The October classifieds gallery used a shared panoramic illustration. The December review supersedes those crops and their layout checks.
 
 
 ## Theme gallery color correction (2026-10-21)

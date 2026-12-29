@@ -1,4 +1,12 @@
 {
+  "profileControlsReview": {
+    "date": "2026-12-29",
+    "routes": ["/nearby", "/classifieds", "/checkin", "/match", "/:username"],
+    "scope": ["Avatar loading and recovery", "Compact card actions", "Bubble rotation and keyboard selection", "Template artwork and prefilled titles", "Circular modal controls", "Location search and selection in the composer"],
+    "assets": ["Local initials", "Existing vector control icons", "Five WebP illustrations listed in docs/classifieds-artwork.json"],
+    "verification": "Chromium fixtures at 320, 390, 820 and 1440 px passed for Turkish, English and enlarged Arabic RTL. See scripts/ui/profile-controls.mjs, discovery, matches, profile-guest, posts and notifications.",
+    "limits": "Fixture media and mocked location search. No production accounts, GPS, real-device testing, live writes or screenshot comparisons."
+  },
   "guestProfileReview": {
     "date": "2026-12-29",
     "routes": ["/:username"],
@@ -1836,43 +1844,20 @@
     {
       "file": "src/features/post/BubbleView/index.tsx",
       "states": [
-        {
-          "name": "[isMoving, setIsMoving]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[, setIsGiftSelectorOpen]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[liked, setLiked]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[disliked, setDisliked]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[blocked, setIsBlocked]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[activeUser, setActiveUser]",
-          "type": "BubbleUser | null",
-          "initial": "null"
-        }
+        {"name": "[active, setActive]", "type": "number", "initial": "0"},
+        {"name": "[moving, setMoving]", "type": "boolean", "initial": "false"}
       ],
       "fields": [],
       "headings": [],
       "dialogs": [],
-      "sharedComponents": [],
+      "sharedComponents": ["AvatarImage", "ActionBar"],
       "virtualized": false,
-      "visualVerification": "pending"
+      "visualVerification": "pending",
+      "runtimeVerification": {
+        "scope": "50 nearby users with premium fixture access",
+        "evidence": "scripts/ui/profile-controls.mjs",
+        "outcome": "Round image and button geometry, failed image recovery, drag and keyboard profile selection passed."
+      }
     },
     {
       "file": "src/features/post/CreatePost.tsx",
@@ -3779,35 +3764,16 @@
           "initial": "null"
         }
       ],
-      "fields": [
-        {
-          "tag": "input",
-          "line": 517
-        },
-        {
-          "tag": "input",
-          "line": 547
-        },
-        {
-          "tag": "input",
-          "line": 556
-        }
-      ],
-      "headings": [
-        475
-      ],
-      "dialogs": [],
-      "sharedComponents": [
-        "ViewTabs",
-        "CoolVibesPostCard",
-        "AnimatedEmptyState"
-      ],
+      "fields": [{"tag": "input", "line": 410}],
+      "headings": [324],
+      "dialogs": ["Sheet"],
+      "sharedComponents": ["ViewTabs", "Sheet", "GroupedSection", "ListRow", "CoolVibesPostCard", "AnimatedEmptyState"],
       "virtualized": false,
       "visualVerification": "pending",
       "runtimeVerification": {
         "scope": "Five template cards at top of /classifieds",
         "evidence": "docs/classifieds-layout-checks.json",
-        "outcome": "Original illustrated background loads; distinct crops, wrapping labels and keyboard create prefill pass.",
+        "outcome": "Five distinct illustrations decode. Keyboard activation opens the correct prefilled title and the shared close control dismisses the sheet.",
         "limits": "Fixture-only, no live listing creation or screenshots."
       },
       "uiUpdate": {
