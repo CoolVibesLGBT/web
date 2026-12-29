@@ -5,7 +5,7 @@ catch { throw new Error('Start the local web app with yarn dev on port 5173 befo
 const suites = [
   'checkin-assets', 'checkin', 'groups', 'stickers', 'profile',
   'profile-follow', 'profile-guest', 'profile-controls', 'gifs', 'forward', 'appearance', 'actions',
-  'compose', 'article', 'bio', 'lists', 'members', 'photos', 'profile-tabs',
+  'compose', 'article', 'bio', 'press', 'lists', 'members', 'photos', 'profile-tabs',
   'group-row', 'profile-catalog', 'discovery', 'matches', 'posts', 'empty-states',
   'view-once', 'media-devices', 'transitions', 'protected-chat-media', 'media-upload',
   'tip-dialog', 'wallet-emoji', 'premium', 'notifications',

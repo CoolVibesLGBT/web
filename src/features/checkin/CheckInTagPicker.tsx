@@ -109,7 +109,7 @@ export default function CheckInTagPicker({ tags, language, selected, onChange }:
           const tag = byName.get(name)
           const label = tag ? checkInTagLabel(tag, language) : name
           return <button key={name} type="button" aria-label={t('checkins.remove_tag', { name: label })} onClick={() => toggle(name)}>
-            <span>{label}</span><X aria-hidden="true" />
+            <span data-ripple-surface>{label}<X aria-hidden="true" /></span>
           </button>
         }) : <p>{t('checkins.multi_select')}</p>}
       </div>
@@ -122,7 +122,7 @@ export default function CheckInTagPicker({ tags, language, selected, onChange }:
             const pressed = selected.includes(tag.tag)
             return <button key={tag.tag} type="button" className="cv-checkin-tag-option" aria-pressed={pressed}
               data-checkin-index={row * columns + offset} onClick={() => toggle(tag.tag)}>
-              <span className="cv-checkin-tag-portrait">
+              <span className="cv-checkin-tag-portrait" data-ripple-surface>
                 <CheckInTagArtwork tag={tag} sizes="64px" />
                 {pressed && <Check aria-hidden="true" />}
               </span>

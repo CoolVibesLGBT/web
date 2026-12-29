@@ -16,10 +16,9 @@
 .cv-checkin-selection { display: flex; align-items: center; gap: .35rem; height: max(44px, 2.8rem); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .cv-checkin-selection::-webkit-scrollbar { display: none; }
 .cv-checkin-selection p { padding-inline: .25rem; color: var(--cv-neutral-2); font-size: .8125rem; line-height: 1.35; }
-.cv-checkin-selection button { display: flex; align-items: center; flex: none; gap: .35rem; min-height: 44px; padding: 0; color: var(--cv-neutral-1); font-size: .824rem; font-weight: 600; white-space: nowrap; }
-.cv-checkin-selection button > span { padding-inline-start: .75rem; }
-.cv-checkin-selection button > svg { width: .941rem; height: .941rem; margin-inline-end: .65rem; }
-.cv-checkin-selection button { border-radius: 22px; background: color-mix(in srgb, var(--color-brand) 14%, transparent); background-clip: content-box; padding-block: 5px; }
+.cv-checkin-selection button { display: flex; align-items: center; flex: none; min-height: 44px; padding: 0; background: transparent; }
+.cv-checkin-selection button > span { position: relative; display: flex; align-items: center; gap: .35rem; min-height: 34px; padding-inline: .75rem .65rem; border-radius: 17px; background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--cv-neutral-1); font-size: .824rem; font-weight: 600; white-space: nowrap; }
+.cv-checkin-selection button svg { width: .941rem; height: .941rem; }
 .cv-checkin-grid { display: grid; gap: .25rem; padding-block: .12rem; }
 .cv-checkin-tag-option {
   display: flex; flex-direction: column; align-items: center; gap: .41rem;
@@ -43,7 +42,10 @@
 @media (hover: hover) {
   .cv-checkin-tag-option[aria-pressed='false']:hover .cv-checkin-tag-portrait { background: color-mix(in srgb, var(--cv-neutral-1) 11%, var(--cv-popup-surface)); }
 }
+/* The circle and its artwork respond to a press; the label keeps still. */
+.cv-checkin-tag-option { -webkit-tap-highlight-color: transparent; }
+.cv-checkin-tag-option:active .cv-checkin-tag-portrait { transform: scale(.94); }
+.cv-checkin-tag-option:active .cv-checkin-artwork { transform: scale(.86); }
 @media (prefers-reduced-motion: no-preference) {
-  .cv-checkin-tag-portrait { transition: transform .15s ease; }
-  .cv-checkin-tag-option:active .cv-checkin-tag-portrait { transform: scale(.94); }
+  .cv-checkin-tag-portrait, .cv-checkin-tag-portrait > .cv-checkin-artwork { transition: transform .18s cubic-bezier(.34,1.56,.64,1), background-color .15s ease; }
 }

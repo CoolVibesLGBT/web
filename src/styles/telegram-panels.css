@@ -253,3 +253,5 @@
   .cv-checkin-actions { padding-top: .235rem; padding-bottom: max(.235rem, env(safe-area-inset-bottom)); }
 }
 :root[data-keyboard-open] .cv-checkin-controls { position: static; }
+
+.cv-app-version { color: var(--cv-neutral-2); font-size: .765rem; line-height: 1.4; text-align: center; font-variant-numeric: tabular-nums; }

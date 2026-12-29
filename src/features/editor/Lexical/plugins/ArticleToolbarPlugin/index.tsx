@@ -243,6 +243,7 @@ export default function ArticleToolbarPlugin({ editor, disabled = false, formatO
           remember()
           setMenu(menu?.id === tool.id ? null : { id: tool.id, anchor: event.currentTarget })
         }}>
+        <span className="cv-article-tool-surface" data-ripple-surface />
         {tool.icon}
       </button>)}
     </div>

@@ -1138,6 +1138,7 @@ function AppContent() {
                 <div className="h-full overflow-y-auto no-scrollbar pr-1">
                   <TrendsPanel limit={10} onTrendSelect={handleTrendSelect} />
                 </div>
+                <p className="cv-app-version shrink-0 pt-2" dir="ltr">{DEFAULT_APP_NAME} {__APP_VERSION__}</p>
               </div>
               )}
             </aside>
@@ -1168,6 +1169,7 @@ function AppContent() {
               <ListRow title={t('app.language')} value={languageDisplay} icon={<Globe />} onClick={openLanguageSelector} />
               {isAuthenticated && <ListRow title={t('app.logout')} destructive icon={<LogOut />} onClick={() => requestLogout(closeMobileMenu)} />}
             </GroupedSection>
+            <p className="cv-app-version" dir="ltr">{DEFAULT_APP_NAME} {__APP_VERSION__}</p>
           </Sheet>
       </div>
 

@@ -1,19 +1,20 @@
 /* Geometry shared with the mobile article editor: 44px capsules around 40px tools. */
 .cv-article-tools, .cv-article-history { display: flex; align-items: center; height: 44px; border-radius: 22px; background: var(--cv-composer-fill); color: var(--cv-neutral-1); }
 .cv-article-tools { flex: 1; min-width: 0; padding-inline: 4px; justify-content: space-between; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.cv-article-history button { border-radius: 50%; }
 .cv-article-tools::-webkit-scrollbar { display: none; }
 .cv-article-history { flex: none; }
 .cv-article-tool, .cv-article-history button { position: relative; display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
-.cv-article-tool::before { content: ''; position: absolute; inset: 4px 2px; border-radius: 18px; }
+.cv-article-tool-surface { position: absolute; inset: 4px 2px; border-radius: 18px; }
 .cv-article-tool svg, .cv-article-history svg { position: relative; width: 28px; height: 28px; }
 .cv-article-tool svg.lucide { width: 21px; height: 21px; }
 .cv-article-tool:is(:disabled), .cv-article-history button:disabled { opacity: .35; cursor: default; }
 .cv-article-tool[data-active] { color: #fff; }
-.cv-article-tool[data-active]::before { background: var(--color-brand); }
+.cv-article-tool[data-active] > .cv-article-tool-surface { background: var(--color-brand); }
 .cv-article-tool:active:not(:disabled) svg, .cv-article-history button:active:not(:disabled) svg { transform: scale(.88); }
 [dir='rtl'] .cv-article-history svg { transform: scaleX(-1); }
 @media (hover: hover) {
-  .cv-article-tool:not([data-active], :disabled):hover::before { background: var(--cv-list-hover); }
+  .cv-article-tool:not([data-active], :disabled):hover > .cv-article-tool-surface { background: var(--cv-list-hover); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .cv-article-tool { animation: cv-article-tool-in .2s cubic-bezier(.215,.61,.355,1) backwards; }

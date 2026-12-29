@@ -16,9 +16,11 @@ export default function RippleEffects() {
     };
     const wave = (target: EventTarget | null, x?: number, y?: number) => {
       if (reduced.matches || !(target instanceof Element)) return;
-      const host = target.closest<HTMLElement>('button, a[href], [role="button"], label.cv-list-row');
-      if (!host || host.matches(':disabled, [aria-disabled="true"], [data-ripple="off"]')) return;
-      if (host.matches('[role="switch"]') && host.dataset.ripple !== 'on') return;
+      const control = target.closest<HTMLElement>('button, a[href], [role="button"], label.cv-list-row');
+      if (!control || control.matches(':disabled, [aria-disabled="true"], [data-ripple="off"]')) return;
+      if (control.matches('[role="switch"]') && control.dataset.ripple !== 'on') return;
+      // A control whose visible shape is smaller than its touch target marks that shape.
+      const host = control.querySelector<HTMLElement>('[data-ripple-surface]') ?? control;
       // Navigation re-renders replace className during the wave. Keep its containing
       // block inline so the still-running ripple cannot jump to the sidebar/page.
       if (getComputedStyle(host).position === 'static') {
@@ -26,8 +28,9 @@ export default function RippleEffects() {
         host.style.setProperty('position', 'relative');
       }
       const rect = host.getBoundingClientRect();
-      const clickX = x === undefined ? rect.width / 2 : x - rect.left;
-      const clickY = y === undefined ? rect.height / 2 : y - rect.top;
+      const inside = x !== undefined && y !== undefined && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+      const clickX = inside ? x - rect.left : rect.width / 2;
+      const clickY = inside ? y - rect.top : rect.height / 2;
       const radius = Math.hypot(Math.abs(clickY - rect.height / 2) + rect.height / 2, Math.abs(clickX - rect.width / 2) + rect.width / 2);
       const layer = document.createElement('span');
       layer.className = 'cv-ripple c-ripple';
