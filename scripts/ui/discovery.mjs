@@ -52,9 +52,26 @@ try {
   });
 
   await page.goto('http://localhost:5173/nearby');
+  const toolbar = page.locator('main .cv-tab-bar');
+  const scroller = page.locator('main .skyline-page-scroll');
+  await page.locator('.cv-people-grid[data-layout="grid"]').first().waitFor();
+  const firstRow = page.locator('.cv-people-grid[data-layout="grid"]').first();
+  const actionTops = await firstRow.locator('.cv-person-actions').evaluateAll(bars => bars.map(bar => bar.getBoundingClientRect().top));
+  assert(actionTops.length >= 2, 'The default grid fits at least two profiles per row');
+  assert(Math.max(...actionTops) - Math.min(...actionTops) < 1, 'Adjacent cards align actions even with a long name');
+  const initialTop = (await toolbar.boundingBox()).y;
+  await scroller.evaluate(node => { node.scrollTop = 240; });
+  assert(await scroller.evaluate(node => node.scrollTop > 0), 'The results scroll');
+  assert(Math.abs((await toolbar.boundingBox()).y - initialTop) < 1, 'Tabs stay available when scrolling');
   for(const view of ['grid','list','card']) {
-   await page.waitForFunction(()=>document.querySelector('[role=tablist]'));
-   await page.evaluate(viewMode=>window.dispatchEvent(new CustomEvent('cv:nearby-set-view-mode',{detail:{viewMode}})),view);
+   const name = tr.nearby['view_' + view];
+   const tab = toolbar.getByRole('tab', {name, exact:true});
+   if (await tab.isVisible()) await tab.click();
+   else {
+    await toolbar.getByRole('button', {name:tr.app.nav.more}).click();
+    await page.locator('dialog[open]').getByRole('button', {name, exact:true}).click();
+   }
+   await toolbar.getByRole('tab', {name, exact:true, selected:true}).waitFor();
    const cards=await cardsFit(page,view==='grid'?'compact':view);
    if(view==='list') {
     await cards.first().getByRole('button',{name:tr.app.nav.more,exact:true}).click();

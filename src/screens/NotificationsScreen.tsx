@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios';
+import { incomingPhotoChange, photoRequestsRoute } from '@/features/notifications/photoRequests';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
@@ -6,6 +8,7 @@ import { useNavigate } from '@/router';
 import { Virtuoso } from 'react-virtuoso';
 import {
   Bell,
+  Lock,
   UserPlus,
   UserMinus,
   Heart,
@@ -36,12 +39,14 @@ const Inbox = () => {
   const { t, i18n } = useTranslation('common');
   const [activeTab, setActiveTab] = useState<'all' | 'messages' | 'matches' | 'likes' | 'follows' | 'gifts' | 'other'>('all');
   const { socket } = useSocket();
+  const { user } = useAuth();
+  const accountId = user?.public_id ?? user?.id;
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [failedRead, setFailedRead] = useState<string | null>(null);
+  const [failedRead, setFailedRead] = useState<{ id?: string; unsupported: boolean } | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
   const fetching = useRef(false);
   const generation = useRef(0);
@@ -53,6 +58,8 @@ const Inbox = () => {
       case 'new_match': return Heart;
       case 'profile_visit': return Eye;
       case 'friend_request': return UserPlus;
+      case 'private_photo_access_request':
+      case 'private_photo_access_response': return Lock;
       case 'event_reminder': return Bell;
       case 'system_alert': return AlertCircle;
       case 'like': return Heart;
@@ -158,14 +165,19 @@ const Inbox = () => {
       clearTimeout(timer);
       timer = setTimeout(() => void fetchNotifications(), 250);
     };
+    const photoChange = (raw: unknown) => {
+      if (incomingPhotoChange(raw, accountId)) refresh();
+    };
+    socket.on('private_photo_changed', photoChange);
     socket.on('notification', refresh);
     socket.on('connect', refresh);
     return () => {
       clearTimeout(timer);
+      socket.off('private_photo_changed', photoChange);
       socket.off('notification', refresh);
       socket.off('connect', refresh);
     };
-  }, [socket, fetchNotifications]);
+  }, [socket, fetchNotifications, accountId]);
 
   const markRead = useCallback(async (id?: string) => {
     const pending = pendingReads.current;
@@ -181,8 +193,10 @@ const Inbox = () => {
         // A concurrent incoming notification may still be unread.
         await fetchNotifications();
       }
-    } catch {
-      setFailedRead(id ?? '*');
+    } catch (error) {
+      const unsupported = isAxiosError(error) && error.response?.status === 400 &&
+        error.response.data === 'Unknown action';
+      setFailedRead({ id, unsupported });
     } finally {
       pending.delete(id ?? '*');
       if (!id) setMarkingAll(false);
@@ -192,7 +206,9 @@ const Inbox = () => {
   const handleNotificationClick = (notification: Notification) => {
     if (!notification.is_read) void markRead(notification.id);
     const target = notification.payload?.data;
-    if (['chat_message', 'message_read', 'chat_group_added'].includes(notification.type)) {
+    if (notification.type === 'private_photo_access_request') {
+      navigate(photoRequestsRoute);
+    } else if (['chat_message', 'message_read', 'chat_group_added'].includes(notification.type)) {
       navigate('/messages', { state: { openChat: target?.chat_id } });
     } else if (target?.post_id) {
       navigate(`/status/${encodeURIComponent(String(target.post_id))}`);
@@ -251,10 +267,10 @@ const Inbox = () => {
         <main className="min-h-0" aria-busy={loading || markingAll}>
           {(loadFailed || failedRead) && (
             <div role="alert" className="flex items-center justify-between gap-3">
-              {t('chat_actions.action_failed')}
+              {t(failedRead?.unsupported ? 'notifications.read_unavailable' : 'chat_actions.action_failed')}
               <button type="button" className="min-h-11 px-3 font-semibold"
                 onClick={() => {
-                  if (failedRead) void markRead(failedRead === '*' ? undefined : failedRead);
+                  if (failedRead) void markRead(failedRead.id);
                   else void fetchNotifications(next);
                 }}>
                 {t('nearby.try_again')}

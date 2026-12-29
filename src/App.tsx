@@ -39,6 +39,7 @@ import RouteLoader from './components/ui/RouteLoader';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import { useTheme } from './contexts/ThemeContext';
 import { useAuth } from './contexts/AuthContext';
+import PhotoRequestNotice from '@/features/notifications/PhotoRequestNotice';
 import { useSettings } from './contexts/SettingsContext';
 import AuthWizard from './features/auth/AuthWizard';
 import { Wallet, MapPin, Heart, MessageCircle, User, Users, Sun, Moon, MoreHorizontal, Bell, LogOut, HandFist, Briefcase, Navigation, Settings as SettingsIcon, Globe, Video, Sparkles, Home, Plus, Menu, ArrowLeft } from 'lucide-react';
@@ -991,6 +992,7 @@ function AppContent() {
           </button>
         </>}
       />}
+      {isAuthenticated && !isPublicPage && <PhotoRequestNotice />}
       {/* Main application columns */}
       <div
         className={`cv-shell-columns max-h-[100dvh] w-full flex mx-auto min-h-[100dvh] overflow-y-hidden overflow-x-hidden scrollbar-hide gap-0 ${isPublicPage ? '' : isPostDetailRoute ? 'max-w-[1265px] px-0 xl:px-6' : 'max-w-[1265px] px-4 md:px-6'}`}

@@ -93,26 +93,24 @@ export default function BubbleView({ users: externalUsers, onUserSelect }: Bubbl
             <AnimatePresence>
                 {activeUser && !isMoving && (
                     <motion.div
-                        className="absolute bottom-0 left-0 right-0 h-1/4 md:h-1/5 flex flex-col items-center justify-center"
+                        className="cv-panel-card cv-bubble-selection"
                         initial={{ opacity: 0, y: 50 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 50 }}
                         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                     >
-                        <div className={` w-full max-w-sm flex flex-col gap-2 items-center justify-center text-center`}>
-                            <button
-                                type="button"
-                                onClick={handleOpenProfile}
-                                className="text-md cursor-pointer rounded-full px-3 py-1 font-bold transition-colors hover:text-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                                aria-label={t('app.view_profile') + ' ' + activeUser.username}
-                            >
-                                {activeUser.username}
-                                {profileAge(activeUser) !== null && (
-                                    <span className="font-light"> {profileAge(activeUser)}</span>
-                                )}
-                            </button>
-                            <ActionBar mode="bubble" user={activeUser} />
-                        </div>
+                        <button
+                            type="button"
+                            onClick={handleOpenProfile}
+                            className="cv-list-hover flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 font-medium"
+                            aria-label={t('app.view_profile') + ' ' + activeUser.username}
+                        >
+                            <bdi className="truncate">{activeUser.username}</bdi>
+                            {profileAge(activeUser) !== null && (
+                                <span className="text-[var(--cv-neutral-2)]">{profileAge(activeUser)}</span>
+                            )}
+                        </button>
+                        <ActionBar mode="bubble" user={activeUser} />
                     </motion.div>)}
             </AnimatePresence>
         </div>

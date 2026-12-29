@@ -510,12 +510,12 @@
   "nearby": {
     "title": "Yakındaki İnsanlar",
     "people_nearby": "{{count}} kişi yakında",
-    "view_bubble": "Balon Görünümü",
+    "view_bubble": "Balonlar",
     "view_dome": "Kubbe Görünümü",
-    "view_grid": "Izgara Görünümü",
-    "view_list": "Liste Görünümü",
-    "view_card": "Kart Görünümü",
-    "view_map": "Harita Görünümü",
+    "view_grid": "Izgara",
+    "view_list": "Liste",
+    "view_card": "Kartlar",
+    "view_map": "Harita",
     "refresh": "Yenile",
     "no_matches_found": "Eşleşme bulunamadı",
     "loading_users": "Yakındaki kullanıcılar yükleniyor...",
@@ -554,7 +554,9 @@
     "hours_ago": "{{count}} saat önce",
     "day_ago": "{{count}} gün önce",
     "days_ago": "{{count}} gün önce",
-    "mark_all_read": "Tümünü okundu işaretle",
+    "photo_request": "Özel fotoğraflarını görmek için bir istek geldi",
+    "read_unavailable": "Bu sunucu henüz bildirimleri okundu olarak işaretlemeyi desteklemiyor.",
+    "mark_all_read": "Tümünü okundu olarak işaretle",
     "settings": "Ayarlar"
   },
   "places": {

@@ -5,6 +5,7 @@ import { GroupedSection, ListRow, Sheet } from '@/components/ui/Interface';
 import TelegramIcon from '@/features/chat/TelegramIcon';
 import { Calendar as CalendarOutline, MapPin as MapPinOutline, Wallet as WalletOutline, MessageCircle as MessageCircleOutline } from 'lucide-react';
 import PhotoAlbum from '@/features/profile/PhotoAlbum';
+import { photoRequestsRoute } from '@/features/notifications/photoRequests';
 import FriendsPanel from '@/features/profile/FriendsPanel';
 import PreferenceSection, { resolveCatalogSelection, type ProfilePreferenceSelection } from '@/features/profile/PreferenceSection';
 import ProfileSocialTools from '@/features/profile/ProfileSocialTools';
@@ -1679,6 +1680,12 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
 
   // Check if viewing own profile
   const isOwnProfile = isAuthenticated && authUser && user && (authUser.username === user.username || authUser.id === user.id);
+  const openPhotoRequests = !!isOwnProfile && !inline && !isEmbed && location.pathname + location.search === photoRequestsRoute;
+  useEffect(() => {
+    if (!openPhotoRequests || loading) return;
+    setActiveTab('photos');
+    requestAnimationFrame(() => profileTabsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  }, [openPhotoRequests, loading]);
   const profileViewRef = useDwellView<HTMLDivElement>({
     key: authUser && user?.public_id ? `profile:${authUser.id}:${user.public_id}` : null,
     enabled: Boolean(isAuthenticated && authUser && user?.public_id && !isOwnProfile),
@@ -4970,7 +4977,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
                   </GroupedSection>
                 </div>
               ) : activeTab === 'photos' ? (
-                <PhotoAlbum key={String(user.public_id || user.id)} ownerId={String(user.public_id || user.id)} own={!!isOwnProfile} embedded onClose={() => setActiveTab('profile')} />
+                <PhotoAlbum openRequests={openPhotoRequests} key={String(user.public_id || user.id)} ownerId={String(user.public_id || user.id)} own={!!isOwnProfile} embedded onClose={() => setActiveTab('profile')} />
               ) : activeTab === 'friends' && isOwnProfile ? (
                 <FriendsPanel embedded onClose={() => setActiveTab('profile')} />
               ) : shouldShowPrivacyGate ? (

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { getSafeImageURLEx } from '../../../helpers/helpers';
 
@@ -45,6 +46,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({
   formatTime,
   index
 }) => {
+  const { t } = useTranslation('common');
   const NotificationIcon = getNotificationIcon(notification.type);
   const isDark = theme === 'dark';
   const avatarSrc = getSafeImageURLEx(notification.sender?.public_id, notification.sender?.avatar || undefined, 'thumbnail') || undefined;
@@ -101,7 +103,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({
         </span>
 
         <span className={`mt-0.5 line-clamp-2 text-[0.765rem] leading-relaxed ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
-          {notification.message || notification.payload?.body}
+          {notification.type === 'private_photo_access_request' ? t('notifications.photo_request') : notification.message || notification.payload?.body}
         </span>
       </span>
       <span className={`shrink-0 self-start pt-0.5 text-[0.765rem] font-medium ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>

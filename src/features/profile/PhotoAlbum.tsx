@@ -6,6 +6,7 @@ import { Sheet, ListRow } from '@/components/ui/Interface';
 import ViewTabs from '@/components/ui/ViewTabs';
 import Switch from '@/components/ui/Switch';
 import { useSocket } from '@/contexts/SocketContext';
+import { useNavigate } from '@/router';
 import TelegramIcon from '@/features/chat/TelegramIcon';
 import ChatAvatarImage from '@/features/chat/ChatAvatarImage';
 import { getSafeImageURL } from '@/helpers/helpers';
@@ -38,14 +39,20 @@ function AlbumGrid({ count, own, children }: { count: number; own: boolean; chil
  return <div ref={ref} className="cv-profile-social-list cv-panel-card cv-profile-photo-grid-container" style={{ height }}>{children}</div>;
 }
 
-export default function PhotoAlbum({ ownerId, own, onClose, embedded = false }: { ownerId: string; own: boolean; onClose: () => void; embedded?: boolean }) {
+export default function PhotoAlbum({ ownerId, own, onClose, embedded = false, openRequests = false }: { openRequests?: boolean; ownerId: string; own: boolean; onClose: () => void; embedded?: boolean }) {
  const { t } = useTranslation('common'), { socket } = useSocket();
- const [tab, setTab] = useState('private'), [requests, setRequests] = useState<AccessRequest[]>([]), [photos, setPhotos] = useState<Photo[]>([]);
+ const navigate = useNavigate();
+ const [tab, setTab] = useState(own && openRequests ? 'requests' : 'private'), [requests, setRequests] = useState<AccessRequest[]>([]), [photos, setPhotos] = useState<Photo[]>([]);
  const [access, setAccess] = useState<PhotoAccess>({ status: 'none' }), [count, setCount] = useState(0), [reload, setReload] = useState(0);
  const [loading, setLoading] = useState(true), [failed, setFailed] = useState(false), [busy, setBusy] = useState(false);
  const [viewing, setViewing] = useState<Photo | null>(null), [deleting, setDeleting] = useState<Photo | null>(null);
  const [uploadOpen, setUploadOpen] = useState(false);
  const locked = useRef(false);
+ useEffect(() => {
+  if (!own || !openRequests) return;
+  setTab('requests');
+  navigate('/profile', { replace: true });
+ }, [own, openRequests, navigate]);
  useEffect(() => {
   let active = true; setLoading(true); setFailed(false); setPhotos([]);
   const request = tab === 'requests' ? socialApi.accessRequests().then(data => { if (active) setRequests(data.requests || []); }) : socialApi.photos(ownerId, tab === 'private').then(data => { if (active) { setPhotos(data.photos || []); setCount(data.count); setAccess(data.access || { status: 'owner' }); if (!own && data.access?.status !== 'approved') setViewing(null); } });

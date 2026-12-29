@@ -1,5 +1,17 @@
 # Web interface design record
 
+## Private photo requests and read status — 2026-12-29
+
+The signed-in web shell listens for versioned private photo events. Only the recipient album owner gets a request notice. It contains no sender name or photo. The notice and inbox row open the existing Photos and Access requests tabs on the owner's profile. Notification read status still comes from the authenticated API. When a server rejects the action as unknown, the web client explains the limitation and keeps the notification unread.
+
+The `notifications` Chromium fixture exercised the real Socket.IO client over intercepted polling at 390 px in Turkish dark mode. It checked the notice, inbox refresh, access list, returning to the inbox and marking one or all notifications as read. Both a missing acknowledgement and an unknown action kept the item unread. The contract tests cover incorrect recipients, invalid identifiers and completed requests. The checks used local data and made no changes to a real account. Delivery to an operating system or push provider remains unverified.
+
+## Nearby layout — 2026-12-29
+
+At `/nearby`, the default grid sizes virtual rows to the content column. In a 390 px Turkish fixture, the first row went from one 503 px tall card to two 288 px tall cards. The tab bar stays visible during scrolling. Compact names and locations truncate independently of the age and actions. The map opens the shared profile sheet.
+
+The `discovery` checks use local profiles at 320, 390, 820 and 1440 px with Turkish, English, enlarged Arabic RTL and both themes. They cover aligned actions, 44 px targets, sticky tabs and switching modes through the tabs and overflow sheet. A separate 320 px check found no grid or tab overflow in 23 languages. Local Chrome checks also covered keyboard selection, saved preferences, pagination, an empty collection with the packaged sticker, retry after an intercepted 503, the premium gate and opening and closing a map profile with Escape. The map used a local style fixture. In the unlocked bubble view, the bottom bar initially intercepted all four actions at 320 × 568 and 820 × 900. The shared action panel now clears that bar. Browser hit testing confirmed that each button is reachable at both sizes and at 390 × 844 and 1440 × 900. Live tiles, real account actions and physical devices remain unverified. No screenshots were taken.
+
 ## Signed-out profiles — 2026-12-29
 
 At `/:username`, a signed-out visitor can see the public biography, location label, website and follower counts when available. A public profile no longer carries a private-profile warning. The desktop shell shows navigation and trends. At smaller widths the header opens the navigation sheet. Member actions, relationship lists and locked tabs open the existing sign-in and registration choices on the same route. The profile keeps its media blur and album access rules.
@@ -142,8 +154,8 @@ The web profile now derives its initial follow state from the existing authentic
 | LiveTab | embedded in live and home; broadcasts, join setup, creation, viewer, mic/camera and premium gate | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | MatchScreen | /match; match now, matches, liked, passed, profile detail | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | MessagesScreen | /messages; conversation list, thread, attachments, recording, media viewer, delete dialogs | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
-| NearbyScreen | /nearby; grid, list, card, bubble, map, profile selection | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
-| NotificationsScreen | /notifications; all, messages, matches, likes, follows, gifts, other | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
+| NearbyScreen | /nearby, grid, list, card, bubble, map, profile selection | ViewTabs, UserCard, Sheet, Virtuoso | Local DOM checks for grid, list, card, map selection, bubble controls and the premium gate. |
+| NotificationsScreen | /notifications | Shared tabs, virtualized rows and the profile photo requests tab | Local notification and read-state fixtures passed. Live push delivery remains unverified. |
 | PlaceDetailsScreen | /places/:id; place overview, contact, map and posts | Interface shell, typography, form/control tokens; shared AppHeader and Back | Source updated; no visual verification claimed |
 | PlacesScreen | /places; grid, map, search, filters, place selection | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | PostDetails | /:username/status/:id; /status/:id; /checkin/:id; post, replies and deletion states | Interface shell, typography, form/control tokens; shared AppHeader and Back | Source updated; no visual verification claimed |

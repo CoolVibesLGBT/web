@@ -47,8 +47,8 @@ export default function UserCardView({ user, viewMode, handleProfileClick, avata
         {(user.is_online ?? user.isOnline) && <span className="cv-person-online"><span />{t('discovery.online')}</span>}
       </span>
       <span className="cv-person-info">
-        <span className="cv-person-name">{name}{userAge && <span className="cv-person-age">{userAge}</span>}</span>
-        {location && <span className="cv-person-location"><MapPin /><span>{location}</span></span>}
+        <span className="cv-person-name"><bdi title={name}>{name}</bdi>{userAge && <span className="cv-person-age">{userAge}</span>}</span>
+        {location && <span className="cv-person-location"><MapPin /><span title={location}>{location}</span></span>}
       </span>
     </a>
     <ActionBar mode={viewMode} user={user} />

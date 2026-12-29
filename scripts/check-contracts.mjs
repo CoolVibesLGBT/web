@@ -255,6 +255,24 @@ test('tip retries preserve the original key and require a complete receipt', asy
   await another
 })
 
+test('only the private album owner receives a pending request notice', () => {
+  const { incomingPhotoChange } = compile('src/features/notifications/photoRequests.ts', { '@/helpers/publicId': ids })
+  const owner = '9007199254740993'
+  const data = { owner_id: owner, viewer_id: '123', request_id: '9007199254740995', status: 'pending' }
+  const event = { version: '1', type: 'private_photos.access.requested', data }
+  const pending = incomingPhotoChange(JSON.stringify(event), owner)
+  assert.equal(pending.request, data.request_id)
+  assert.equal(pending.pending, true)
+  for (const account of [null, '123', '456', Number(owner)]) assert.equal(incomingPhotoChange(event, account), null)
+  for (const invalid of ['{', null, { ...event, version: '2' }, { ...event, type: 'unrelated' },
+    { ...event, data: { ...data, status: 'approved' } }, { ...event, data: { ...data, viewer_id: owner } }]) {
+    assert.equal(incomingPhotoChange(invalid, owner), null)
+  }
+  const answered = incomingPhotoChange({ ...event, type: 'private_photos.access.updated', data: { ...data, status: 'approved' } }, owner)
+  assert.equal(answered.request, data.request_id)
+  assert.equal(answered.pending, false)
+})
+
 test('inbox and wallet reject incomplete responses', async () => {
   const { api, requests } = client('current')
   const single = api.markNotificationsRead({ notification_id: 'abc' })

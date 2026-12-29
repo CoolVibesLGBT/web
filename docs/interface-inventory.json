@@ -4571,12 +4571,7 @@
         {
           "name": "[viewMode, setNearbyViewMode]",
           "type": "NearbyViewMode",
-          "initial": "() => {\n    if (typeof window === 'undefined') {\n      return 'grid';\n    }\n    const savedMode = window.localStorage.getItem(NEARBY_VIEW_MODE_STORAGE_KEY);\n    return isNearbyViewMode(savedMode) ? savedMode : 'grid';\n  }"
-        },
-        {
-          "name": "[isRefreshing, setIsRefreshing]",
-          "type": null,
-          "initial": "false"
+          "initial": "() => {\n    if (typeof window === 'undefined') {\n      return 'grid';\n    }\n    try {\n      const savedMode = window.localStorage.getItem(NEARBY_VIEW_MODE_STORAGE_KEY);\n      return isNearbyViewMode(savedMode) ? savedMode : 'grid';\n    } catch { return 'grid' }\n  }"
         },
         {
           "name": "[hasRequestedNearby, setHasRequestedNearby]",
@@ -4594,8 +4589,8 @@
           "initial": "false"
         },
         {
-          "name": "[error, setError]",
-          "type": "string | null",
+          "name": "[failedRequest, setFailedRequest]",
+          "type": "NearbyRequest | null",
           "initial": "null"
         },
         {
@@ -4609,40 +4604,69 @@
           "initial": "null"
         },
         {
-          "name": "[selectedUser, setSelectedUser]",
-          "type": "any",
+          "name": "[scrollParent, setScrollParent]",
+          "type": "HTMLDivElement | null",
           "initial": "null"
+        },
+        {
+          "name": "[columns, setColumns]",
+          "type": null,
+          "initial": "1"
+        },
+        {
+          "name": "[selectedUser, setSelectedUser]",
+          "type": "NearbyPerson | null",
+          "initial": "null"
+        },
+        {
+          "name": "[mapError, setMapError]",
+          "type": null,
+          "initial": "false"
+        },
+        {
+          "name": "[mapRetry, setMapRetry]",
+          "type": null,
+          "initial": "0"
         }
       ],
       "fields": [],
-      "headings": [
-        545,
-        778,
-        863
-      ],
+      "headings": [],
       "dialogs": [
-        "PremiumGateModal"
+        "PremiumGateModal",
+        "Sheet"
       ],
       "sharedComponents": [
+        "RouteLoader",
         "AnimatedEmptyState",
         "ViewTabs",
-        "UserCard"
+        "UserCard",
+        "Sheet"
       ],
-      "virtualized": false,
-      "visualVerification": "pending",
+      "virtualized": true,
+      "visualVerification": "fixture-only",
       "uiUpdate": {
-        "date": "2026-10-22",
+        "date": "2026-12-29",
+        "route": "/nearby",
         "components": [
+          "RouteLoader",
           "AnimatedEmptyState",
           "ViewTabs",
-          "UserCard"
+          "UserCard",
+          "Sheet",
+          "Virtuoso"
         ],
-        "correction": "Shared animated empty collection state; existing data, actions and permissions retained.",
+        "assets": [
+          "Existing view icons and avatar fallbacks",
+          "Packaged discover TGS sticker",
+          "Local profile image and MapLibre style fixtures"
+        ],
+        "correction": "Adaptive grid, aligned profile actions, sticky view tabs, shorter labels, shared profile sheet and inline loading, empty and retry states.",
         "status": "fixture-passed",
         "evidence": [
-          "discovery-checks.json"
+          "scripts/ui/discovery.mjs",
+          "docs/interface-audit.md"
         ],
-        "limits": "Only states explicitly recorded in the evidence; no screenshots, simulator, real account mutations or complete visual verification. Other loaded/error/gated states remain unverified."
+        "limits": "Local Chrome DOM checks with intercepted data. Bubble action hit targets and the profile sheet were checked locally. Live map tiles, real account actions and physical devices remain unverified."
       }
     },
     {
@@ -4652,6 +4676,41 @@
           "name": "[activeTab, setActiveTab]",
           "type": "'all' | 'messages' | 'matches' | 'likes' | 'follows' | 'gifts' | 'other'",
           "initial": "'all'"
+        },
+        {
+          "name": "[notifications, setNotifications]",
+          "type": "Notification[]",
+          "initial": "[]"
+        },
+        {
+          "name": "[scrollParent, setScrollParent]",
+          "type": "HTMLDivElement | null",
+          "initial": "null"
+        },
+        {
+          "name": "[next, setNext]",
+          "type": "string | null",
+          "initial": "null"
+        },
+        {
+          "name": "[loading, setLoading]",
+          "type": null,
+          "initial": "true"
+        },
+        {
+          "name": "[loadFailed, setLoadFailed]",
+          "type": null,
+          "initial": "false"
+        },
+        {
+          "name": "[failedRead, setFailedRead]",
+          "type": "{ id?: string; unsupported: boolean } | null",
+          "initial": "null"
+        },
+        {
+          "name": "[markingAll, setMarkingAll]",
+          "type": null,
+          "initial": "false"
         }
       ],
       "fields": [],
@@ -4661,20 +4720,33 @@
         "ViewTabs",
         "AnimatedEmptyState"
       ],
-      "virtualized": false,
-      "visualVerification": "pending",
+      "virtualized": true,
+      "visualVerification": "fixture-only",
       "uiUpdate": {
-        "date": "2026-10-22",
+        "date": "2026-12-29",
+        "routes": [
+          "/notifications",
+          "/profile?photos=requests"
+        ],
         "components": [
           "ViewTabs",
-          "AnimatedEmptyState"
+          "Virtuoso",
+          "NotificationItem",
+          "PhotoRequestNotice",
+          "PhotoAlbum"
         ],
-        "correction": "Shared animated empty collection state; existing data, actions and permissions retained.",
+        "assets": [
+          "Existing lock and close icons",
+          "Local avatar fixture"
+        ],
+        "correction": "An incoming photo request opens the owner's access requests. Read status requires an explicit acknowledgement. A server that rejects the read action shows a localized explanation.",
         "status": "fixture-passed",
         "evidence": [
-          "empty-state-checks.json"
+          "scripts/ui/notifications.mjs",
+          "scripts/check-contracts.mjs",
+          "docs/interface-audit.md"
         ],
-        "limits": "Only states explicitly recorded in the evidence; no screenshots, simulator, real account mutations or complete visual verification. Other loaded/error/gated states remain unverified."
+        "limits": "Local Socket.IO and HTTP fixtures. No real push delivery, production account activity or physical device check."
       }
     },
     {

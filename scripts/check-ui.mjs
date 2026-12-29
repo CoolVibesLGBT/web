@@ -8,7 +8,7 @@ const suites = [
   'compose', 'lists', 'members', 'photos', 'profile-tabs',
   'group-row', 'profile-catalog', 'discovery', 'posts', 'empty-states',
   'view-once', 'media-devices', 'transitions', 'protected-chat-media', 'media-upload',
-  'tip-dialog', 'wallet-emoji', 'premium',
+  'tip-dialog', 'wallet-emoji', 'premium', 'notifications',
 ];
 const requested = process.argv.slice(2);
 for (const suite of requested) if (!suites.includes(suite)) throw new Error(`Unknown UI suite: ${suite}`);
