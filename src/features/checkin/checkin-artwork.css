@@ -1,7 +1,7 @@
 .cv-checkin-artwork { display: block; flex-shrink: 0; object-fit: contain; aspect-ratio: 1; }
 .cv-checkin-post-tags { display: flex; gap: .5rem; overflow-x: auto; padding: .5rem 1rem .75rem; }
 .cv-checkin-post-tag { display: flex; flex: 0 0 6.5rem; flex-direction: column; align-items: center; gap: .25rem; min-width: 0; color: var(--cv-neutral-1); }
-.cv-checkin-post-tag > .cv-checkin-artwork { width: 5.5rem; height: 5.5rem; }
+.cv-checkin-post-tag > .cv-checkin-artwork { width: 5rem; height: 5rem; padding: .65rem; border-radius: 50%; background: var(--cv-composer-fill); }
 .cv-checkin-post-tag > span { font-size: .8125rem; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
 
 /* Mobile picker layout: heading, pinned search and categories, then one virtual tag grid. */
@@ -23,24 +23,25 @@
 .cv-checkin-grid { display: grid; gap: .25rem; padding-block: .12rem; }
 .cv-checkin-tag-option {
   display: flex; flex-direction: column; align-items: center; gap: .41rem;
-  min-width: 0; width: 100%; padding: .41rem .35rem .53rem;
-  border-radius: 18px; color: var(--cv-neutral-1);
+  min-width: 0; width: 100%; padding: .35rem .35rem .47rem;
+  color: var(--cv-neutral-1); background: transparent;
 }
-.cv-checkin-tag-portrait { position: relative; display: grid; place-items: center; width: min(3.76rem, 88%); aspect-ratio: 1; }
-.cv-checkin-tag-portrait > .cv-checkin-artwork { width: 100%; height: 100%; }
+.cv-checkin-tag-portrait { position: relative; display: grid; place-items: center; width: min(4rem, 100%); aspect-ratio: 1; border-radius: 50%; background: var(--cv-composer-fill); }
+.cv-checkin-tag-portrait > .cv-checkin-artwork { width: 74%; height: 74%; }
 .cv-checkin-tag-portrait > svg:not(.cv-checkin-artwork) {
-  position: absolute; inset-inline-end: -.35rem; top: -.12rem; padding: .2rem; width: 1.3rem; height: 1.3rem;
+  position: absolute; inset-inline-end: -.06rem; bottom: -.06rem; padding: .2rem; width: 1.3rem; height: 1.3rem;
   border-radius: 50%; background: var(--color-brand); color: white; stroke-width: 3;
 }
 .cv-checkin-tag-label { display: block; width: 100%; min-height: 2lh; font-size: .824rem; line-height: 1.28; font-weight: 500; overflow-wrap: anywhere; text-align: center; text-wrap: balance; }
-.cv-checkin-tag-option[aria-pressed='true'] { background: color-mix(in srgb, var(--color-brand) 14%, transparent); }
-.cv-checkin-tag-option:is(:focus-visible, :active) { background: var(--cv-list-hover); }
+.cv-checkin-tag-option:is(:focus-visible, :active) .cv-checkin-tag-portrait { background: color-mix(in srgb, var(--cv-neutral-1) 14%, var(--cv-popup-surface)); }
+.cv-checkin-tag-option[aria-pressed='true'] { color: var(--color-brand); }
+.cv-checkin-tag-option[aria-pressed='true'] .cv-checkin-tag-portrait { background: color-mix(in srgb, var(--color-brand) 16%, var(--cv-popup-surface)); box-shadow: inset 0 0 0 2px var(--color-brand); }
 .cv-checkin-tag-option:focus-visible .cv-checkin-tag-label { text-decoration: underline; text-underline-offset: .15em; }
 .cv-checkin-catalog { padding-block: .25rem .75rem; }
 /* Virtual padding must change in the same frame as the mounted rows. */
 .cv-checkin-catalog [data-testid="virtuoso-item-list"] { transition-property: none; }
 @media (hover: hover) {
-  .cv-checkin-tag-option[aria-pressed='false']:hover { background: var(--cv-list-hover); }
+  .cv-checkin-tag-option[aria-pressed='false']:hover .cv-checkin-tag-portrait { background: color-mix(in srgb, var(--cv-neutral-1) 11%, var(--cv-popup-surface)); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .cv-checkin-tag-portrait { transition: transform .15s ease; }

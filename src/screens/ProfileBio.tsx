@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
@@ -13,13 +13,14 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { $generateHtmlFromNodes, $generateNodesFromDOM } from '@lexical/html';
 import { $createParagraphNode, $createTextNode, $getRoot, $isDecoratorNode, $isElementNode, type LexicalNode, type ParagraphNode } from 'lexical';
 
-import ToolbarPlugin from '../features/editor/Lexical/plugins/ToolbarPlugin';
+import ArticleToolbarPlugin, { ArticleHistory } from '../features/editor/Lexical/plugins/ArticleToolbarPlugin';
+import ArticleCheckListPlugin from '../features/editor/Lexical/plugins/ArticleToolbarPlugin/ArticleCheckListPlugin';
 import AutoLinkPlugin from '../features/editor/Lexical/plugins/AutoLinkPlugin';
 import NewMentionsPlugin from '../features/editor/Lexical/plugins/MentionsPlugin';
 import YouTubePlugin from '@/features/editor/Lexical/plugins/YouTubePlugin';
 import ImagesPlugin from '@/features/editor/Lexical/plugins/ImagesPlugin';
 import BioNodes from '../features/editor/Lexical/nodes/BioNodes';
-import { ToolbarContext } from '../contexts/ToolbarContext';
+import '../features/post/article-composer.css';
 
 type ThemeMode = 'dark' | 'light';
 
@@ -90,27 +91,6 @@ function createBioEditorConfig(theme: ThemeMode, editable: boolean): BioEditorCo
   };
 }
 
-const ToolbarPluginWrapper = () => {
-  const [editor] = useLexicalComposerContext();
-  const [activeEditor, setActiveEditor] = useState(editor);
-  const [, setIsLinkEditMode] = useState(false);
-
-  useEffect(() => {
-    setActiveEditor(editor);
-  }, [editor]);
-
-  return (
-    <ToolbarContext>
-      <ToolbarPlugin
-        editor={editor}
-        activeEditor={activeEditor}
-        setActiveEditor={setActiveEditor}
-        setIsLinkEditMode={setIsLinkEditMode}
-      />
-    </ToolbarContext>
-  );
-};
-
 const BioEditorPlugins = React.memo(({
   onChange,
 }: {
@@ -127,6 +107,7 @@ const BioEditorPlugins = React.memo(({
     <NewMentionsPlugin />
     <YouTubePlugin />
     <ImagesPlugin captionsEnabled={false} />
+    <ArticleCheckListPlugin />
   </>
 ));
 
@@ -236,28 +217,21 @@ const BioDraftEditor = React.memo(({
 
   return (
     <div className="relative">
-      <div className="-mx-2 mt-1">
-        <ToolbarPluginWrapper />
-      </div>
       <RichTextPlugin
         contentEditable={
           <ContentEditable
-            className="editor-input lexical-editor px-4 py-3"
-            style={{
-              minHeight: '120px',
-              maxHeight: '100%',
-              wordWrap: 'break-word',
-            overflowWrap: 'break-word',
-            }}
+            className="editor-input lexical-editor"
+            aria-label={placeholder}
+            style={{ overflowWrap: 'break-word' }}
           />
         }
-        placeholder={
-          <div className="absolute top-[60px] left-[14px] text-sm pointer-events-none">
-            <span className="text-gray-500 dark:text-gray-400">{placeholder}</span>
-          </div>
-        }
+        placeholder={<div className="editor-placeholder">{placeholder}</div>}
         ErrorBoundary={LexicalErrorBoundary}
       />
+      <div className="cv-bio-toolbar">
+        <ArticleToolbarPlugin editor={editor} formatOnly />
+        <ArticleHistory editor={editor} />
+      </div>
       <BioEditorPlugins onChange={handleChange} />
     </div>
   );
@@ -366,10 +340,7 @@ export const ProfileBioEditor = React.memo(({
   const editorConfig = useMemo(() => createBioEditorConfig(theme, true), [theme]);
 
   return (
-    <div className={`w-full px-2 rounded-xl border-2 focus-within:border-opacity-100 transition-all ${theme === 'dark'
-      ? 'cv-card-surface-muted border-white/10 focus-within:border-white/20'
-      : 'bg-gray-50 border-gray-200 focus-within:border-gray-900'
-      }`}>
+    <div className="cv-article cv-bio-editor">
       <LexicalComposer initialConfig={editorConfig}>
         <BioDraftEditor content={content} placeholder={placeholder} onChange={onChange} />
       </LexicalComposer>

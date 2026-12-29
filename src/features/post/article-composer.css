@@ -42,6 +42,11 @@
 .cv-article.is-embedded .cv-article-title p { justify-content: flex-start; }
 .cv-article.is-embedded > .cv-composer-scroll { overflow: visible; }
 
+/* The profile biography uses the same surface and text tools inside a form. */
+.cv-article.cv-bio-editor { padding: .706rem; border-radius: 18px; }
+.cv-bio-editor .editor-input.lexical-editor { min-height: 7rem; max-height: 40dvh; overflow-y: auto; }
+.cv-bio-toolbar { display: flex; gap: 6px; min-width: 0; }
+
 .cv-modal-glass-panel.cv-composer-dialog { width: min(42rem, 100%); max-width: none; height: min(44rem, calc(var(--cv-viewport-height, 100dvh) - 3rem)); max-height: none; margin: auto; border: 0; border-radius: var(--cv-popup-card-radius); overflow: hidden; background: var(--cv-popup-surface); }
 .cv-composer-backdrop { padding: 1.5rem !important; }
 @media (max-width: 639px) {

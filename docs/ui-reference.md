@@ -105,7 +105,7 @@ Additional repeatable suites: `node scripts/check-ui.mjs discovery posts empty-s
 
 ## Article editor and check-in (2026-12-30)
 
-The post, reply and classified composers follow the mobile `ArticleEditor`: a round close button, centered title, undo/redo capsule, one unframed writing surface and a persistent tool bar with a round send action. `ArticleToolbarPlugin` uses the existing Lexical nodes and commands. It shows insertion tools at the caret and text tools for a selection. Alignment, size, letter case, highlight and colors stay in its More menu. `ProfileBio` still uses the earlier `ToolbarPlugin`.
+The post, reply and classified composers follow the mobile `ArticleEditor`: a round close button, centered title, undo/redo capsule, one unframed writing surface and a persistent tool bar with a round send action. `ArticleToolbarPlugin` uses the existing Lexical nodes and commands. It shows insertion tools at the caret and text tools for a selection. Alignment, size, letter case, highlight and colors stay in its More menu. `ProfileBio` uses the text tools of the same bar.
 
 Check-in follows the mobile `CheckInPicker`: location, activity heading, search, `ViewTabs` categories, removable selections and one virtual tag grid. The note, attachments and submit action stay fixed below. Categories live in `checkinTags.ts` because the API does not supply them; keep them in step with mobile `checkin_data.dart`.
 

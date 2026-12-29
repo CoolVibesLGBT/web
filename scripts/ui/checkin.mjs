@@ -120,7 +120,7 @@ try {
           const label = el.querySelector('.cv-checkin-tag-label');
           const portrait = el.querySelector('.cv-checkin-tag-portrait').getBoundingClientRect();
           const rect = boxes[index];
-          if (Math.abs(portrait.width - portrait.height) > 1 || rect.width < 44 || rect.height < 44 ||
+          if (getComputedStyle(el.querySelector('.cv-checkin-tag-portrait')).borderRadius !== '50%' || Math.abs(portrait.width - portrait.height) > 1 || rect.width < 44 || rect.height < 44 ||
               rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
               label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > label.clientHeight + 1 ||
               boxes.some((other, j) => j !== index && rect.top < other.bottom && rect.bottom > other.top &&
