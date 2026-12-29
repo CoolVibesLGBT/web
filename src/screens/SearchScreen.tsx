@@ -22,6 +22,7 @@ import { api, type GlobalSearchResponse, type GlobalSearchScope } from '../servi
 import { CoolVibesPostCard, PostSkeleton } from '../features/post/Flows';
 import type { ApiPost } from '../features/post/Post';
 import PlaceCard from '../features/discovery/PlaceCard';
+import type { ReactionChange } from '@/features/profile/UserCard/ActionBar';
 import { UserCard } from '../features/profile/UserCard';
 import ChatAvatarImage from '../features/chat/ChatAvatarImage';
 import { getPublicGroupImage, type PublicGroupPreview } from '../features/chat/groupChatItem';
@@ -410,12 +411,20 @@ const SearchScreen: React.FC = () => {
     );
   };
 
+  const handleReaction = useCallback<ReactionChange>((id, reaction) => {
+    setResponse(prev => ({
+      ...prev,
+      users: prev.users?.map(user => String(user.public_id ?? user.id) === id ? { ...user, viewer_reaction: reaction } : user),
+    }));
+  }, []);
+
   const renderPeopleGrid = (people: SearchItem[]) => (
     <div className="cv-people-grid">
       {people.map((item) => (
         <UserCard
           key={item.id}
           user={item.data as any}
+          onReactionChange={handleReaction}
           viewMode="compact"
         />
       ))}

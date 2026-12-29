@@ -1,5 +1,13 @@
 # Web interface design record
 
+## Discovery reactions, bubble movement and check-in controls — 2026-12-29
+
+Check-in now has one row for Map, List, Refresh and Create. The free-text search field and distance selector were removed. Panning the map exposes the area search. It uses the existing 25 km default and stays applied when switching to the list. Choosing “All” clears the area filter. The composer retains its location picker in the editor toolbar.
+
+Nearby and search cards use the viewer’s own outgoing reaction from the API. The compact menu marks a dislike and the heart fills for a like. Controls reflect the last confirmed choice if a request fails. Nearby keeps this selection when the user changes views, scrolls or rotates the sphere. Circular photo buttons retain keyboard access while the camera pulls back during a drag and centers the nearest profile on release.
+
+Chromium fixtures exercised grid, list, card and bubble transitions, toggling and reversing reactions, a rejected request, reload, search results, check-in navigation, map movement, area requests, reset, refresh and the location picker. The test widths were 320, 390, 820 and 1440 px, with Turkish, English, Arabic RTL, enlarged text and both themes. With normal motion, the centered photo measured 172 px at 320 × 568, 279 px at 390 × 844 and 504 px at 1440 × 900. Dragging did not open a sheet. Clicking the newly centered profile opened one. A delayed refresh preserved a more recent like after a round trip through the map. With the premium flag enabled at 390 px, the preview at `/testpage` showed bubbles for a premium viewer and the grid for a standard viewer. The browser used local fixtures and intercepted requests. PostgreSQL and PostGIS integration tests covered reaction persistence separately. Live map tiles, GPS, production accounts and physical devices remain unverified.
+
 ## Profile images, listing ideas and check-in — 2026-12-29
 
 Profile photos try the available image sizes and original URL before the app draws initials locally. Missing images no longer count as completed photo uploads. The nearby grid uses distinct message, heart, menu and location symbols. Bubble view rotates circular profile buttons and crops photos with object-fit. An ordinary drag leaves the profile sheet closed.

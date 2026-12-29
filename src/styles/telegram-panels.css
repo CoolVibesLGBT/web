@@ -121,9 +121,11 @@
    columns follow the center panel width, including when both sidebars fit. */
 .cv-match-page { color: var(--cv-neutral-1); }
 .cv-interface-screen .cv-match-page[data-discover] { display: flex; flex-direction: column; padding-bottom: max(.588rem, env(safe-area-inset-bottom)); }
-.cv-match-nav { flex: none; align-items: center; padding-inline-end: .235rem; }
-.cv-match-nav .cv-adaptive-tabs { align-self: stretch; }
-.cv-match-nav .cv-icon-button svg { width: 1.235rem; height: 1.235rem; }
+.cv-checkin-nav, .cv-match-nav { flex: none; align-items: center; padding-inline-end: .235rem; }
+.cv-checkin-nav .cv-adaptive-tabs, .cv-match-nav .cv-adaptive-tabs { align-self: stretch; }
+.cv-checkin-nav .cv-icon-button svg, .cv-match-nav .cv-icon-button svg { width: 1.235rem; height: 1.235rem; }
+.cv-checkin-nav .cv-icon-button { height: 44px; padding: 0; }
+.cv-checkin-nav .cv-checkin-create { color: var(--color-brand); }
 .cv-match-filters { position: relative; }
 .cv-match-filters span { position: absolute; top: 0; inset-inline-end: 0; min-width: 1.059rem; border-radius: 1rem; font-size: .765rem; background: var(--color-brand); color: white; }
 .cv-match-deck { display: flex; flex-direction: column; flex: 1 0 auto; width: min(28rem, 100% - 1rem); max-height: 41rem; margin: .588rem auto 0; }

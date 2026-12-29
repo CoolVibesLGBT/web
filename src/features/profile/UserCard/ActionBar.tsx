@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Heart, HeartOff, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { Check, Heart, HeartOff, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { Sheet } from '@/components/ui/Interface'
 import { ShieldBan } from '@/components/ui/illustratedIcons'
 import ReportButton from '@/components/ui/ReportButton'
@@ -18,7 +18,8 @@ type Person = {
   viewer_reaction?: string
 }
 type Mode = 'list' | 'compact' | 'card' | 'bubble' | 'profile'
-type Props = { user: Person; mode: Mode; canMessage?: boolean }
+export type ReactionChange = (id: string, reaction: 'like' | 'dislike' | '') => void
+type Props = { user: Person; mode: Mode; canMessage?: boolean; onReactionChange?: ReactionChange }
 type Action = 'message' | 'like' | 'dislike' | 'block'
 
 export function ActionBar(props: Props) {
@@ -29,12 +30,12 @@ export function ActionBar(props: Props) {
   return <PersonActions {...props} id={id} key={owner + '/' + id} />
 }
 
-function PersonActions({ id, user, mode, canMessage = true }: Props & { id: string }) {
+function PersonActions({ id, user, mode, canMessage = true, onReactionChange }: Props & { id: string }) {
   const { t } = useTranslation('common')
   const navigate = useNavigate()
   const [menu, setMenu] = useState<'more' | 'block' | null>(null)
   const [pending, setPending] = useState<Action | null>(null)
-  const [reaction, setReaction] = useState(user.viewer_reaction ?? '')
+  const reaction = user.viewer_reaction
   const [error, setError] = useState(false)
   const [blocked, setBlocked] = useState(false)
   const locked = useRef(false)
@@ -47,6 +48,7 @@ function PersonActions({ id, user, mode, canMessage = true }: Props & { id: stri
   const profile = mode === 'profile'
   const expanded = mode === 'list' || mode === 'bubble'
   const busy = pending !== null
+  const showDislikeBadge = !expanded && !profile && reaction === 'dislike'
 
   async function act(action: Action) {
     if (locked.current || blocked) return
@@ -63,7 +65,7 @@ function PersonActions({ id, user, mode, canMessage = true }: Props & { id: stri
         if (profile && mounted.current) navigate('/nearby', { replace: true })
       } else {
         const enabled = await api.reactToUser(id, action)
-        setReaction(enabled ? action : '')
+        onReactionChange?.(id, enabled ? action : '')
       }
       setMenu(null)
     } catch {
@@ -87,9 +89,12 @@ function PersonActions({ id, user, mode, canMessage = true }: Props & { id: stri
     {expanded && <button type="button" onClick={() => act('dislike')} disabled={busy}
       aria-pressed={reaction === 'dislike'} aria-label={t('discovery.dislike')} title={t('discovery.dislike')}><HeartOff aria-hidden="true" /></button>}
     <button type="button" className={profile ? 'cv-profile-action' : undefined}
+      data-disliked={showDislikeBadge || undefined}
+      aria-description={showDislikeBadge ? t('discovery.dislike') : undefined}
       disabled={busy} onClick={() => { setMenu('more'); setError(false) }}
       aria-label={t('app.nav.more')} title={t('app.nav.more')} aria-haspopup="dialog" aria-expanded={menu !== null}>
       <MoreHorizontal aria-hidden="true" />
+      {showDislikeBadge && <span className="cv-dislike-indicator"><HeartOff aria-hidden="true" /></span>}
     </button>
   </>
   return <>
@@ -105,7 +110,8 @@ function PersonActions({ id, user, mode, canMessage = true }: Props & { id: stri
         ? <p className="p-4">{t('safety.block_prompt', { name })}</p>
         : <div className="cv-person-menu">
           {!expanded && !profile && <button type="button" aria-pressed={reaction === 'dislike'} disabled={busy}
-            onClick={() => act('dislike')}><HeartOff /><span>{t('discovery.dislike')}</span></button>}
+            onClick={() => act('dislike')}><HeartOff /><span>{t('discovery.dislike')}</span>
+            {reaction === 'dislike' && <Check className="ms-auto" aria-hidden="true" />}</button>}
           <ReportButton type="user" id={id} onModalClose={() => setMenu(null)} />
           <button type="button" disabled={busy} onClick={() => { setMenu('block'); setError(false) }}>
             <ShieldBan /><span>{t('discovery.block')}</span>

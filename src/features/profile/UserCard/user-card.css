@@ -60,6 +60,9 @@
 .cv-people-grid[data-layout='grid'] .cv-person-actions > button { padding: 0; }
 .cv-people-grid[data-layout='grid'] .cv-person-actions > button > svg { width: 1.412rem; height: 1.412rem; stroke-width: 2; }
 .cv-people-grid[data-layout='grid'] .cv-person-actions > button:first-child { color: var(--color-brand); }
-.cv-people-grid[data-layout='grid'] .cv-person-actions > button[aria-pressed] { color: var(--cv-neutral-1); }
-.cv-people-grid[data-layout='grid'] .cv-person-actions > button[aria-pressed='true'] { color: var(--cv-critical); box-shadow: none; }
+.cv-people-grid[data-layout='grid'] .cv-person-actions > button[aria-pressed='false'] { color: var(--cv-neutral-1); }
+.cv-person-actions > button[aria-pressed='true']:has(.lucide-heart) { color: var(--cv-critical); box-shadow: none; }
+.cv-person-actions > button[data-disliked] { position: relative; background: var(--cv-list-hover); }
+.cv-dislike-indicator { position: absolute; inset-inline-end: 2px; top: 1px; color: var(--color-brand); }
+.cv-dislike-indicator svg { display: block; width: 16px; height: 16px; stroke-width: 2.5; }
 .cv-people-grid[data-layout='grid'] .cv-person-online { top: .471rem; inset-inline-end: .471rem; }

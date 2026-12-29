@@ -27,6 +27,7 @@ try {
       const request = route.request();
       const body = request.postData() || '';
       const action = new URL(request.url()).searchParams.get('action') ?? body.match(/name="action"\r\n\r\n([^\r]+)/)?.[1];
+      if (action === 'user.check_in_fetch') return route.fulfill({ json: { success: true, data: { posts: [], cursor: null } } });
       if (action !== 'place.fetch') return route.fallback();
       const publicId = body.match(/name="public_id"\r\n\r\n([^\r]+)/)?.[1];
       const data = publicId
@@ -86,25 +87,33 @@ try {
     await page.goto('http://localhost:5173/checkin');
     const checkInTabs = page.getByRole('tablist', { name: copy.app.nav.checkin, exact: true });
     await checkInTabs.getByRole('tab', { selected: true, name: copy.nearby.view_list, exact: true }).waitFor();
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('cv:checkin-set-view-mode', { detail: { viewMode: 'map' } })));
+    const checkInNav = page.locator('.cv-checkin-nav');
+    assert.equal(await checkInNav.locator('input,select').count(), 0);
+    await checkInTabs.getByRole('tab', { selected: true }).press('Home');
     await checkInTabs.getByRole('tab', { selected: true, name: copy.nearby.view_map, exact: true }).waitFor();
-    await page.locator('.gm-map-root').waitFor();
-    const player = page.locator('.gm-player-wrap');
-    const radius = page.getByRole('combobox', { name: copy.checkins.distance });
-    assert.equal(await radius.inputValue(), '0');
-    assert.equal(await player.count(), 0, 'Opening the map does not share a location');
-    const nearby = page.waitForRequest(request => {
+    const canvas = page.locator('.gm-map-canvas canvas');
+    await canvas.waitFor();
+    assert.equal(await page.locator('.gm-player-wrap').count(), 0, 'Opening the map does not share a location');
+    const box = await canvas.boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 60, y + 50, { steps: 8 });
+    await page.mouse.up();
+    const waitForArea = enabled => page.waitForRequest(request => {
       const body = request.postData() || '';
-      return body.includes('user.check_in_fetch') && body.includes('name="radius_m"\r\n\r\n5000');
+      return body.includes('user.check_in_fetch') && (enabled
+        ? body.includes('name="radius_m"\r\n\r\n25000') && body.includes('name="latitude"') && body.includes('name="longitude"')
+        : !/name="(radius_m|latitude|longitude)"/.test(body));
     });
-    await radius.selectOption('5000');
-    await nearby;
-    await player.waitFor();
-    await radius.selectOption('0');
-    await player.waitFor({ state: 'detached' });
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('cv:checkin-set-view-mode', { detail: { viewMode: 'list' } })));
+    await Promise.all([waitForArea(true), page.getByRole('button', { name: copy.checkins.search_here, exact: true }).click()]);
+    await checkInTabs.getByRole('tab', { selected: true }).press('End');
     await page.locator('.gm-map-root').waitFor({ state: 'hidden' });
     await checkInTabs.getByRole('tab', { selected: true, name: copy.nearby.view_list, exact: true }).waitFor();
+
+    await Promise.all([waitForArea(false), page.getByRole('button', { name: copy.checkins.all, exact: true }).click()]);
+    await page.getByRole('button', { name: copy.checkins.all, exact: true }).waitFor({ state: 'hidden' });
+    await Promise.all([waitForArea(false), checkInNav.locator('button:has(.lucide-refresh-cw)').click()]);
 
     await page.goto('http://localhost:5173/places/missing-transition-fixture');
     await page.getByText(copy.places.details_not_found, { exact: true }).waitFor();
@@ -113,7 +122,7 @@ try {
     await page.getByRole('heading', { name: 'Transition Cafe', exact: true }).waitFor();
 
     assert.deepEqual(errors, []);
-    results.push({ ...item, status: 'passed', checks: ['chat search, no-match and clear', 'transition tabs preserve keyboard selection and focus including overflow and RTL', 'Places search, clear and category filter', 'Places deferred markers add/remove under filters and map/grid switching', 'Check-in map, opt-in radius and location reset before returning to the list', 'place detail success and missing-place error settle loading'] });
+    results.push({ ...item, status: 'passed', checks: ['chat search, no-match and clear', 'transition tabs preserve keyboard selection and focus including overflow and RTL', 'Places search, clear and category filter', 'Places deferred markers add/remove under filters and map/grid switching', 'Check-in tab navigation, map pan, explicit area search, reset in list and refresh', 'place detail success and missing-place error settle loading'] });
     console.log(item.width, item.language, 'transitions passed');
     await context.close();
   }

@@ -1,9 +1,9 @@
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
-import { FormField, Sheet } from '@/components/ui/Interface';
+import { Sheet } from '@/components/ui/Interface';
 import { useState, useEffect, useCallback, useMemo, useRef, startTransition, memo } from 'react';
 import { motion, AnimatePresence, useMotionValue, useMotionValueEvent, animate } from 'framer-motion';
-import { MapPin, Map as MapIcon, X, List, RefreshCw, CircleCheck } from 'lucide-react';
+import { MapPinPlus, X, RefreshCw, CircleCheck } from 'lucide-react';
 import CheckInTagArtwork from '@/features/checkin/CheckInTagArtwork';
 import type { CheckInTagItem } from '@/contexts/AppContext';
 import { useNavigate, useLocation } from '@/router';
@@ -11,13 +11,12 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../contexts/ThemeContext';
 import { useApp } from '../contexts/AppContext';
 import CreatePost from '../features/post/CreatePost';
-import { getLocalizedContent } from '../helpers/helpers';
+import { avatarURL, getLocalizedContent } from '../helpers/helpers';
 import Post from '../features/post/Post';
 import { PostSkeleton } from '../features/post/Flows';
 import GameMap, { type GameMarkerContent } from '../features/map/Map/game/GameMap';
 import { Virtuoso } from 'react-virtuoso';
 import { useCheckIns, type CheckInArea } from '@/state/checkins';
-import { getLanguageTag } from '@/i18n/language';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ApiPost } from '@/features/post/Post';
 
@@ -139,71 +138,28 @@ function AccountCheckIns() {
     const dark = theme === 'dark';
     const navigate = useNavigate();
     const location = useLocation();
-    const { t, i18n } = useTranslation('common');
+    const { t } = useTranslation('common');
     const { data: appData,defaultLanguage } = useApp();
     const checkinTags = useMemo(() => (appData?.checkin_tag_types ?? []).filter(tag => tag.is_visible !== false), [appData?.checkin_tag_types]);
 
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
     const [area, setArea] = useState<CheckInArea | null>(null);
     const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
-    const [query, setQuery] = useState('');
-    const [search, setSearch] = useState('');
-    const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
-    const [locating, setLocating] = useState(false);
-    const [locationError, setLocationError] = useState<string | null>(null);
     const [mapCenter, setMapCenter] = useState<[number, number] | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [checkInViewMode, setCheckInViewMode] = useState<'map' | 'list'>('list');
-    const lookup = useRef(0);
     const { items: posts, isLoading: loading, error, refresh: fetchCheckIns, isLoadingMore,
-        hasMore, loadMore, retry } = useCheckIns(area, search);
-    const units = useMemo(() => new Intl.NumberFormat(getLanguageTag(i18n.language),
-        { style: 'unit', unit: 'kilometer' }), [i18n.language]);
+        hasMore, loadMore, retry } = useCheckIns(area);
 
-    useEffect(() => {
-        const timer = window.setTimeout(() => setSearch(query.trim()), 350);
-        return () => window.clearTimeout(timer);
-    }, [query]);
-
-    useEffect(() => () => { lookup.current++; }, []);
-
-    const chooseRadius = (meters: number) => {
-        const request = ++lookup.current;
-        setLocationError(null);
-        setLocating(false);
-        if (!meters) {
-            setArea(null);
-            setUserLocation(null);
-            return;
-        }
-        if (area) {
-            setArea({ ...area, radius_m: meters });
-            return;
-        }
-        if (!navigator.geolocation) {
-            setLocationError('create_post.error_location_unavailable');
-            return;
-        }
-        setLocating(true);
-        navigator.geolocation.getCurrentPosition(position => {
-            if (request !== lookup.current) return;
-            const { latitude, longitude } = position.coords;
-            setUserLocation([latitude, longitude]);
-            setArea({ latitude, longitude, radius_m: meters });
-            setLocating(false);
-        }, failure => {
-            if (request !== lookup.current) return;
-            setLocationError(failure.code === 1 ? 'create_post.error_location_permission' : 'create_post.error_location_unavailable');
-            setLocating(false);
-        }, { maximumAge: 60000, timeout: 10000, enableHighAccuracy: false });
-    };
+    const selectView = useCallback((view: 'map' | 'list') => {
+        if (view === 'list') setMapCenter(null);
+        setCheckInViewMode(view);
+    }, []);
 
     const searchArea = () => {
         if (!mapCenter) return;
-        lookup.current++;
-        setLocating(false);
-        setLocationError(null);
-        setArea({ latitude: mapCenter[0], longitude: mapCenter[1], radius_m: area?.radius_m ?? 25000 });
+        setArea({ latitude: mapCenter[0], longitude: mapCenter[1], radius_m: 25000 });
+        setMapCenter(null);
     };
 
     const handleRefresh = useCallback(() => {
@@ -275,7 +231,7 @@ function AccountCheckIns() {
         const handleViewMode = (event: Event) => {
             const viewMode = (event as CustomEvent<{ viewMode?: 'map' | 'list' }>).detail?.viewMode;
             if (viewMode === 'map' || viewMode === 'list') {
-                startTransition(() => setCheckInViewMode(viewMode));
+                startTransition(() => selectView(viewMode));
             }
         };
 
@@ -288,15 +244,15 @@ function AccountCheckIns() {
             window.removeEventListener('cv:checkin-open-create', handleOpenCreate);
             window.removeEventListener('cv:checkin-refresh', handleRefresh);
         };
-    }, [handleOpenCreate, handleRefresh]);
+    }, [handleOpenCreate, handleRefresh, selectView]);
 
 
     const isMapView = checkInViewMode === 'map';
     const firstPoint = posts.map(checkInPoint).find(point => point != null);
     const center: [number, number] | undefined = area ? [area.latitude, area.longitude] : firstPoint ?? undefined;
 
-    const checkInMarkerContent = useCallback((p: any): GameMarkerContent => ({
-        imageUrl: p?.author?.avatar?.variants?.image?.thumbnail?.url || p?.author?.avatar?.url || null,
+    const checkInMarkerContent = useCallback((p: ApiPost): GameMarkerContent => ({
+        imageUrl: avatarURL(p.author, 'thumbnail'),
         label: p?.author?.username,
         variant: 'pokestop',
     }), []);
@@ -307,13 +263,11 @@ function AccountCheckIns() {
 
     const mapContent = (
         <GameMap
-            key={userLocation?.join(',') ?? 'places'}
             locations={posts}
             getMarkerId={checkInMarkerId}
             getMarkerCoords={checkInPoint}
             getMarkerContent={checkInMarkerContent}
             onMarkerClick={handleCheckInMarkerClick}
-            playerPosition={userLocation}
             initialCenter={center}
             onMapMoveEnd={(lat, lng) => setMapCenter([lat, ((lng + 540) % 360) - 180])}
         />
@@ -321,7 +275,7 @@ function AccountCheckIns() {
 
     return (
         <div ref={setScrollParent} className={`relative ${isMapView ? 'h-full overflow-hidden' : 'skyline-page-scroll'} w-full font-sans ${dark ? 'text-white' : 'text-slate-950'}`}>
-            {isMapView && (!loading || area || userLocation) && (
+            {isMapView && (!loading || area) && (
                 <div className="fixed inset-0 z-0 h-full w-full">
                     {mapContent}
                 </div>
@@ -330,71 +284,39 @@ function AccountCheckIns() {
             <div className={`relative z-10 flex flex-col ${isMapView ? 'h-full pointer-events-none px-1 md:px-2' : 'px-1 pb-8 md:px-2'}`}>
                 <div className="pointer-events-auto z-50 mx-auto w-full max-w-7xl">
                     <section className="relative">
-                        <div className="cv-tab-bar cv-tab-bar--top -mx-1 md:-mx-2">
-                            <ViewTabs items={(
-                                    [
-                                        { id: 'map' as const, icon: MapIcon, label: t('nearby.view_map') },
-                                        { id: 'list' as const, icon: List, label: t('nearby.view_list', { defaultValue: 'List' }) },
-                                    ]
-                                ).map(({ icon: Icon, ...item }) => ({ ...item, icon: <Icon /> }))} activeId={checkInViewMode} onSelect={id => setCheckInViewMode(id)} label={t('app.nav.checkin')} />
-                        </div>
-                        <div className="flex min-h-[44px] items-center gap-2 px-1 pb-3 pt-3 md:px-2">
-                            <div className="min-w-0 flex-1">
-                                <FormField label={t('checkins.distance')}>
-                                    <select
-                                        value={area?.radius_m ?? 0}
-                                        onChange={event => chooseRadius(Number(event.target.value))}
-                                        disabled={locating}
-                                    >
-                                        <option value={0}>{locating ? t('create_post.location_getting') : t('checkins.all')}</option>
-                                        {[5, 25, 100].map(km => <option key={km} value={km * 1000}>{units.format(km)}</option>)}
-                                    </select>
-                                </FormField>
-                            </div>
-
-                            <motion.button
-                                type="button"
-                                onClick={handleOpenCreate}
-                                whileHover={{ scale: 1.04 }}
-                                whileTap={{ scale: 0.96 }}
-                                aria-label={t('app.nav.checkin', { defaultValue: 'Check-in' })}
-                                className="sky-glow flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-all"
-                            >
-                                <MapPin className="h-4 w-4" />
-                            </motion.button>
-
-                            <motion.button
-                                type="button"
-                                onClick={handleRefresh}
-                                whileHover={{ scale: 1.04 }}
-                                whileTap={{ scale: 0.96 }}
-                                disabled={loading}
-                                aria-label={t('nearby.refresh')}
-                                title={t('nearby.refresh')}
-                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all ${dark
-                                    ? 'bg-white text-slate-950 hover:bg-zinc-200'
-                                    : 'bg-slate-950 text-white hover:bg-slate-800'
-                                    }`}
-                            >
-                                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                            </motion.button>
-                        </div>
-                        {!isMapView && (
-                            <FormField label={t('checkins.search')}>
-                                <input
-                                    type="search"
-                                    maxLength={120}
-                                    value={query}
-                                    onChange={event => setQuery(event.target.value)}
-                                />
-                            </FormField>
-                        )}
-                        {isMapView && mapCenter && (
-                            <button type="button" className="cv-btn cv-btn-secondary min-h-11" onClick={searchArea}>
-                                {t('checkins.search_here')}
+                        <div className="cv-tab-bar cv-tab-bar--top cv-checkin-nav -mx-1 md:-mx-2">
+                            <ViewTabs
+                                items={[
+                                    { id: 'map' as const, label: t('nearby.view_map') },
+                                    { id: 'list' as const, label: t('nearby.view_list') },
+                                ]}
+                                activeId={checkInViewMode}
+                                onSelect={selectView}
+                                label={t('app.nav.checkin')}
+                            />
+                            <button type="button" className="cv-icon-button" onClick={handleRefresh} disabled={loading}
+                                aria-label={t('nearby.refresh')} title={t('nearby.refresh')}>
+                                <RefreshCw aria-hidden="true" className={loading ? 'motion-safe:animate-spin' : undefined} />
                             </button>
+                            <button type="button" className="cv-icon-button cv-checkin-create" onClick={handleOpenCreate}
+                                aria-label={t('app.nav.checkin')} title={t('app.nav.checkin')} aria-haspopup="dialog">
+                                <MapPinPlus aria-hidden="true" />
+                            </button>
+                        </div>
+                        {(area || (isMapView && mapCenter)) && (
+                            <div className="flex flex-wrap justify-center gap-2 py-2">
+                                {isMapView && mapCenter && (
+                                    <button type="button" className="cv-btn cv-btn-secondary min-h-11" onClick={searchArea}>
+                                        {t('checkins.search_here')}
+                                    </button>
+                                )}
+                                {area && (
+                                    <button type="button" className="cv-btn cv-btn-secondary min-h-11" onClick={() => setArea(null)}>
+                                        {t('checkins.all')}
+                                    </button>
+                                )}
+                            </div>
                         )}
-                        {locationError && <p role="alert" className="cv-field-error">{t(locationError)}</p>}
                         {error && <div role="alert" className="cv-card-surface-solid flex flex-wrap items-center justify-between gap-2 p-3">
                             {t(error)}
                             <button type="button" className="cv-btn cv-btn-secondary min-h-11" onClick={() => void retry()}>

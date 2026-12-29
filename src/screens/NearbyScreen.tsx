@@ -1,5 +1,5 @@
 import { Virtuoso } from 'react-virtuoso';
-import { nearbyPage, nearbyRows, type NearbyCenter, type NearbyPerson } from '@/features/discovery/nearbyData';
+import { nearbyPage, nearbyRows, type NearbyCenter, type NearbyPage, type NearbyPerson } from '@/features/discovery/nearbyData';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
 import { Sheet } from '@/components/ui/Interface';
@@ -8,6 +8,7 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } fr
 import { Grid, List, Square, RefreshCw, Map as MapIcon, Bubbles } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import { useSettings } from '../contexts/SettingsContext';
+import type { ReactionChange } from '@/features/profile/UserCard/ActionBar';
 import { UserCard } from '../features/profile/UserCard';
 import { api } from '../services/api';
 import { useTranslation } from 'react-i18next';
@@ -15,9 +16,6 @@ import { useNavigate } from '@/router';
 import { usePremiumAccess } from '@/hooks/usePremiumAccess';
 import { PremiumGateModal } from '@/components/premium/PremiumGate';
 
-import { useAtom } from 'jotai';
-
-import { globalState } from '../state/nearby';
 import BubbleView from '../features/post/BubbleView';
 import ProfileScreen from './ProfileScreen';
 import FeatureAdCard from '@/components/ads/FeatureAdCard';
@@ -36,7 +34,7 @@ const isNearbyViewMode = (value: unknown): value is NearbyViewMode => (
   typeof value === 'string' && (NEARBY_VIEW_MODES as string[]).includes(value)
 );
 
-const NearbyScreen: React.FC = () => {
+const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView }) => {
   const { theme } = useTheme();
   const { setViewMode: persistGlobalViewMode } = useSettings();
   const { t } = useTranslation('common');
@@ -44,6 +42,7 @@ const NearbyScreen: React.FC = () => {
   const { isPremiumRequired } = usePremiumAccess();
 
   const [viewMode, setNearbyViewMode] = useState<NearbyViewMode>(() => {
+    if (initialView) return initialView === 'bubble' && isPremiumRequired ? 'grid' : initialView;
     if (typeof window === 'undefined') {
       return 'grid';
     }
@@ -69,7 +68,12 @@ const NearbyScreen: React.FC = () => {
   const [mapRetry, setMapRetry] = useState(0);
   const center = useRef<NearbyCenter | null>(null);
 
-  const [state, setState] = useAtom(globalState);
+  const [results, setResults] = useState<NearbyPage>({ users: [], cursor: null });
+  const latest = useRef(results);
+  const updateResults = useCallback((page: NearbyPage) => {
+    latest.current = page;
+    setResults(page);
+  }, []);
   const adsInNearbyEnabled = useMemo(() => isFeatureEnabled('ads_in_nearby'), []);
 
   const setViewMode = useCallback((nextMode: NearbyViewMode) => {
@@ -84,26 +88,26 @@ const NearbyScreen: React.FC = () => {
   const isBubbleView = viewMode === 'bubble';
   const isImmersiveView = isMapView || isBubbleView;
   const rowSize = viewMode === 'list' ? 1 : columns;
-  const rows = useMemo(() => isImmersiveView ? [] : nearbyRows(state.nearbyUsers, rowSize, adsInNearbyEnabled),
-    [adsInNearbyEnabled, isImmersiveView, rowSize, state.nearbyUsers]);
+  const rows = useMemo(() => isImmersiveView ? [] : nearbyRows(results.users, rowSize, adsInNearbyEnabled),
+    [adsInNearbyEnabled, isImmersiveView, rowSize, results.users]);
 
 
   // Size virtual rows from the actual results area, including sidebars and text zoom.
   useLayoutEffect(() => {
     if (scrollParent) scrollParent.scrollTop = 0;
-    const results = resultsRef.current;
-    if (!results || viewMode === 'list') return;
+    const container = resultsRef.current;
+    if (!container || viewMode === 'list') return;
     const measure = () => {
-      const style = getComputedStyle(results);
+      const style = getComputedStyle(container);
       const gap = parseFloat(style.columnGap) || 0;
       const unit = parseFloat(style.fontSize);
       // A compact card still needs three 44px action targets.
       const minWidth = viewMode === 'card' ? 16 * unit : Math.max(144, 9 * unit);
-      setColumns(Math.max(1, Math.floor((results.clientWidth + gap) / (minWidth + gap))));
+      setColumns(Math.max(1, Math.floor((container.clientWidth + gap) / (minWidth + gap))));
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(results);
+    observer.observe(container);
     return () => observer.disconnect();
   }, [scrollParent, viewMode]);
 
@@ -117,17 +121,24 @@ const NearbyScreen: React.FC = () => {
     return () => { active = false; };
   }, [viewMode, MapComponent, mapRetry]);
 
-  const cursorRef = useRef(state.nearByCursor);
-  const usersRef = useRef(state.nearbyUsers);
+  // A response requested before a reaction was confirmed must not undo it.
+  const changedDuringFetch = useRef(new Map<string, string>());
+  const handleReaction = useCallback<ReactionChange>((id, reaction) => {
+    if (request.current) changedDuringFetch.current.set(id, reaction);
+    const users = latest.current.users.map(person => person.public_id === id ? { ...person, viewer_reaction: reaction } : person);
+    updateResults({ ...latest.current, users });
+  }, [updateResults]);
+
   const fetchNearbyUsers = useCallback(async (mode: NearbyRequest, anchor?: NearbyCenter) => {
     const more = mode === 'more';
-    if (more && (request.current || !cursorRef.current)) return;
+    if (more && (request.current || !latest.current.cursor)) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
+    changedDuringFetch.current.clear();
     if (mode === 'refresh') center.current = null;
     if (anchor) center.current = anchor;
-    const cursor = more ? cursorRef.current : null;
+    const cursor = more ? latest.current.cursor : null;
     setHasRequestedNearby(true);
     setLoadingMore(more);
     setLoadingUsers(!more);
@@ -140,10 +151,14 @@ const NearbyScreen: React.FC = () => {
         ...center.current,
       }, controller.signal);
       if (controller.signal.aborted) return;
-      const page = nearbyPage(raw, mode === 'refresh' ? [] : usersRef.current, cursor, blocked.current);
-      usersRef.current = page.users;
-      cursorRef.current = page.cursor;
-      setState(prev => ({ ...prev, nearbyUsers: page.users, nearByCursor: page.cursor }));
+      const page = nearbyPage(raw, mode === 'refresh' ? [] : latest.current.users, cursor, blocked.current);
+      if (changedDuringFetch.current.size) {
+        page.users = page.users.map(person => {
+          const reaction = changedDuringFetch.current.get(person.public_id);
+          return reaction === undefined ? person : { ...person, viewer_reaction: reaction };
+        });
+      }
+      updateResults(page);
     } catch {
       if (!controller.signal.aborted) setFailedRequest(mode);
     } finally {
@@ -153,7 +168,7 @@ const NearbyScreen: React.FC = () => {
         setLoadingMore(false);
       }
     }
-  }, [setState]);
+  }, [updateResults]);
 
   useEffect(() => {
     void fetchNearbyUsers('refresh');
@@ -165,14 +180,13 @@ const NearbyScreen: React.FC = () => {
       const id = (event as CustomEvent<{ userId: string }>).detail?.userId;
       if (!id) return;
       blocked.current.add(id);
-      const users = usersRef.current.filter(person => person.public_id !== id);
-      usersRef.current = users;
-      setState(prev => ({ ...prev, nearbyUsers: users }));
+      const users = latest.current.users.filter(person => person.public_id !== id);
+      updateResults({ ...latest.current, users });
       setSelectedUser(prev => prev?.public_id === id ? null : prev);
     };
     window.addEventListener('userBlocked', handleUserBlocked);
     return () => window.removeEventListener('userBlocked', handleUserBlocked);
-  }, [setState]);
+  }, [updateResults]);
 
   const handleRefresh = useCallback(() => {
     void fetchNearbyUsers('refresh');
@@ -208,12 +222,12 @@ const NearbyScreen: React.FC = () => {
     window.dispatchEvent(new CustomEvent('cv:nearby-controls-state', {
       detail: {
         viewMode,
-        resultCount: state.nearbyUsers.length,
+        resultCount: results.users.length,
         isLoading: loadingUsers || loadingMore,
         isPremiumRequired,
       },
     }));
-  }, [isPremiumRequired, loadingMore, loadingUsers, state.nearbyUsers.length, viewMode]);
+  }, [isPremiumRequired, loadingMore, loadingUsers, results.users.length, viewMode]);
 
   useEffect(() => {
     publishNearbyControlsState();
@@ -258,7 +272,7 @@ const NearbyScreen: React.FC = () => {
     };
   }, [handleChangeViewMode, handleRefresh]);
 
-  const hasNearbyUsers = state.nearbyUsers.length > 0;
+  const hasNearbyUsers = results.users.length > 0;
   const loading = !hasRequestedNearby || loadingUsers || loadingMore;
   const failedMap = isMapView && mapError;
   const loadingMap = isMapView && !MapComponent && !mapError;
@@ -300,8 +314,8 @@ const NearbyScreen: React.FC = () => {
     <div ref={setScrollParent} className={isImmersiveView ? 'relative h-full overflow-hidden' : 'skyline-page-scroll'}>
       {isImmersiveView && (
         <div className="fixed inset-0 z-0">
-          {isMapView && MapComponent && <MapComponent onMarkerClick={handleMarkerClick} onMapMoveEnd={handleMapMoveEnd} />}
-          {isBubbleView && <BubbleView onUserSelect={handleMarkerClick} />}
+          {isMapView && MapComponent && <MapComponent locations={results.users} onMarkerClick={handleMarkerClick} onMapMoveEnd={handleMapMoveEnd} />}
+          {isBubbleView && <BubbleView users={results.users} onUserSelect={handleMarkerClick} onReactionChange={handleReaction} />}
         </div>
       )}
 
@@ -318,7 +332,7 @@ const NearbyScreen: React.FC = () => {
       <div className="cv-discovery-panel" data-immersive={isImmersiveView || undefined}>
         {hasNearbyUsers && !failedMap && (!failedRequest || showFooterError) && (
           <div className="cv-discovery-summary">
-            <span role="status">{loadingUsers ? t('nearby.loading_users') : t('nearby.people_nearby', { count: state.nearbyUsers.length })}</span>
+            <span role="status">{loadingUsers ? t('nearby.loading_users') : t('nearby.people_nearby', { count: results.users.length })}</span>
             <button type="button" className="cv-icon-button" onClick={handleRefresh}
               title={t('nearby.refresh')} aria-label={t('nearby.refresh')} disabled={loading}>
               <RefreshCw aria-hidden="true" className={loadingUsers ? 'motion-safe:animate-spin' : undefined} />
@@ -346,7 +360,7 @@ const NearbyScreen: React.FC = () => {
                         data-layout={viewMode}
                         style={viewMode === 'list' ? undefined : { gridTemplateColumns: 'repeat(' + columns + ', minmax(0,1fr))' }}>
                         {row.people.map(person => (
-                          <UserCard key={person.public_id} user={person}
+                          <UserCard key={person.public_id} user={person} onReactionChange={handleReaction}
                             viewMode={viewMode === 'list' ? 'list' : viewMode === 'card' ? 'card' : 'compact'} />
                         ))}
                       </div>
@@ -357,7 +371,7 @@ const NearbyScreen: React.FC = () => {
             )}
             {showFooterError && status}
             {loadingMore && <p role="status" className="py-4 text-center">{t('nearby.loading_users')}</p>}
-            {state.nearByCursor && !failedRequest && !loading && (
+            {results.cursor && !failedRequest && !loading && (
               <div className="cv-discovery-status">
                 <button type="button" className="cv-btn cv-btn-secondary" onClick={() => fetchNearbyUsers('more')}>
                   {t('nearby.load_more')}

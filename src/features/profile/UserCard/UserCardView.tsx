@@ -1,7 +1,7 @@
 import AvatarImage from '@/components/ui/AvatarImage'
 import { useTranslation } from 'react-i18next';
 import { MapPin } from 'lucide-react';
-import { ActionBar } from './ActionBar';
+import { ActionBar, type ReactionChange } from './ActionBar';
 import './user-card.css';
 
 export interface User {
@@ -24,11 +24,12 @@ export interface UserCardViewProps {
   user: User;
   viewMode: 'compact' | 'list' | 'card';
   handleProfileClick: () => void;
+  onReactionChange: ReactionChange;
   userAge: string;
   location: string;
 }
 
-export default function UserCardView({ user, viewMode, handleProfileClick, userAge, location }: UserCardViewProps) {
+export default function UserCardView({ user, viewMode, handleProfileClick, onReactionChange, userAge, location }: UserCardViewProps) {
   const { t } = useTranslation('common');
   const name = user.displayname || user.name || user.username || t('app.someone');
   const username = user.username || user.name?.toLowerCase().replace(/\s+/g, '') || 'profile';
@@ -49,7 +50,7 @@ export default function UserCardView({ user, viewMode, handleProfileClick, userA
         {location && <span className="cv-person-location"><MapPin /><span title={location}>{location}</span></span>}
       </span>
     </a>
-    <ActionBar mode={viewMode} user={user} />
+    <ActionBar mode={viewMode} user={user} onReactionChange={onReactionChange} />
     </div>
   </article>;
 }

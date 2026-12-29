@@ -1,16 +1,14 @@
 .cv-bubble-sphere {
   position: absolute;
-  inset: 7rem 8px 8rem;
+  inset: 0;
+  overflow: clip;
+  --bubble-min-alpha: .4;
   isolation: isolate;
   cursor: grab;
   user-select: none;
   touch-action: none;
 }
-@media (max-width: 1279px) {
-  .cv-app-shell[data-tab-bar='true'] .cv-bubble-sphere {
-    bottom: calc(7rem + var(--cv-tab-height));
-  }
-}
+.dark .cv-bubble-sphere { --bubble-min-alpha: .1; }
 .cv-bubble-sphere:active { cursor: grabbing; }
 .cv-bubble-sphere > button {
   position: absolute;

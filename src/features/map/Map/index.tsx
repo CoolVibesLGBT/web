@@ -1,38 +1,38 @@
-import { useAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
+import type { NearbyPerson } from '@/features/discovery/nearbyData';
 import { globalState } from '../../../state/nearby';
 import { avatarURL } from '../../../helpers/helpers';
 import { decodeGeoHash } from './lib/helper/geocoder';
 import GameMap, { type GameMarkerContent } from './game/GameMap';
 
 interface MapProps {
-  onMarkerClick?: (item: any) => void;
+  onMarkerClick?: (item: NearbyPerson) => void;
   onMapMoveEnd?: (lat: number, lng: number) => void;
-  locations?: any[];
+  locations: NearbyPerson[];
 }
 
-const getMarkerContent = (item: any): GameMarkerContent => ({
+const getMarkerContent = (item: NearbyPerson): GameMarkerContent => ({
   imageUrl: avatarURL(item),
   label: item?.username,
   variant: 'pokestop',
 });
 
-const getMarkerId = (item: any): string => String(item?.public_id ?? item?.id ?? item?.username);
+const getMarkerId = (item: NearbyPerson): string => item.public_id;
 
 const getMarkerCoords = decodeGeoHash;
 
 const Map = ({ onMarkerClick, onMapMoveEnd, locations }: MapProps) => {
-  const [state] = useAtom(globalState);
-  const markerLocations = locations ?? state.nearbyUsers;
+  const { currentUserMapPosition } = useAtomValue(globalState);
 
   return (
     <GameMap
-      locations={markerLocations}
+      locations={locations}
       getMarkerId={getMarkerId}
       getMarkerCoords={getMarkerCoords}
       getMarkerContent={getMarkerContent}
       onMarkerClick={onMarkerClick}
       onMapMoveEnd={onMapMoveEnd}
-      playerPosition={state.currentUserMapPosition}
+      playerPosition={currentUserMapPosition}
     />
   );
 };

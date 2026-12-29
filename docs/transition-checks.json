@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-24",
+  "date": "2026-12-29",
   "method": "Browser DOM and intercepted APIs; no screenshots, live mutations or performance benchmark",
   "results": [
     {
@@ -12,7 +12,7 @@
         "transition tabs preserve keyboard selection and focus including overflow and RTL",
         "Places search, clear and category filter",
         "Places deferred markers add/remove under filters and map/grid switching",
-        "Check-in map and player mount; header event returns to list",
+        "Check-in tab navigation, map pan, explicit area search, reset in list and refresh",
         "place detail success and missing-place error settle loading"
       ]
     },
@@ -26,7 +26,7 @@
         "transition tabs preserve keyboard selection and focus including overflow and RTL",
         "Places search, clear and category filter",
         "Places deferred markers add/remove under filters and map/grid switching",
-        "Check-in map and player mount; header event returns to list",
+        "Check-in tab navigation, map pan, explicit area search, reset in list and refresh",
         "place detail success and missing-place error settle loading"
       ]
     },
@@ -41,7 +41,7 @@
         "transition tabs preserve keyboard selection and focus including overflow and RTL",
         "Places search, clear and category filter",
         "Places deferred markers add/remove under filters and map/grid switching",
-        "Check-in map and player mount; header event returns to list",
+        "Check-in tab navigation, map pan, explicit area search, reset in list and refresh",
         "place detail success and missing-place error settle loading"
       ]
     },
@@ -55,7 +55,7 @@
         "transition tabs preserve keyboard selection and focus including overflow and RTL",
         "Places search, clear and category filter",
         "Places deferred markers add/remove under filters and map/grid switching",
-        "Check-in map and player mount; header event returns to list",
+        "Check-in tab navigation, map pan, explicit area search, reset in list and refresh",
         "place detail success and missing-place error settle loading"
       ]
     }

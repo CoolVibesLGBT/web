@@ -1,27 +1,24 @@
-import { useAtomValue } from 'jotai'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import AvatarImage from '@/components/ui/AvatarImage'
 import type { NearbyPerson } from '@/features/discovery/nearbyData'
-import { ActionBar } from '@/features/profile/UserCard/ActionBar'
+import { ActionBar, type ReactionChange } from '@/features/profile/UserCard/ActionBar'
 import { profileAge } from '@/helpers/helpers'
 import { useLocation, useNavigate } from '@/router'
-import { globalState } from '@/state/nearby'
 import { useBubbleSphere } from './useBubbleSphere'
 
 type BubbleViewProps = {
-  users?: NearbyPerson[]
+  users: NearbyPerson[]
+  onReactionChange: ReactionChange
   onUserSelect?: (user: NearbyPerson) => void
 }
 
-export default function BubbleView({ users: externalUsers, onUserSelect }: BubbleViewProps) {
-  const state = useAtomValue(globalState)
-  const users = externalUsers ?? state.nearbyUsers
+export default function BubbleView({ users, onUserSelect, onReactionChange }: BubbleViewProps) {
   const { t } = useTranslation('common')
   const navigate = useNavigate()
   const location = useLocation()
   const reduced = useReducedMotion()
-  const { container, active, moving } = useBubbleSphere(users)
+  const { container, active, moving } = useBubbleSphere(users, !!reduced)
   const selected = users[active]
 
   function openProfile(user: NearbyPerson) {
@@ -35,7 +32,7 @@ export default function BubbleView({ users: externalUsers, onUserSelect }: Bubbl
       {users.map(user => (
         <button key={user.public_id} type="button" onClick={() => openProfile(user)}
           aria-label={t('app.view_profile') + ' ' + user.username}>
-          <AvatarImage user={user} draggable={false} decoding="async" />
+          <AvatarImage user={user} variant="large" draggable={false} decoding="async" />
         </button>
       ))}
     </div>
@@ -52,7 +49,7 @@ export default function BubbleView({ users: externalUsers, onUserSelect }: Bubbl
             <bdi className="truncate">{selected.username}</bdi>
             {profileAge(selected) !== null && <span className="text-[var(--cv-neutral-2)]">{profileAge(selected)}</span>}
           </button>
-          <ActionBar mode="bubble" user={selected} />
+          <ActionBar mode="bubble" user={selected} onReactionChange={onReactionChange} />
         </motion.div>
       )}
     </AnimatePresence>

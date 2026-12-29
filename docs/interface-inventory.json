@@ -1,4 +1,12 @@
 {
+  "discoveryAndCheckInReview": {
+    "date": "2026-12-29",
+    "routes": ["/nearby", "/search", "/checkin", "/testpage"],
+    "scope": ["Viewer reactions in grid, list, card, bubble and search results", "Bubble perspective, drag and keyboard selection", "Check-in tabs, refresh, create, area search and reset", "Location selection in the composer"],
+    "assets": ["Existing avatar variants or local initials", "Bundled heart, crossed heart, refresh and add-location icons"],
+    "verification": "Chromium fixtures at 320, 390, 820 and 1440 px in Turkish, English and enlarged Arabic RTL. Normal motion also checked at 320, 390 and 1440 px. Preview access and a delayed refresh tested separately at 390 px. See scripts/ui/profile-controls.mjs, discovery and transitions.",
+    "limits": "Intercepted browser requests, local avatar fixtures and a simulated map style. No physical devices, real geolocation, production writes or live deployment."
+  },
   "profileControlsReview": {
     "date": "2026-12-29",
     "routes": ["/nearby", "/classifieds", "/checkin", "/match", "/:username"],

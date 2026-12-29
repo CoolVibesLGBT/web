@@ -43,7 +43,7 @@ try {
     await page.waitForFunction(() => [...document.querySelectorAll('.cv-checkin-post-tag img')].every(img => img.complete && img.naturalWidth > 0));
     assert.equal(await postArt.count(), 3);
     assert(await postArt.first().evaluate(img => img.currentSrc.includes('/static/checkin/')));
-    await page.locator('button.sky-glow').click();
+    await page.locator('button.cv-checkin-create').click();
     const dialog = page.getByRole('dialog');
     await dialog.waitFor();
     const options = dialog.locator('.cv-checkin-tag-option');

@@ -400,6 +400,8 @@ function AppContent() {
     navigate('/', { replace: true });
   }, [isAuthReady, isAuthenticated, navigate, normalizedPath]);
 
+  // Discovery results include the signed-in viewer's private reactions.
+  const viewerId = user?.public_id ?? user?.id;
   const routeElement = React.useMemo(() => {
     const path = normalizedPath;
 
@@ -448,7 +450,7 @@ function AppContent() {
     if (path === '/testpage') {
       return (
         <ProtectedRoute>
-          <TestPage />
+          <TestPage key={viewerId} />
         </ProtectedRoute>
       );
     }
@@ -483,7 +485,7 @@ function AppContent() {
     if (path === '/search') {
       return (
         <ProtectedRoute>
-          <SearchScreen />
+          <SearchScreen key={viewerId} />
         </ProtectedRoute>
       );
     }
@@ -497,7 +499,7 @@ function AppContent() {
     if (path === '/nearby') {
       return (
         <ProtectedRoute>
-          <NearbyScreen />
+          <NearbyScreen key={viewerId} />
         </ProtectedRoute>
       );
     }
@@ -572,7 +574,7 @@ function AppContent() {
     }
 
     return <HomeScreen />;
-  }, [isAuthReady, isAuthenticated, liveEnabled, normalizedPath, restoreFailed, retryAuthentication, logout, t]);
+  }, [isAuthReady, isAuthenticated, liveEnabled, normalizedPath, restoreFailed, retryAuthentication, logout, t, viewerId]);
 
   // Update activeScreen based on current URL
   React.useEffect(() => {

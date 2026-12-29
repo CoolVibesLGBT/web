@@ -16,8 +16,8 @@ export const mergeCheckIns = (previous: ApiPost[], page: ApiPost[]) => {
 }
 
 // The user's chosen coordinates and loaded posts live only as long as this
-// account's screen. Discard responses that belong to an older search/area.
-export function useCheckIns(area: CheckInArea | null, search: string) {
+// account's screen. Discard responses that belong to a previous area.
+export function useCheckIns(area: CheckInArea | null) {
   const [state, setState] = useState(createFeedState<ApiPost>)
   const generation = useRef(0)
   const busy = useRef(false)
@@ -33,7 +33,6 @@ export function useCheckIns(area: CheckInArea | null, search: string) {
       const response = await api.fetchCheckIns({
         limit: 30,
         cursor: cursor || undefined,
-        search: search || undefined,
         ...area,
       })
       if (generation.current !== request) return
@@ -54,7 +53,7 @@ export function useCheckIns(area: CheckInArea | null, search: string) {
     } finally {
       if (request === generation.current) busy.current = false
     }
-  }, [area, search])
+  }, [area])
 
   useEffect(() => {
     void load()
