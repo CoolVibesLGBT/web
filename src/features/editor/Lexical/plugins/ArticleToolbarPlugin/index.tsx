@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  AlignCenter, AlignJustify, AlignLeft, AlignRight, Eraser, Highlighter, Indent, Minus, MoreHorizontal,
-  Outdent, PaintBucket, Palette, Plus, Type,
+  AlignCenter, AlignJustify, AlignLeft, AlignRight, BetweenHorizontalEnd, BetweenHorizontalStart, BetweenVerticalEnd, BetweenVerticalStart, Eraser, Highlighter, Indent, Minus, MoreHorizontal,
+  Outdent, PaintBucket, Palette, PanelTop, Trash2, Type,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { $createLinkNode, TOGGLE_LINK_COMMAND } from '@lexical/link'
@@ -9,12 +9,13 @@ import type { HeadingTagType } from '@lexical/rich-text'
 import { $patchStyleText } from '@lexical/selection'
 import {
   $deleteTableColumnAtSelection, $deleteTableRowAtSelection, $insertTableColumnAtSelection,
-  $insertTableRowAtSelection, $isTableNode, INSERT_TABLE_COMMAND,
+  $insertTableRowAtSelection, $isTableCellNode, $isTableNode, $isTableRowNode, INSERT_TABLE_COMMAND, TableCellHeaderStates,
 } from '@lexical/table'
 import { $findMatchingParent } from '@lexical/utils'
 import {
   $createTextNode, $getSelection, $isRangeSelection, $setSelection, FORMAT_ELEMENT_COMMAND, FORMAT_TEXT_COMMAND,
   INDENT_CONTENT_COMMAND, OUTDENT_CONTENT_COMMAND, REDO_COMMAND, UNDO_COMMAND,
+  HISTORY_PUSH_TAG, SKIP_DOM_SELECTION_TAG,
   type BaseSelection, type ElementFormatType, type LexicalEditor, type TextFormatType,
 } from 'lexical'
 import { FormField, Sheet } from '@/components/ui/Interface'
@@ -24,6 +25,7 @@ import {
 } from '../ToolbarPlugin/utils'
 import ArticleIcon from './ArticleIcon'
 import ArticleMenu, { type ArticleMenuItem } from './ArticleMenu'
+import TableSizePicker, { type TableSize } from './TableSizePicker'
 import type { ArticleIconName } from './articleIcons'
 import { SPOILER_COLOR, useArticleHistory, useArticleState } from './useArticleState'
 import './article-toolbar.css'
@@ -36,6 +38,7 @@ type Tool = {
   expanded?: boolean
   onClick?: () => void
   menu?: ArticleMenuItem[]
+  tableSize?: boolean
 }
 
 const linkProtocols = ['http:', 'https:', 'mailto:', 'tel:']
@@ -106,9 +109,27 @@ export default function ArticleToolbarPlugin({ editor, disabled = false, formatO
     style({ 'font-size': `${size}px` })
   })
   const table = (action: () => void) => run(() => editor.update(action))
-  const $deleteTable = () => {
+  /** Repeatable table edits keep focus on the pressed menu row. */
+  const repeat = (action: () => void) => editor.update(() => {
+    if (!$getSelection() && saved.current) $setSelection(saved.current.clone())
+    action()
+  }, { tag: [HISTORY_PUSH_TAG, SKIP_DOM_SELECTION_TAG] })
+  const insertTable = ({ rows, columns }: TableSize) => run(() => editor.dispatchCommand(INSERT_TABLE_COMMAND, {
+    rows: String(rows), columns: String(columns), includeHeaders: { rows: true, columns: false },
+  }))
+  const $currentTable = () => {
     const selection = $getSelection()
-    const node = selection && $findMatchingParent(selection.getNodes()[0], $isTableNode)
+    return selection && $findMatchingParent(selection.getNodes()[0], $isTableNode)
+  }
+  const $toggleHeader = () => {
+    const row = $currentTable()?.getFirstChild()
+    if (!$isTableRowNode(row)) return
+    const cells = row.getChildren().filter($isTableCellNode)
+    const header = cells.every(cell => cell.getHeaderStyles() & TableCellHeaderStates.ROW)
+    cells.forEach(cell => cell.setHeaderStyles(header ? TableCellHeaderStates.NO_STATUS : TableCellHeaderStates.ROW, TableCellHeaderStates.ROW))
+  }
+  const $deleteTable = () => {
+    const node = $currentTable()
     if (!node) return
     node.selectNext()
     node.remove()
@@ -166,15 +187,18 @@ export default function ArticleToolbarPlugin({ editor, disabled = false, formatO
   }
   const tableTool: Tool = state.table ? {
     id: 'table', label: label('table'), icon: icon('table'), active: true, menu: [
-      { id: 'row', label: label('add_row'), icon: <Plus />, onSelect: () => table(() => { $insertTableRowAtSelection(true) }) },
-      { id: 'column', label: label('add_column'), icon: <Plus />, onSelect: () => table(() => { $insertTableColumnAtSelection(true) }) },
+      { id: 'row-above', label: label('row_above'), icon: <BetweenHorizontalStart />, keep: true, onSelect: () => repeat(() => { $insertTableRowAtSelection(false) }) },
+      { id: 'row-below', label: label('row_below'), icon: <BetweenHorizontalEnd />, keep: true, onSelect: () => repeat(() => { $insertTableRowAtSelection(true) }) },
+      { id: 'column-before', label: label('column_before'), icon: <BetweenVerticalStart className="rtl:-scale-x-100" />, keep: true, onSelect: () => repeat(() => { $insertTableColumnAtSelection(false) }) },
+      { id: 'column-after', label: label('column_after'), icon: <BetweenVerticalEnd className="rtl:-scale-x-100" />, keep: true, onSelect: () => repeat(() => { $insertTableColumnAtSelection(true) }) },
+      { id: 'header-row', label: label('header_row'), icon: <PanelTop />, keep: true, onSelect: () => repeat($toggleHeader) },
       { id: 'delete-row', label: label('delete_row'), icon: <Minus />, destructive: true, separator: true, onSelect: () => table($deleteTableRowAtSelection) },
       { id: 'delete-column', label: label('delete_column'), icon: <Minus />, destructive: true, onSelect: () => table($deleteTableColumnAtSelection) },
-      { id: 'delete-table', label: label('delete_table'), icon: <Eraser />, destructive: true, onSelect: () => table($deleteTable) },
+      { id: 'delete-table', label: label('delete_table'), icon: <Trash2 />, destructive: true, onSelect: () => table($deleteTable) },
     ],
   } : {
     id: 'table', label: label('table'), icon: icon('table'),
-    onClick: () => run(() => editor.dispatchCommand(INSERT_TABLE_COMMAND, { columns: '2', rows: '2', includeHeaders: false })),
+    tableSize: true,
   }
   const moreTool: Tool = {
     id: 'more', label: t('app.nav.more'), icon: <MoreHorizontal />, menu: [
@@ -228,18 +252,18 @@ export default function ArticleToolbarPlugin({ editor, disabled = false, formatO
     ...(emoji ? [{ id: 'emoji', label: emoji.label, icon: icon('emoji'), expanded: emoji.active, onClick: emoji.onClick }] : []),
     formatTool,
   ]
-  const openMenu = tools.find(tool => tool.id === menu?.id)?.menu
+  const openTool = tools.find(tool => tool.id === menu?.id)
 
   return <>
     <div className="cv-article-tools" role="toolbar" aria-label={t('checkins.format_text')}>
       {tools.map((tool, index) => <button key={tool.id} type="button" className="cv-article-tool" disabled={disabled}
         style={{ animationDelay: `${index * 20}ms` }} data-tool={tool.id} aria-label={tool.label} title={tool.label}
-        aria-pressed={tool.menu || tool.expanded !== undefined ? undefined : tool.active}
-        aria-expanded={tool.menu ? menu?.id === tool.id : tool.expanded} aria-haspopup={tool.menu ? 'menu' : undefined}
+        aria-pressed={tool.menu || tool.tableSize || tool.expanded !== undefined ? undefined : tool.active}
+        aria-expanded={tool.menu || tool.tableSize ? menu?.id === tool.id : tool.expanded} aria-haspopup={tool.menu ? 'menu' : tool.tableSize ? 'dialog' : undefined}
         data-active={tool.active || tool.expanded || undefined}
         onMouseDown={event => event.preventDefault()}
         onClick={event => {
-          if (!tool.menu) return tool.onClick?.()
+          if (!tool.menu && !tool.tableSize) return tool.onClick?.()
           remember()
           setMenu(menu?.id === tool.id ? null : { id: tool.id, anchor: event.currentTarget })
         }}>
@@ -247,8 +271,8 @@ export default function ArticleToolbarPlugin({ editor, disabled = false, formatO
         {tool.icon}
       </button>)}
     </div>
-    {menu && openMenu && <ArticleMenu key={menu.id} anchor={menu.anchor} items={openMenu} onClose={() => setMenu(null)}
-      label={tools.find(tool => tool.id === menu.id)?.label ?? ''} />}
+    {menu && openTool?.menu && <ArticleMenu key={menu.id} anchor={menu.anchor} items={openTool.menu} label={openTool.label} onClose={() => setMenu(null)} />}
+    {menu && openTool?.tableSize && <TableSizePicker anchor={menu.anchor} label={openTool.label} onSelect={insertTable} onClose={() => setMenu(null)} />}
     {linkDraft !== null && <Sheet isOpen className="cv-panel-sheet cv-article-link" title={label('link')} onClose={closeLink}>
       <form onSubmit={submitLink} noValidate>
         <FormField label={label('link')} error={linkInvalid ? label('invalid_link') : undefined}>

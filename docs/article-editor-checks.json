@@ -31,7 +31,7 @@
       "checks": [
         "header, scrolling document and fixed bar",
         "headings, text formats, spoiler, validated link, alignment",
-        "checklist toggle, table insert/edit/delete, undo and redo",
+        "checklist toggle, table size picker, insert/edit/delete, undo and redo",
         "menus fit, Escape keeps the draft",
         "intercepted Lexical JSON and shared feed renderer"
       ]
@@ -66,7 +66,7 @@
       "checks": [
         "header, scrolling document and fixed bar",
         "headings, text formats, spoiler, validated link, alignment",
-        "checklist toggle, table insert/edit/delete, undo and redo",
+        "checklist toggle, table size picker, insert/edit/delete, undo and redo",
         "menus fit, Escape keeps the draft",
         "intercepted Lexical JSON and shared feed renderer"
       ]
@@ -102,7 +102,7 @@
       "checks": [
         "header, scrolling document and fixed bar",
         "headings, text formats, spoiler, validated link, alignment",
-        "checklist toggle, table insert/edit/delete, undo and redo",
+        "checklist toggle, table size picker, insert/edit/delete, undo and redo",
         "menus fit, Escape keeps the draft",
         "intercepted Lexical JSON and shared feed renderer"
       ]
@@ -137,7 +137,7 @@
       "checks": [
         "header, scrolling document and fixed bar",
         "headings, text formats, spoiler, validated link, alignment",
-        "checklist toggle, table insert/edit/delete, undo and redo",
+        "checklist toggle, table size picker, insert/edit/delete, undo and redo",
         "menus fit, Escape keeps the draft",
         "intercepted Lexical JSON and shared feed renderer"
       ]

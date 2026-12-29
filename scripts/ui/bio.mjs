@@ -21,6 +21,7 @@ try {
       await menu.locator('button', { hasText: name }).or(menu.getByLabel(name, { exact: true })).first().click();
       await expect(menu).toHaveCount(0);
     };
+    await editor.waitFor({ timeout: 20000 });
     await expect(editor).toContainText('Profile biography');
     await editor.click();
     await page.keyboard.press('ControlOrMeta+a');

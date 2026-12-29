@@ -99,17 +99,66 @@ try {
     await editor.press(documentEnd);
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
+    const size = (rows, columns) => menu.locator(`[data-rows="${rows}"][data-columns="${columns}"]`);
+    const picked = menu.locator('[data-picked]');
     await tool('table').click();
-    await expect(editor.locator('td')).toHaveCount(4);
+    await expect(picked).toHaveCount(9);
+    await expect(size(3, 3)).toBeFocused();
+    const picker = await menu.evaluate(el => {
+      const box = el.getBoundingClientRect(), cells = [...el.querySelectorAll('.cv-article-table-size button')];
+      return { inside: box.left >= 0 && box.right <= innerWidth + 1 && box.top >= 0, overflow: el.scrollHeight - el.clientHeight,
+        small: cells.filter(cell => cell.getBoundingClientRect().width < 43.9 || cell.offsetHeight < 44).length };
+    });
+    assert(picker.inside && picker.overflow <= 1 && picker.small === 0, `table sizes fit with 44px targets: ${JSON.stringify(picker)}`);
+    await page.keyboard.press('ArrowRight');
+    await expect(picked).toHaveCount(12);
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(editor.locator('table')).toHaveCount(0);
+    await tool('table').click();
+    await size(2, 4).hover();
+    await expect(picked).toHaveCount(8);
+    await expect(menu.locator('p')).toHaveText('2 × 4');
+    if (item.width === 390) {
+      // A finger dragged from one cell to another selects where it is lifted.
+      const [from, to] = [await size(1, 1).boundingBox(), await size(2, 2).boundingBox()];
+      const touch = await context.newCDPSession(page);
+      const at = box => [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }];
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(to) });
+      await expect(picked).toHaveCount(4);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else await size(2, 2).click();
+    await expect(menu).toHaveCount(0);
+    await expect(editor.locator('th')).toHaveCount(2);
+    await expect(editor.locator('td')).toHaveCount(2);
     await page.keyboard.type('Cell');
-    await expect(editor.locator('td').first()).toHaveText('Cell');
+    await expect(editor.locator('th').first()).toHaveText('Cell');
     await expect(tool('block')).toHaveCount(0);
-    await choose('table', label.add_row);
-    await expect(editor.locator('td')).toHaveCount(6);
+    await tool('table').click();
+    const edit = name => menu.getByRole('menuitem', { name, exact: true }).click();
+    await edit(label.row_below);
+    await edit(label.row_below);
+    await expect(editor.locator('tr')).toHaveCount(4);
+    await edit(label.column_after);
+    await expect(editor.locator('tr').first().locator('th')).toHaveCount(3);
+    // The caret follows the new column, so this one lands between the two.
+    await edit(label.column_before);
+    await expect(editor.locator('tr').first().locator('th')).toHaveText(['Cell', '', '', '']);
+    await edit(label.header_row);
+    await expect(editor.locator('th')).toHaveCount(0);
+    await edit(label.header_row);
+    await expect(editor.locator('th')).toHaveCount(4);
+    await edit(label.row_above);
+    await expect(editor.locator('tr')).toHaveCount(5);
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    const tableCells = await editor.locator('td, th').count();
+    assert.equal(tableCells, 20);
     await choose('table', label.delete_table);
     await expect(editor.locator('table')).toHaveCount(0);
     await dialog.getByRole('button', { name: label.undo, exact: true }).click();
-    await expect(editor.locator('td')).toHaveCount(6);
+    await expect(editor.locator('td, th')).toHaveCount(tableCells);
     await dialog.getByRole('button', { name: label.redo, exact: true }).click();
     await expect(editor.locator('table')).toHaveCount(0);
     await tool('format').click();
@@ -132,7 +181,7 @@ try {
     }
     await page.locator('.cv-feed-post .lexical-editor li[role="checkbox"]').first().waitFor();
     assert.deepEqual(errors, []);
-    results.push({ ...item, status: 'passed', geometry: { root: geometry.root, bar: geometry.bar }, checks: ['header, scrolling document and fixed bar', 'headings, text formats, spoiler, validated link, alignment', 'checklist toggle, table insert/edit/delete, undo and redo', 'menus fit, Escape keeps the draft', 'intercepted Lexical JSON and shared feed renderer'] });
+    results.push({ ...item, status: 'passed', geometry: { root: geometry.root, bar: geometry.bar }, checks: ['header, scrolling document and fixed bar', 'headings, text formats, spoiler, validated link, alignment', 'checklist toggle, table size picker, insert/edit/delete, undo and redo', 'menus fit, Escape keeps the draft', 'intercepted Lexical JSON and shared feed renderer'] });
     console.log(item.width, item.language, 'article editor passed');
     await context.close();
   }));

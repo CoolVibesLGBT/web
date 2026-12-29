@@ -11,6 +11,8 @@ export type ArticleMenuItem = {
   checked?: boolean
   destructive?: boolean
   separator?: boolean
+  /** Leave the menu open so the action can be repeated. */
+  keep?: boolean
   color?: { value: string; onChange: (value: string) => void }
   /** Related compact choices share one row. */
   row?: ArticleMenuItem[]
@@ -47,7 +49,7 @@ export default function ArticleMenu({ anchor, label, items, onClose }: {
     : <button key={item.id} type="button" role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
       aria-checked={item.checked} aria-label={compact ? item.label : undefined} title={compact ? item.label : undefined}
       className={`cv-article-menu-item${item.destructive ? ' is-destructive' : ''}`}
-      onClick={() => { onClose(); item.onSelect?.() }}>
+      onClick={() => { if (!item.keep) onClose(); item.onSelect?.() }}>
       {item.icon}{compact ? item.text && <span>{item.text}</span> : <><span>{item.label}</span>
         {item.checked && <span className="cv-article-menu-check" aria-hidden="true">✓</span>}</>}
     </button>

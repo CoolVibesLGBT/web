@@ -37,6 +37,13 @@
 .cv-article-menu-row { display: flex; }
 .cv-article-menu-row .cv-article-menu-item { flex: 1 1 0; justify-content: center; min-width: 0; padding-inline: 0; font-weight: 600; text-align: center; }
 .cv-article-menu-row .cv-article-menu-item > svg { margin: 0; }
+.cv-article-table-picker { padding: .235rem; }
+.cv-article-table-size { display: grid; grid-template-columns: repeat(6, 1fr); touch-action: none; }
+/* The square is drawn inside its touch target, so the gaps stay part of the grid. */
+.cv-article-table-size button { position: relative; min-width: 0; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.cv-article-table-size button::before { content: ''; position: absolute; inset: 2px; border: 1px solid var(--cv-neutral-3); border-radius: 6px; }
+.cv-article-table-size button[data-picked]::before { border-color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 26%, transparent); }
+.cv-article-table-picker p { margin: 0; padding: .235rem 0 .35rem; color: var(--cv-neutral-2); font-size: .824rem; text-align: center; font-variant-numeric: tabular-nums; }
 .cv-article-link form { display: grid; gap: .75rem; }
 .cv-article-link-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
 .cv-article-link-actions .cv-btn { min-height: 44px; }
@@ -56,6 +63,7 @@
 .lexical-editor table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .lexical-editor table col { min-width: 7rem; }
 .lexical-editor :is(td, th) { min-width: 7rem; padding: .5rem; border: 1px solid var(--cv-inner-border); text-align: start; vertical-align: top; font-weight: inherit; }
+.lexical-editor th { background: var(--cv-composer-fill); font-weight: 600; }
 .lexical-editor :is(td, th) p:last-child { margin: 0; }
 /* The mobile editor stores a spoiler as this same inline style. Hover or tap reveals it. */
 .lexical-editor span[style*='currentcolor'] { border-radius: 4px; cursor: pointer; }
