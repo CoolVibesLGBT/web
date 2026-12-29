@@ -12,7 +12,6 @@ Disallow: /classifieds
 Disallow: /search
 Disallow: /nearby
 Disallow: /premium
-Disallow: /testpage
 Disallow: /ref/
 
 Sitemap: https://coolvibes.gay/sitemap.xml

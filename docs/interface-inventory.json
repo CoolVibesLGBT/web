@@ -1,16 +1,16 @@
 {
   "discoveryAndCheckInReview": {
-    "date": "2026-12-29",
-    "routes": ["/nearby", "/search", "/checkin", "/testpage"],
-    "scope": ["Viewer reactions in grid, list, card, bubble and search results", "Bubble perspective, drag and keyboard selection", "Check-in tabs, refresh, create, area search and reset", "Location selection in the composer"],
+    "date": "2026-12-30",
+    "routes": ["/nearby", "/search", "/checkin"],
+    "scope": ["Viewer reactions in grid, list, card and search results", "Four Nearby views and fallback to grid for invalid preferences", "Check-in tabs, refresh, create, area search and reset", "Location selection in the composer"],
     "assets": ["Existing avatar variants or local initials", "Bundled heart, crossed heart, refresh and add-location icons"],
-    "verification": "Chromium fixtures at 320, 390, 820 and 1440 px in Turkish, English and enlarged Arabic RTL. Normal motion also checked at 320, 390 and 1440 px. Preview access and a delayed refresh tested separately at 390 px. See scripts/ui/profile-controls.mjs, discovery and transitions.",
+    "verification": "scripts/ui/profile-controls.mjs covers stale and unsupported preferences, selected reactions and profile actions in Turkish, English and enlarged Arabic RTL at 320, 390, 820 and 1440 px.",
     "limits": "Intercepted browser requests, local avatar fixtures and a simulated map style. No physical devices, real geolocation, production writes or live deployment."
   },
   "profileControlsReview": {
-    "date": "2026-12-29",
+    "date": "2026-12-30",
     "routes": ["/nearby", "/classifieds", "/checkin", "/match", "/:username"],
-    "scope": ["Avatar loading and recovery", "Compact card actions", "Bubble rotation and keyboard selection", "Template artwork and prefilled titles", "Circular modal controls", "Location search and selection in the composer"],
+    "scope": ["Avatar loading and recovery", "Compact card actions", "Grid fallback after reload", "Template artwork and prefilled titles", "Circular modal controls", "Location search and selection in the composer"],
     "assets": ["Local initials", "Existing vector control icons", "Five WebP illustrations listed in docs/classifieds-artwork.json"],
     "verification": "Chromium fixtures at 320, 390, 820 and 1440 px passed for Turkish, English and enlarged Arabic RTL. See scripts/ui/profile-controls.mjs, discovery, matches, profile-guest, posts and notifications.",
     "limits": "Fixture media and mocked location search. No production accounts, GPS, real-device testing, live writes or screenshot comparisons."
@@ -1850,24 +1850,6 @@
       }
     },
     {
-      "file": "src/features/post/BubbleView/index.tsx",
-      "states": [
-        {"name": "[active, setActive]", "type": "number", "initial": "0"},
-        {"name": "[moving, setMoving]", "type": "boolean", "initial": "false"}
-      ],
-      "fields": [],
-      "headings": [],
-      "dialogs": [],
-      "sharedComponents": ["AvatarImage", "ActionBar"],
-      "virtualized": false,
-      "visualVerification": "pending",
-      "runtimeVerification": {
-        "scope": "50 nearby users with premium fixture access",
-        "evidence": "scripts/ui/profile-controls.mjs",
-        "outcome": "Round image and button geometry, failed image recovery, drag and keyboard profile selection passed."
-      }
-    },
-    {
       "file": "src/features/post/CreatePost.tsx",
       "states": [
         {
@@ -3607,50 +3589,26 @@
     {
       "file": "src/screens/CheckInScreen.tsx",
       "states": [
-        {
-          "name": "[selectedTags, setSelectedTags]",
-          "type": "string[]",
-          "initial": "[]"
-        },
-        {
-          "name": "[userLocation, setUserLocation]",
-          "type": "[number, number]",
-          "initial": "[41.0082, 28.9784]"
-        },
-        {
-          "name": "[isModalOpen, setIsModalOpen]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[checkInViewMode, setCheckInViewMode]",
-          "type": "'map' | 'list'",
-          "initial": "'list'"
-        }
+        {"name": "[selectedTags, setSelectedTags]", "type": "string[]", "initial": "[]"},
+        {"name": "[area, setArea]", "type": "CheckInArea | null", "initial": "null"},
+        {"name": "[scrollParent, setScrollParent]", "type": "HTMLDivElement | null", "initial": "null"},
+        {"name": "[mapCenter, setMapCenter]", "type": "[number, number] | null", "initial": "null"},
+        {"name": "[isModalOpen, setIsModalOpen]", "type": null, "initial": "false"},
+        {"name": "[checkInViewMode, setCheckInViewMode]", "type": "'map' | 'list'", "initial": "'list'"}
       ],
       "fields": [],
-      "headings": [
-        463
-      ],
-      "dialogs": [],
-      "sharedComponents": [
-        "ViewTabs",
-        "AnimatedEmptyState",
-        "Post"
-      ],
-      "virtualized": false,
-      "visualVerification": "pending",
+      "headings": [],
+      "dialogs": ["Sheet"],
+      "sharedComponents": ["ViewTabs", "AnimatedEmptyState", "Post", "CreatePost", "Sheet", "CheckInTagPicker"],
+      "virtualized": true,
+      "visualVerification": "fixture-only",
       "uiUpdate": {
-        "date": "2026-10-22",
-        "components": [
-          "ViewTabs",
-          "AnimatedEmptyState",
-          "Post"
-        ],
-        "correction": "Shared animated empty collection state; existing data, actions and permissions retained.",
-        "status": "source-migrated; runtime-unverified",
-        "evidence": [],
-        "limits": "Only states explicitly recorded in the evidence; no screenshots, simulator, real account mutations or complete visual verification. Other loaded/error/gated states remain unverified."
+        "date": "2026-12-30",
+        "components": ["Sheet", "ViewTabs", "CreatePost", "CheckInTagArtwork", "Virtuoso"],
+        "correction": "One location row, a single row of suggested tags, a separate catalog and an editable caption with optional formatting.",
+        "status": "fixture-passed",
+        "evidence": ["scripts/ui/checkin.mjs", "docs/checkin-artwork-checks.json"],
+        "limits": "Local DOM fixtures with intercepted search and submission. No production changes or real GPS checks."
       }
     },
     {
@@ -4527,9 +4485,9 @@
       "file": "src/screens/NearbyScreen.tsx",
       "states": [
         {
-          "name": "[viewMode, setNearbyViewMode]",
+          "name": "[viewMode, setViewMode]",
           "type": "NearbyViewMode",
-          "initial": "() => {\n    if (typeof window === 'undefined') {\n      return 'grid';\n    }\n    try {\n      const savedMode = window.localStorage.getItem(NEARBY_VIEW_MODE_STORAGE_KEY);\n      return isNearbyViewMode(savedMode) ? savedMode : 'grid';\n    } catch { return 'grid' }\n  }"
+          "initial": "() => {\n    if (typeof window === 'undefined') {\n      return 'grid';\n    }\n    try {\n      const savedMode = window.localStorage.getItem(NEARBY_VIEW_MODE_STORAGE_KEY) ?? window.localStorage.getItem('viewMode');\n      return isNearbyViewMode(savedMode) ? savedMode : 'grid';\n    } catch { return 'grid' }\n  }"
         },
         {
           "name": "[hasRequestedNearby, setHasRequestedNearby]",
@@ -4554,11 +4512,6 @@
         {
           "name": "[MapComponent, setMapComponent]",
           "type": "MapComponentType | null",
-          "initial": "null"
-        },
-        {
-          "name": "[premiumBlockedMode, setPremiumBlockedMode]",
-          "type": "'bubble' | null",
           "initial": "null"
         },
         {
@@ -4590,7 +4543,6 @@
       "fields": [],
       "headings": [],
       "dialogs": [
-        "PremiumGateModal",
         "Sheet"
       ],
       "sharedComponents": [
@@ -4603,7 +4555,7 @@
       "virtualized": true,
       "visualVerification": "fixture-only",
       "uiUpdate": {
-        "date": "2026-12-29",
+        "date": "2026-12-30",
         "route": "/nearby",
         "components": [
           "RouteLoader",
@@ -4618,13 +4570,14 @@
           "Packaged discover TGS sticker",
           "Local profile image and MapLibre style fixtures"
         ],
-        "correction": "Adaptive grid, aligned profile actions, sticky view tabs, shorter labels, shared profile sheet and inline loading, empty and retry states.",
+        "correction": "Nearby offers grid, list, card and map. Unsupported saved views fall back to the grid. Profile actions remain available across layouts.",
         "status": "fixture-passed",
         "evidence": [
           "scripts/ui/discovery.mjs",
+          "scripts/ui/profile-controls.mjs",
           "docs/interface-audit.md"
         ],
-        "limits": "Local Chrome DOM checks with intercepted data. Bubble action hit targets and the profile sheet were checked locally. Live map tiles, real account actions and physical devices remain unverified."
+        "limits": "Local Chrome DOM checks with intercepted data. The stored preference fallback and profile actions were checked locally. Live map tiles, real account actions and physical devices remain unverified."
       }
     },
     {
@@ -5452,16 +5405,6 @@
       }
     },
     {
-      "file": "src/screens/TestPage.tsx",
-      "states": [],
-      "fields": [],
-      "headings": [],
-      "dialogs": [],
-      "sharedComponents": [],
-      "virtualized": false,
-      "visualVerification": "pending"
-    },
-    {
       "file": "src/screens/WalletScreen.tsx",
       "states": [
         {
@@ -5955,7 +5898,7 @@
     ],
     "scope": [
       "Shared check-in sheet and visibility indicator",
-      "Paged tag picker and selection summary",
+      "Responsive tag shortcuts, virtualized library and selection filter",
       "Caption and optional formatting tools",
       "Location search, preview, removal and submission",
       "Check-in tags on posts"
@@ -5965,8 +5908,8 @@
       "Bundled control icons",
       "Existing map preview"
     ],
-    "implementation": "The grid mounts one two-row page. Header, selected location and publish controls remain outside the scrollable region. The location sheet restores focus and keeps the draft intact when dismissed.",
-    "verification": "Chromium checked 320 × 568 in Turkish, 390 × 844 in English dark mode, 820 × 900 in Arabic RTL with enlarged text and 1440 × 900 in English. A separate 1440 × 900 Turkish check measured the composer. See checkin-artwork-checks.json and checkin-artwork-contract-checks.json.",
+    "implementation": "The main sheet holds a location row, tag shortcuts and a caption. The library mounts visible rows plus overscan. Confirmation pins selected tags to the shortcuts. Escape discards library edits without losing the caption.",
+    "verification": "Chromium DOM checks cover 320 × 568 in Turkish, 390 × 844 in English dark mode, 820 × 900 in Arabic RTL with enlarged text and 1440 × 900 in English.",
     "limits": "The fixture used the local core catalog and original images. No production publishing, real geolocation, live tiles or physical device testing."
   }
 }

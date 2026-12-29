@@ -1,26 +1,26 @@
 # Web interface design record
 
-## Check-in composer — 2026-12-30
+## Nearby views and check-in composer — 2026-12-30
 
-The shared sheet now owns the title, public visibility indicator and close button. The picker shows two rows at a time, with page buttons and keyboard navigation. Selected tags can be removed in place. A count opens the selected subset when the labels would crowd the toolbar. The editor keeps text formatting behind its type button. The location control opens a searchable sheet and the chosen place occupies a thumbnail row with a clear action. Only the central content scrolls when space is tight.
+Nearby offers Grid, List, Card and Map. The previous animated view, its preview route and its membership promotion have been removed. Nearby reads its saved preference first, migrates any older setting and defaults to Grid when a value is unsupported. The [profile controls fixture](../scripts/ui/profile-controls.mjs) checks both storage keys on reload, ignores outdated view events and verifies the current reaction.
 
-At 320 × 568 the Turkish composer with two tags, a short caption and a chosen location measured 320 × 541 CSS pixels. The same content measured 731 × 605 at 1440 × 900. At a reduced viewport of 390 × 340 the caption remained editable and the submit button remained visible. Escape in the location picker preserved the draft.
+The check-in sheet keeps the title, public visibility indicator and close button in its header. One location row opens the search sheet and shows a thumbnail and address after selection. A short row of illustrated tags stays in place while tapping. All opens the virtualized catalog. Users can filter selected items, confirm to pin them to the first row or cancel to preserve the previous choices. The caption has optional formatting. The publish action stays below the scrollable content.
 
 [Browser checks](checkin-artwork-checks.json) covered all 84 tags, keyboard access, multiple selections, removal, formatting visibility, location changes and the submitted fields. [Asset checks](checkin-artwork-contract-checks.json) covered both sizes of each illustration. The local fixture served the catalog from the core model and the original AVIF files. Browser tests intercepted place search and post submission. Production data, GPS permissions, map tiles and physical keyboards remain unverified.
 
-## Discovery reactions, bubble movement and check-in controls — 2026-12-29
+## Discovery reactions and check-in controls — 2026-12-29
 
-Check-in now has one row for Map, List, Refresh and Create. The free-text search field and distance selector were removed. Panning the map exposes the area search. It uses the existing 25 km default and stays applied when switching to the list. Choosing “All” clears the area filter. The composer retains its location picker in the editor toolbar.
+Check-in now has one row for Map, List, Refresh and Create. The free-text search field and distance selector were removed. Panning the map exposes the area search. It uses the existing 25 km default and stays applied when switching to the list. Choosing “All” clears the area filter.
 
-Nearby and search cards use the viewer’s own outgoing reaction from the API. The compact menu marks a dislike and the heart fills for a like. Controls reflect the last confirmed choice if a request fails. Nearby keeps this selection when the user changes views, scrolls or rotates the sphere. Circular photo buttons retain keyboard access while the camera pulls back during a drag and centers the nearest profile on release.
+Nearby and search cards use the viewer’s own outgoing reaction from the API. The compact menu marks a dislike and the heart fills for a like. Controls reflect the last confirmed choice if a request fails. Nearby keeps this selection when the user changes views or scrolls.
 
-Chromium fixtures exercised grid, list, card and bubble transitions, toggling and reversing reactions, a rejected request, reload, search results, check-in navigation, map movement, area requests, reset, refresh and the location picker. The test widths were 320, 390, 820 and 1440 px, with Turkish, English, Arabic RTL, enlarged text and both themes. With normal motion, the centered photo measured 172 px at 320 × 568, 279 px at 390 × 844 and 504 px at 1440 × 900. Dragging did not open a sheet. Clicking the newly centered profile opened one. A delayed refresh preserved a more recent like after a round trip through the map. With the premium flag enabled at 390 px, the preview at `/testpage` showed bubbles for a premium viewer and the grid for a standard viewer. The browser used local fixtures and intercepted requests. PostgreSQL and PostGIS integration tests covered reaction persistence separately. Live map tiles, GPS, production accounts and physical devices remain unverified.
+Chromium fixtures exercised grid, list and card transitions, toggling and reversing reactions, a rejected request, reload, search results, check-in navigation, map movement, area requests, reset, refresh and the location picker. PostgreSQL and PostGIS integration tests covered reaction persistence separately.
 
 ## Profile images, listing ideas and check-in — 2026-12-29
 
-Profile photos try the available image sizes and original URL before the app draws initials locally. Missing images no longer count as completed photo uploads. The nearby grid uses distinct message, heart, menu and location symbols. Bubble view rotates circular profile buttons and crops photos with object-fit. An ordinary drag leaves the profile sheet closed.
+Profile photos try the available image sizes and original URL before the app draws initials locally. Missing images no longer count as completed photo uploads. The nearby grid uses distinct message, heart, menu and location symbols.
 
-The five listing ideas use separate illustrations for roommates, hiring, job searches, tutoring and pets. [Artwork and prompts](classifieds-artwork.json) and [browser checks](classifieds-layout-checks.json) describe the assets and template behavior. The create form now uses the shared sheet. The check-in editor has one location control at the beginning of its toolbar. Selecting a place enables submission.
+The five listing ideas use separate illustrations for roommates, hiring, job searches, tutoring and pets. [Artwork and prompts](classifieds-artwork.json) and [browser checks](classifieds-layout-checks.json) describe the assets and template behavior. The create form now uses the shared sheet. The check-in editor has one location control. Selecting a place enables submission.
 
 `yarn check:ui profile-controls` passed in Chromium at 320 × 568 (Turkish), 390 × 844 (English, dark), 820 × 900 (Arabic RTL, dark, enlarged text) and 1440 × 900 (Turkish). The fixtures exercised 50 profiles, a failed thumbnail with a wide original, missing avatars, keyboard selection, five prefilled forms and location search. Close controls in the person menu, listing form and check-in measured 44 × 44 CSS pixels with a 50% radius. Discovery, matches, guest profile, posts and notification fixtures also passed. Other custom dialogs were not individually measured. Live uploads, GPS, physical devices and production writes remain untested.
 
@@ -40,7 +40,7 @@ The `notifications` Chromium fixture exercised the real Socket.IO client over in
 
 At `/nearby`, the default grid sizes virtual rows to the content column. In a 390 px Turkish fixture, the first row went from one 503 px tall card to two 288 px tall cards. The tab bar stays visible during scrolling. Compact names and locations truncate independently of the age and actions. The map opens the shared profile sheet.
 
-The `discovery` checks use local profiles at 320, 390, 820 and 1440 px with Turkish, English, enlarged Arabic RTL and both themes. They cover aligned actions, 44 px targets, sticky tabs and switching modes through the tabs and overflow sheet. A separate 320 px check found no grid or tab overflow in 23 languages. Local Chrome checks also covered keyboard selection, saved preferences, pagination, an empty collection with the packaged sticker, retry after an intercepted 503, the premium gate and opening and closing a map profile with Escape. The map used a local style fixture. In the unlocked bubble view, the bottom bar initially intercepted all four actions at 320 × 568 and 820 × 900. The shared action panel now clears that bar. Browser hit testing confirmed that each button is reachable at both sizes and at 390 × 844 and 1440 × 900. Live tiles, real account actions and physical devices remain unverified. No screenshots were taken.
+The `discovery` checks use local profiles at 320, 390, 820 and 1440 px with Turkish, English, enlarged Arabic RTL and both themes. They cover aligned actions, 44 px targets, sticky tabs and switching modes through the tabs and overflow sheet. A separate 320 px check found no grid or tab overflow in 23 languages. Local Chrome checks also covered keyboard selection, saved preferences, pagination, an empty collection with the packaged sticker, retry after an intercepted 503 and opening and closing a map profile with Escape. The map used a local style fixture. Live tiles, real account actions and physical devices remain unverified. No screenshots were taken.
 
 ## Signed-out profiles — 2026-12-29
 
@@ -174,7 +174,7 @@ The web profile now derives its initial follow state from the existing authentic
 
 | Source | Routes / subflows | Shared treatment | Verification |
 | --- | --- | --- | --- |
-| CheckInScreen | /checkin; list, map, composer, tags, post detail | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
+| CheckInScreen | /checkin, list, map, composer, tags, post detail | Sheet, ViewTabs, CreatePost, Virtuoso | Local checks cover tag geometry, selection, caption, location and submission. |
 | ClassifiedDetailScreen | /classifieds/:id; listing, author and replies | Interface shell, typography, form/control tokens; shared AppHeader and Back | Source updated; no visual verification claimed |
 | ClassifiedsScreen | /classifieds; hiring, seeking, create listing, metadata form | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | HomeScreen | /pride; feed, people, stories, vibes, live, composer | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
@@ -184,7 +184,7 @@ The web profile now derives its initial follow state from the existing authentic
 | LiveTab | embedded in live and home; broadcasts, join setup, creation, viewer, mic/camera and premium gate | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | MatchScreen | /match, discovery, matches, liked, passed, profile detail | ViewTabs, Sheet, FormField, VirtuosoGrid | Local checks cover decisions, navigation, empty states and history. Profile preview and chat creation remain unverified. |
 | MessagesScreen | /messages; conversation list, thread, attachments, recording, media viewer, delete dialogs | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
-| NearbyScreen | /nearby, grid, list, card, bubble, map, profile selection | ViewTabs, UserCard, Sheet, Virtuoso | Local DOM checks for grid, list, card, map selection, bubble controls and the premium gate. |
+| NearbyScreen | /nearby, grid, list, card, map, profile selection | ViewTabs, UserCard, Sheet, Virtuoso | Local checks cover saved views, fallback to grid, reactions and map selection. |
 | NotificationsScreen | /notifications | Shared tabs, virtualized rows and the profile photo requests tab | Local notification and read-state fixtures passed. Live push delivery remains unverified. |
 | PlaceDetailsScreen | /places/:id; place overview, contact, map and posts | Interface shell, typography, form/control tokens; shared AppHeader and Back | Source updated; no visual verification claimed |
 | PlacesScreen | /places; grid, map, search, filters, place selection | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
@@ -197,7 +197,6 @@ The web profile now derives its initial follow state from the existing authentic
 | ReferralsScreen | /referrals; invitation, sharing, stats, history | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | SearchScreen | embedded helper | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | SettingsScreen | /settings; appearance, notifications, privacy, language, account, logout and deletion | Interface shell, typography, form/control tokens; GroupedSection / ListRow / Switch / Sheet | Source updated; no visual verification claimed |
-| TestPage | /testpage; internal editor preview | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | WalletScreen | /wallet; overview, history, deposit method/amount/payment states, withdrawal | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 
 ## Verification limits

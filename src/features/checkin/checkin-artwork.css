@@ -41,3 +41,8 @@
   .cv-checkin-tag-portrait { transition: transform .15s ease; }
   .cv-checkin-tag-option:active .cv-checkin-tag-portrait { transform: scale(.94); }
 }
+/* Keep the catalog button and selection count available when the keyboard leaves little space. */
+:root[data-keyboard-open] .cv-checkin-picker > .cv-checkin-grid { display: none; }
+@media (max-height: 440px) {
+  .cv-checkin-picker > .cv-checkin-grid { display: none; }
+}

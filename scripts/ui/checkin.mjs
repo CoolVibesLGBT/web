@@ -56,32 +56,48 @@ try {
     await page.locator('button.cv-checkin-create').click();
     const dialog = page.locator('.cv-checkin-selector-sheet');
     await dialog.waitFor();
-    const options = dialog.locator('.cv-checkin-tag-option');
-    await options.first().waitFor();
-    assert((await options.count()) < 84, 'Tag choices must be virtualized');
-    await page.waitForFunction(() => [...document.querySelectorAll('.cv-checkin-tag-option img')].every(img => img.complete && img.naturalWidth > 0));
-    await page.evaluate(() => document.fonts.ready);
-    const picker = dialog.locator('.cv-checkin-grid');
-    const selected = dialog.locator('.cv-checkin-selected-tags');
+    const picker = dialog.locator('.cv-checkin-picker > .cv-checkin-grid');
+    const shortcuts = picker.locator('button');
+    const open = dialog.locator('.cv-checkin-picker-bar button');
     const submit = dialog.locator('.cv-checkin-submit');
     const editor = dialog.locator('.lexical-editor');
     const formatting = dialog.locator('.cv-checkin-formatting');
-    const pageCount = Math.ceil(tags.length / await options.count());
+    const library = dialog.locator('.cv-checkin-library');
+    const catalog = library.locator('.cv-checkin-catalog');
+    const options = catalog.locator('.cv-checkin-tag-option');
+    const option = index => catalog.locator('[data-checkin-index="' + index + '"]');
+    await shortcuts.first().waitFor();
+    await page.waitForFunction(() => [...document.querySelectorAll('.cv-checkin-tag-option img')].every(img => img.complete && img.naturalWidth > 0));
+    await page.evaluate(() => document.fonts.ready);
+    assert(await shortcuts.count() >= 2 && await shortcuts.count() <= 5);
     await expect(submit).toBeDisabled();
+    await expect(submit).toBeInViewport({ ratio: .99 });
     await expect(formatting).toBeHidden();
     await expect(dialog.locator('.cv-sheet-header')).toHaveCount(1);
     const before = await picker.boundingBox();
-    await dialog.evaluate(el => el.addEventListener('close', () => { el.dataset.closed = '1'; }));
-    await options.first().click();
-    await expect(options.first()).toHaveAttribute('aria-pressed', 'true');
-    await expect(selected.locator('img')).toHaveCount(1);
+    await shortcuts.first().click();
+    await expect(shortcuts.first()).toHaveAttribute('aria-pressed', 'true');
     assert.deepEqual(await picker.boundingBox(), before, 'A selection must not shift the remaining artwork');
-    assert(!await dialog.getAttribute('data-closed'), 'The native dialog stays open between selections');
-    const seen = [];
-    for (let i = 0; i < pageCount; i++) {
-      const indices = await picker.evaluate(grid => {
+    await open.click();
+    await option(0).click();
+    await page.keyboard.press('Escape');
+    await expect(library).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await expect(shortcuts.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog.locator('.cv-checkin-picker-bar h3 span')).toHaveText('1');
+    await shortcuts.first().click();
+    await open.click();
+    await expect(option(0)).toHaveAttribute('aria-pressed', 'false');
+    assert((await options.count()) < tags.length, 'Only visible tag rows and overscan should be mounted');
+    const seen = new Set();
+    const columns = await option(0).locator('..').locator('button').count();
+    await option(0).focus();
+    for (let i = 0; i < tags.length; i += columns) {
+      await expect(option(i)).toBeFocused();
+      await expect(option(i)).toBeInViewport({ ratio: .95 });
+      const indices = await catalog.evaluate(grid => {
         const bounds = grid.getBoundingClientRect();
-        const all = [...grid.querySelectorAll('button')];
+        const all = [...grid.querySelectorAll('.cv-checkin-tag-option')];
         const boxes = all.map(el => el.getBoundingClientRect());
         return all.map((el, index) => {
           const label = el.querySelector('.cv-checkin-tag-label');
@@ -95,27 +111,32 @@ try {
           return Number(el.dataset.checkinIndex);
         });
       });
-      seen.push(...indices);
-      if (i + 1 < pageCount) await dialog.locator('.cv-checkin-pages button').last().click();
+      for (const index of indices) seen.add(index);
+      if (i + columns < tags.length) await option(i).press('ArrowDown');
     }
-    assert.deepEqual(seen, tags.map((_, index) => index));
-    await options.last().press('Home');
-    await expect(options.first()).toHaveAttribute('data-checkin-index', '0');
-    await expect(options.first()).toBeFocused();
-    await options.first().press('End');
-    await expect(options.last()).toHaveAttribute('data-checkin-index', String(tags.length - 1));
-    await expect(options.last()).toBeFocused();
-    await options.last().press('Home');
-    await options.nth(1).click();
-    await expect(selected.locator('img')).toHaveCount(2);
-    if (item.width <= 390) {
-      await selected.locator('button').click();
-      await expect(options).toHaveCount(2);
-      await options.last().click();
-      await selected.locator('button').click();
-      await expect(options.nth(1)).toHaveAttribute('aria-pressed', 'false');
-      await options.nth(1).click();
-    }
+    assert.deepEqual([...seen].sort((a, b) => a - b), tags.map((_, index) => index));
+    await option(tags.length - 1).press('Home');
+    await expect(option(0)).toBeFocused();
+    await option(0).press('End');
+    await expect(option(tags.length - 1)).toBeFocused();
+    await option(tags.length - 1).press('Space');
+    await expect(option(tags.length - 1)).toHaveAttribute('aria-pressed', 'true');
+    await option(tags.length - 1).press('Space');
+    await option(tags.length - 1).press('Home');
+    await option(0).click();
+    await option(1).click();
+    const filters = library.getByRole('tab');
+    await expect(filters).toHaveCount(2);
+    await filters.last().click();
+    await expect(options).toHaveCount(2);
+    await options.last().click();
+    await expect(options).toHaveCount(1);
+    await filters.first().click();
+    await expect(option(1)).toHaveAttribute('aria-pressed', 'false');
+    await option(1).click();
+    await library.locator('.cv-panel-header-action').click();
+    await expect(library).toHaveCount(0);
+    await expect(picker.locator('[aria-pressed="true"]')).toHaveCount(2);
     await dialog.locator('.cv-checkin-format').click();
     await expect(formatting).toBeVisible();
     await dialog.locator('.cv-checkin-format').click();
@@ -139,10 +160,17 @@ try {
     await expect(submit).toBeInViewport({ ratio: .99 });
     await expect(editor).toBeInViewport({ ratio: .99 });
     await expect(editor).toHaveText('Test caption');
+    if (item.width === 390) {
+      await page.setViewportSize({ width: 390, height: 340 });
+      await editor.focus();
+      await expect(submit).toBeInViewport({ ratio: .99 });
+      await expect(editor).toBeInViewport({ ratio: .95 });
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
     assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
       el.querySelector('.cv-checkin-minimap').clientHeight <= 90 &&
       el.querySelector('.cv-checkin-grid').getBoundingClientRect().bottom <= el.querySelector('.lexical-editor').getBoundingClientRect().top));
-    await dialog.locator('.cv-checkin-place button').click();
+    await dialog.locator('.cv-checkin-place .cv-icon-button').click();
     await expect(submit).toBeDisabled();
     await choose();
     await submit.click();
@@ -153,7 +181,7 @@ try {
     await page.goto('http://localhost:5173/?tab=flows');
     await page.locator('.cv-checkin-post-tag img').first().waitFor();
     assert.deepEqual(errors, []);
-    results.push({ ...item, status: 'passed', checks: ['real AVIF decoding', 'shared feed/post renderer', '84 paged circular tags, no overlap, Home/End navigation', 'selection and selected thumbnail', 'last tag reachable', 'optional formatting, nested Escape preserves the draft, location removal, visible submit action and intercepted post payload'] });
+    results.push({ ...item, status: 'passed', checks: ['real AVIF decoding', 'shared feed/post renderer', '84 virtualized circular tags, no overlap, Home/End navigation', 'quick choices, selection filter, cancellation and confirmation', 'last tag reachable', 'optional formatting, nested Escape preserves the draft, location removal, visible submit action and intercepted post payload'] });
     console.log(item.width, item.language, 'check-in artwork passed');
     await context.close();
   }

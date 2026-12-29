@@ -107,6 +107,7 @@ export default function CheckInTagPicker({ tags, language, selected, onChange }:
     const element = grid.current
     if (!element) return
     const measure = () => {
+      if (!element.clientWidth) return
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
       setColumns(Math.max(2, Math.min(5, Math.floor(element.clientWidth / (rem * 5.3)))))
     }
