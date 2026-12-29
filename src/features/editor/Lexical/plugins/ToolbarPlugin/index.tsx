@@ -126,7 +126,7 @@ const useSettings = () => ({
 });
 
 const FONT_FAMILY_OPTIONS: [string, string][] = [
-  [DEFAULT_SANS_FONT_FAMILY, 'Google Sans'],
+  [DEFAULT_SANS_FONT_FAMILY, 'Sans serif'],
 ];
 
 const FONT_SIZE_OPTIONS: [string, string][] = [

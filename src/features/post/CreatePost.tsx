@@ -27,7 +27,7 @@ import {
   Scale,
   HandCoins,
   Film,
-  Youtube,
+  Clapperboard,
   Loader2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -2758,7 +2758,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
                               {eventIsOnline && (
                                 <input
                                   type="text"
-                                  placeholder={tp('event_online_url_placeholder', 'e.g. Zoom link')}
+                                  placeholder={tp('event_online_url_placeholder', 'https://…')}
                                   value={eventOnlineURL}
                                   onChange={(e) => setEventOnlineURL(e.target.value)}
                                   className={`flex-1 px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base rounded-xl sm:rounded-2xl border transition-all duration-300 focus:outline-none focus:ring-2 backdrop-blur-xl ${theme === 'dark'
@@ -3064,12 +3064,12 @@ const CreatePost: React.FC<CreatePostProps> = ({
                     }, label: tp('toolbar_emoji', 'Emoji'), active: emojiPanelTab !== null
                   },
                   {
-                    icon: Youtube, action: () => {
+                    icon: Clapperboard, action: () => {
                       setEmojiPanelTab(null);
                       setIsYouTubePickerOpen(!isYouTubePickerOpen);
-                    }, label: tp('toolbar_youtube', 'YouTube'), active: isYouTubePickerOpen
+                    }, label: t('create_post.toolbar_video_search'), active: isYouTubePickerOpen
                   },
-                ].filter(item => (!isCheckIn || item.icon !== Calendar) && (item.icon !== Youtube || !!YOUTUBE_API_KEY)).map(({ icon, action, label, active }) => (
+                ].filter(item => (!isCheckIn || item.icon !== Calendar) && (item.icon !== Clapperboard || !!YOUTUBE_API_KEY)).map(({ icon, action, label, active }) => (
                   <motion.button
                     key={label}
                     onClick={action}

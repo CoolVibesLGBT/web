@@ -212,7 +212,7 @@ const Inbox = () => {
       navigate('/messages', { state: { openChat: target?.chat_id } });
     } else if (target?.post_id) {
       navigate(`/status/${encodeURIComponent(String(target.post_id))}`);
-    } else if (notification.type === 'new_match' || notification.type === 'match_unmatch') navigate('/match');
+    } else if (notification.type === 'new_match' || notification.type === 'match_unmatch') navigate('/match?tab=matches');
     else if (notification.type === 'referral') navigate('/referrals');
     else if (notification.sender?.username) navigate(`/${encodeURIComponent(notification.sender.username)}`);
   };

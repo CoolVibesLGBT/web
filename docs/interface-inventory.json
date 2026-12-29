@@ -506,29 +506,49 @@
       "file": "src/components/ui/ShareButton.tsx",
       "states": [
         {
-          "name": "[showShareModal, setShowShareModal]",
+          "name": "[open, setOpen]",
           "type": null,
           "initial": "false"
         },
         {
-          "name": "[copied, setCopied]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[isMobile, setIsMobile]",
+          "name": "[shareFailed, setShareFailed]",
           "type": null,
           "initial": "false"
         }
       ],
-      "fields": [],
-      "headings": [
-        351
+      "fields": [
+        "read-only post URL"
       ],
-      "dialogs": [],
-      "sharedComponents": [],
+      "headings": [],
+      "dialogs": [
+        "share post"
+      ],
+      "sharedComponents": [
+        "Sheet",
+        "FormField",
+        "GroupedSection",
+        "ListRow"
+      ],
       "virtualized": false,
-      "visualVerification": "pending"
+      "visualVerification": "Local Chromium DOM geometry checks at 320, 390, 820 and 1440 px.",
+      "uiUpdate": {
+        "date": "2026-12-29",
+        "components": [
+          "Sheet",
+          "FormField",
+          "GroupedSection",
+          "ListRow"
+        ],
+        "scope": "Select and copy the post URL, show clipboard feedback, use the system share action when available, and dismiss the sheet.",
+        "assets": [
+          "Shared copy, confirmation and share icons"
+        ],
+        "status": "fixture-passed",
+        "evidence": [
+          "scripts/ui/posts.mjs"
+        ],
+        "limits": "Clipboard and system share calls were intercepted. No posts were shared externally."
+      }
     },
     {
       "file": "src/components/ui/SplashScreen.tsx",
@@ -4154,151 +4174,115 @@
       "file": "src/screens/MatchScreen.tsx",
       "states": [
         {
-          "name": "[profiles, setProfiles]",
-          "type": "Profile[]",
-          "initial": "[]"
+          "name": "[minimum, setMinimum]",
+          "type": null,
+          "initial": "String(criteria.min_age ?? '')"
         },
         {
-          "name": "[isLoading, setIsLoading]",
+          "name": "[failed, setFailed]",
+          "type": "string",
+          "initial": null
+        },
+        {
+          "name": "[page, setPage]",
+          "type": "MatchPage",
+          "initial": "emptyPage"
+        },
+        {
+          "name": "[criteria, setCriteria]",
+          "type": "MatchCriteria",
+          "initial": "{}"
+        },
+        {
+          "name": "[loading, setLoading]",
           "type": null,
           "initial": "true"
         },
         {
-          "name": "[currentIndex, setCurrentIndex]",
+          "name": "[busy, setBusy]",
           "type": null,
-          "initial": "0"
+          "initial": "false"
         },
         {
-          "name": "[currentImageIndex, setCurrentImageIndex]",
+          "name": "[listFailed, setListFailed]",
           "type": null,
-          "initial": "0"
+          "initial": "false"
         },
         {
-          "name": "[matchPercentage]",
+          "name": "[actionFailed, setActionFailed]",
           "type": null,
-          "initial": "96"
+          "initial": "false"
         },
         {
-          "name": "[exitingProfileId, setExitingProfileId]",
-          "type": "string | null",
+          "name": "[showFilters, setShowFilters]",
+          "type": null,
+          "initial": "false"
+        },
+        {
+          "name": "[preview, setPreview]",
+          "type": "MatchProfile",
+          "initial": null
+        },
+        {
+          "name": "[removing, setRemoving]",
+          "type": "MatchProfile",
+          "initial": null
+        },
+        {
+          "name": "[mutual, setMutual]",
+          "type": "MatchProfile",
+          "initial": null
+        },
+        {
+          "name": "[scrollParent, setScrollParent]",
+          "type": "HTMLDivElement | null",
           "initial": "null"
-        },
-        {
-          "name": "[exitDirection, setExitDirection]",
-          "type": "'left' | 'right' | null",
-          "initial": "null"
-        },
-        {
-          "name": "[showProfileModal, setShowProfileModal]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[showMatchAnimation, setShowMatchAnimation]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[matchedProfile, setMatchedProfile]",
-          "type": "Profile | null",
-          "initial": "null"
-        },
-        {
-          "name": "[likedProfiles, setLikedProfiles]",
-          "type": "Profile[]",
-          "initial": "[]"
-        },
-        {
-          "name": "[isLoadingLiked, setIsLoadingLiked]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[hasLoadedLiked, setHasLoadedLiked]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[passedProfiles, setPassedProfiles]",
-          "type": "Profile[]",
-          "initial": "[]"
-        },
-        {
-          "name": "[isLoadingPassed, setIsLoadingPassed]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[hasLoadedPassed, setHasLoadedPassed]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[matchedProfiles, setMatchedProfiles]",
-          "type": "Profile[]",
-          "initial": "[]"
-        },
-        {
-          "name": "[isLoadingMatches, setIsLoadingMatches]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[hasLoadedMatches, setHasLoadedMatches]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[expandedMatches, setExpandedMatches]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[expandedLiked, setExpandedLiked]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[expandedPassed, setExpandedPassed]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[historyTab, setHistoryTab]",
-          "type": "MatchHistoryTab",
-          "initial": "'match_now'"
-        },
-        {
-          "name": "[processedProfiles, setProcessedProfiles]",
-          "type": "Set<string>",
-          "initial": "new Set()"
         }
       ],
-      "fields": [],
-      "headings": [
-        686,
-        778,
-        1163
+      "fields": [
+        "min_age",
+        "max_age",
+        "max_distance_km"
       ],
-      "dialogs": [],
+      "headings": [],
+      "dialogs": [
+        "filters",
+        "profile preview",
+        "confirm unmatch",
+        "mutual match"
+      ],
       "sharedComponents": [
         "AnimatedEmptyState",
-        "ViewTabs"
+        "ConfirmationModal",
+        "FormField",
+        "RouteLoader",
+        "Sheet",
+        "ViewTabs",
+        "VirtuosoGrid"
       ],
-      "virtualized": false,
-      "visualVerification": "pending",
+      "virtualized": true,
+      "visualVerification": "Local Chromium DOM geometry checks at 320, 390, 820 and 1440 px.",
       "uiUpdate": {
-        "date": "2026-10-22",
+        "date": "2026-12-29",
         "components": [
           "AnimatedEmptyState",
-          "ViewTabs"
+          "ConfirmationModal",
+          "FormField",
+          "RouteLoader",
+          "Sheet",
+          "ViewTabs",
+          "VirtuosoGrid"
         ],
-        "correction": "Shared animated empty collection state; existing data, actions and permissions retained.",
+        "scope": "Discover, apply an age filter, pass, like, confirm a mutual match, change tabs by keyboard, cancel and confirm unmatch, paginate after removal, and open matches from the inbox.",
+        "assets": [
+          "Local avatar fixture, fallback initials, shared action icons and packaged empty states"
+        ],
         "status": "fixture-passed",
         "evidence": [
-          "discovery-checks.json"
+          "scripts/ui/matches.mjs",
+          "scripts/ui/discovery.mjs"
         ],
-        "limits": "Only states explicitly recorded in the evidence; no screenshots, simulator, real account mutations or complete visual verification. Other loaded/error/gated states remain unverified."
+        "limits": "No physical devices or live account changes. Profile preview, touch gestures and chat creation were not exercised."
       }
     },
     {

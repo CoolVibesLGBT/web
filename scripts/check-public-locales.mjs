@@ -17,6 +17,9 @@ for (const namespace of ['common', 'landing', 'legal', 'auth']) {
     assert.deepEqual(Object.keys(translations).sort(), Object.keys(reference).sort(), `${locale}/${namespace}: missing or extra keys`)
     for (const [key, value] of Object.entries(translations)) {
       assert.ok(typeof value === 'string' && value.trim(), `${locale}/${namespace}${key}: empty translation`)
+      if (namespace !== 'legal') {
+        assert.doesNotMatch(value, /Telegram|تيليجرام|تلگرام|טלגרם|Google Pay|Google Maps|YouTube|reCAPTCHA|WhatsApp|Facebook|Instagram|TikTok/i, `${locale}/${namespace}${key}: third-party brand in product copy`)
+      }
       assert.deepEqual(variables(value), variables(reference[key]), `${locale}/${namespace}${key}: broken interpolation`)
     }
   }

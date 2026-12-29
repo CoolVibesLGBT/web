@@ -6,13 +6,15 @@ import { VirtuosoGrid } from 'react-virtuoso'
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState'
 import ConfirmationModal from '@/components/ui/ConfirmationModal'
 import { FormField, Sheet } from '@/components/ui/Interface'
+import RouteLoader from '@/components/ui/RouteLoader'
 import ViewTabs from '@/components/ui/ViewTabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { compatibilityLabel, confirmedMatch, matchPage, type MatchCriteria, type MatchDecision, type MatchPage, type MatchProfile, type MatchTab } from '@/features/matches/matchData'
 import { getLocalizedContent, getSafeImageURL, profileAge } from '@/helpers/helpers'
 import { getLanguageTag } from '@/i18n/language'
-import { useNavigate } from '@/router'
+import { useLocation, useNavigate } from '@/router'
 import { api } from '@/services/api'
+import '@/features/profile/UserCard/user-card.css'
 import ProfileScreen from './ProfileScreen'
 
 const emptyPage: MatchPage = { users: [], cursor: null }
@@ -27,8 +29,8 @@ function MatchFilters({ criteria, onApply, onClose }: {
 }) {
   const { t } = useTranslation('common')
   const [minimum, setMinimum] = useState(String(criteria.min_age ?? ''))
-  return <Sheet isOpen title={t('matching.filters')} onClose={onClose}>
-    <form className="grid gap-4 p-4" onSubmit={event => {
+  return <Sheet isOpen className="cv-panel-sheet" title={t('matching.filters')} onClose={onClose}>
+    <form className="px-4 pb-4" onSubmit={event => {
       event.preventDefault()
       const values = new FormData(event.currentTarget)
       const next: MatchCriteria = {}
@@ -47,7 +49,7 @@ function MatchFilters({ criteria, onApply, onClose }: {
       <FormField label={t('matching.max_distance')}>
         <input type="number" min="0.01" max="20050" step="any" inputMode="decimal" name="max_distance_km" defaultValue={criteria.max_distance_km} />
       </FormField>
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
         <button type="button" className="cv-btn cv-btn-secondary" onClick={() => onApply({})}>{t('appearance.reset')}</button>
         <button type="submit" className="cv-btn cv-btn-primary">{t('classifieds.apply')}</button>
       </div>
@@ -58,12 +60,11 @@ function MatchFilters({ criteria, onApply, onClose }: {
 function MatchPhoto({ profile, large = false }: { profile: MatchProfile; large?: boolean }) {
   const [failed, setFailed] = useState<string>()
   const url = getSafeImageURL(profile.avatar, large ? 'cover' : 'small')
-  return url && url !== failed ?
-    <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false}
-      loading={large ? 'eager' : 'lazy'} onError={() => setFailed(url)} /> :
-    <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-[var(--color-brand-light-solid)] text-5xl font-medium text-[var(--color-brand)]">
-      {Array.from(profile.displayname)[0]?.toLocaleUpperCase()}
-    </div>
+  return <span className="cv-person-avatar" aria-hidden="true">
+    {url && url !== failed
+      ? <img src={url} alt="" draggable={false} loading={large ? 'eager' : 'lazy'} onError={() => setFailed(url)} />
+      : <span className="cv-person-initial">{Array.from(profile.displayname)[0]?.toLocaleUpperCase()}</span>}
+  </span>
 }
 
 function MatchSummary({ profile, large = false }: { profile: MatchProfile; large?: boolean }) {
@@ -75,18 +76,24 @@ function MatchSummary({ profile, large = false }: { profile: MatchProfile; large
   const bio = large && getLocalizedContent(profile.bio, i18n.language)
   return <>
     <MatchPhoto profile={profile} large={large} />
-    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
-    {score && <span className="absolute start-3 top-3 flex max-w-[90%] items-center gap-2 rounded-full bg-black/70 px-3 py-2 text-sm font-medium text-white">
-      <Heart className="size-4 shrink-0" aria-hidden="true" />{t('matching.compatibility')} {score}
+    {score && <span className="cv-match-score" title={t('matching.compatibility')}>
+      <Heart aria-hidden="true" fill="currentColor" />
+      <span className={large ? undefined : 'sr-only'}>{t('matching.compatibility')}</span>
+      <bdi>{score}</bdi>
     </span>}
-    <div className={`absolute inset-x-0 bottom-0 max-h-[60%] overflow-hidden bg-gradient-to-t from-black/80 to-transparent pt-8 text-white ${large ? 'px-5 pb-5' : 'px-3 pb-3'}`}>
-      <h3 className={`line-clamp-2 break-words font-semibold ${large ? 'text-2xl' : 'text-base'}`}>
-        <bdi>{profile.displayname}</bdi>{age !== null && `, ${age.toLocaleString(language)}`}
-      </h3>
-      {profile.is_online && <p className="flex items-center gap-1.5 text-sm"><span className="size-2 rounded-full bg-green-400" />{t('discovery.online')}</p>}
-      {location && <p className="flex items-center gap-1 text-sm"><MapPin aria-hidden="true" className="size-4 shrink-0" /><bdi className="truncate">{location}</bdi></p>}
-      {bio && <p className="mt-2 line-clamp-3 break-words text-base" dir="auto">{bio}</p>}
-    </div>
+    <span className="cv-person-info">
+      <span className="cv-person-name">
+        <bdi>{profile.displayname}</bdi>
+        {age !== null && <span className="cv-person-age">{age.toLocaleString(language)}</span>}
+        {profile.is_online && <span className="cv-match-online" title={t('discovery.online')}>
+          <span className="sr-only">{t('discovery.online')}</span>
+        </span>}
+      </span>
+      {(location || !large) && <span className="cv-person-location">
+        {location && <><MapPin aria-hidden="true" /><bdi>{location}</bdi></>}
+      </span>}
+      {bio && <span dir="auto" className="cv-match-bio">{bio}</span>}
+    </span>
   </>
 }
 
@@ -99,7 +106,9 @@ function Matches() {
   const { t } = useTranslation('common')
   const navigate = useNavigate()
   const reduceMotion = useReducedMotion()
-  const [tab, setTab] = useState<MatchTab>('match_now')
+  const { search } = useLocation()
+  const selected = new URLSearchParams(search).get('tab')
+  const tab = tabs.find(value => value === selected) ?? 'match_now'
   const [page, setPage] = useState<MatchPage>(emptyPage)
   const [criteria, setCriteria] = useState<MatchCriteria>({})
   const [loading, setLoading] = useState(true)
@@ -153,9 +162,12 @@ function Matches() {
     setPage(emptyPage)
     setLoading(true)
     setListFailed(false)
-    setTab(value)
+    const params = new URLSearchParams(search)
+    if (value === 'match_now') params.delete('tab')
+    else params.set('tab', value)
+    navigate(params.size ? `/match?${params}` : '/match', { replace: true })
     scrollParent?.scrollTo({ top: 0 })
-  }, [tab, scrollParent])
+  }, [tab, scrollParent, search, navigate])
 
   const refresh = useCallback(() => {
     if (!locked.current && !loadingMore.current) {
@@ -211,7 +223,7 @@ function Matches() {
       if (version !== generation.current) return
       setPage(before => ({ ...before, users: before.users.filter(item => item.public_id !== id) }))
       if (matched) setMutual(profile)
-      if (discover && page.users.length === 1) void load()
+      if (page.users.length === 1 && (discover || page.cursor)) void load()
     } catch {
       if (version === generation.current) setActionFailed(true)
     } finally {
@@ -221,9 +233,12 @@ function Matches() {
   }
 
   const disabled = busy || loading
-  const messageButton = (profile: MatchProfile) => <button type="button" className="cv-btn cv-btn-secondary min-h-11 min-w-11"
-    aria-label={`${t('match.send_message')} · ${profile.displayname}`} disabled={disabled} onClick={() => void act(profile, 'message')}>
-    <MessageCircle aria-hidden="true" className="size-6" />
+  const filterCount = Object.keys(criteria).length
+  const filterLabel = t('matching.filters') + (filterCount ? ` (${filterCount})` : '')
+  const messageButton = (profile: MatchProfile) => <button type="button" className="cv-icon-button"
+    title={t('match.send_message')} aria-label={`${t('match.send_message')} · ${profile.displayname}`}
+    disabled={disabled} onClick={() => void act(profile, 'message')}>
+    <MessageCircle aria-hidden="true" />
   </button>
 
   const swipe = (info: PanInfo) => {
@@ -231,79 +246,87 @@ function Matches() {
     if (distance && current) void act(current, distance > 0 ? 'like' : 'dislike')
   }
 
-  return <div className="skyline-page-scroll w-full text-[var(--cv-neutral-1)]" ref={setScrollParent}>
-    <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col gap-3 px-2 pb-8">
-      <div className="cv-tab-bar cv-tab-bar--top">
-        <ViewTabs items={tabs.map(id => ({ id, label: t(`match.${headings[id]}`) }))} activeId={tab}
-          onSelect={switchTab} disabled={busy} label={t('app.nav.matches')} />
-      </div>
-      <div className="flex min-h-11 items-center justify-end gap-2">
-        {discover && <button type="button" className="cv-btn cv-btn-secondary min-h-11" disabled={busy} onClick={() => setShowFilters(true)}>
-          <SlidersHorizontal className="size-5" />{t('matching.filters')}{Object.keys(criteria).length > 0 && ` (${Object.keys(criteria).length})`}
-        </button>}
-        <button type="button" className="cv-btn cv-btn-secondary min-h-11 min-w-11" onClick={refresh}
-          disabled={disabled} aria-label={t('match.refresh')}>
-          <RefreshCw className={`size-5 ${loading ? 'motion-safe:animate-spin' : ''}`} />
-        </button>
-      </div>
-      {actionFailed && <p role="alert" className="text-center text-[var(--cv-critical)]">{t('matching.failed')}</p>}
-      {loading && !current && <p className="py-8 text-center" role="status">{t('match.loading_profiles')}</p>}
-      {!loading && !current && !listFailed && <AnimatedEmptyState kind={tab === 'match_now' ? 'discover' : tab} title={t(`match.${emptyLabels[tab]}`)}>
-        <button type="button" className="cv-btn cv-btn-primary" onClick={refresh}>{t('match.refresh')}</button>
-      </AnimatedEmptyState>}
-      {discover && current && <section className="mx-auto w-full max-w-[470px]" aria-busy={busy}>
-        <div className="relative h-[60dvh] min-h-[330px] max-h-[700px]">
-          {next && <div aria-hidden="true" className="absolute inset-2 overflow-hidden rounded-[20px]">
-            <MatchPhoto profile={next} large />
-          </div>}
-          <AnimatePresence initial={false}>
-            <motion.article key={current.public_id} className="absolute inset-0 overflow-hidden rounded-[20px]"
-              drag={disabled ? false : 'x'} dragElastic={0.28} dragConstraints={{ left: 0, right: 0 }}
-              onDragEnd={(_, info) => swipe(info)}
-              initial={reduceMotion ? false : { opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18 }}>
-              <MatchSummary profile={current} large />
-              <button type="button" className="absolute end-3 top-3 grid size-11 place-items-center rounded-full bg-black/70 text-white"
-                onClick={() => setPreview(current)} aria-label={t('match.view_profile')}><Info className="size-6" /></button>
-            </motion.article>
-          </AnimatePresence>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-          <button type="button" className="cv-btn cv-btn-secondary min-h-12 min-w-12" disabled={disabled}
-            aria-label={t('discovery.dislike')} onClick={() => void act(current, 'dislike')}><X className="size-7 text-[var(--cv-critical)]" /></button>
-          {messageButton(current)}
-          <button type="button" className="cv-btn cv-btn-primary min-h-12 min-w-12" disabled={disabled}
-            aria-label={t('discovery.like')} onClick={() => void act(current, 'like')}><Heart className="size-6" fill="currentColor" /></button>
-        </div>
-      </section>}
-      {!discover && scrollParent && current && <VirtuosoGrid key={tab} customScrollParent={scrollParent} data={page.users}
-        computeItemKey={(_, profile) => profile.public_id} increaseViewportBy={280}
-        listClassName="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-        endReached={() => { if (page.cursor && !listFailed && !locked.current) void load(page) }}
-        itemContent={(_, profile) => <article className="overflow-hidden rounded-2xl bg-[var(--cv-surface-3)]">
-          <button type="button" className="relative block aspect-[3/4] w-full overflow-hidden text-start"
-            aria-label={`${t('match.view_profile')} · ${profile.displayname}`} onClick={() => navigate(`/${encodeURIComponent(profile.username)}`)}>
-            <MatchSummary profile={profile} />
-          </button>
-          {tab === 'matches' && <div className="flex flex-wrap items-center justify-evenly gap-1 py-1">
-            {messageButton(profile)}
-            <button type="button" className="cv-btn cv-btn-secondary min-h-11 min-w-11" disabled={disabled}
-              aria-label={`${t('matching.unmatch')} · ${profile.displayname}`} onClick={() => setRemoving(profile)}>
-              <HeartOff className="size-5 text-[var(--cv-critical)]" />
-            </button>
-          </div>}
-        </article>} />}
-      {listFailed && <p role="alert" className="text-center">{t('matching.failed')}</p>}
-      {(listFailed || page.cursor) && <button type="button" className="cv-btn cv-btn-secondary mx-auto min-h-11" disabled={disabled}
-        onClick={() => void load(page.cursor ? page : undefined)}>
-        {loading ? t('match.loading') : listFailed ? t('places.retry') : t('match.load_more')}
+  return <div className="skyline-page-scroll cv-match-page" data-discover={discover || undefined} ref={setScrollParent}>
+    <div className="cv-tab-bar cv-tab-bar--top cv-match-nav">
+      <ViewTabs items={tabs.map(id => ({ id, label: t(`match.${headings[id]}`) }))} activeId={tab}
+        onSelect={switchTab} disabled={busy} label={t('app.nav.matches')} />
+      {discover && <button type="button" className="cv-icon-button cv-match-filters" title={filterLabel}
+        aria-label={filterLabel} aria-haspopup="dialog" disabled={busy} onClick={() => setShowFilters(true)}>
+        <SlidersHorizontal aria-hidden="true" />
+        {filterCount > 0 && <span aria-hidden="true">{filterCount}</span>}
+      </button>}
+      {current && <button type="button" className="cv-icon-button" onClick={refresh}
+        disabled={disabled} title={t('match.refresh')} aria-label={t('match.refresh')}>
+        <RefreshCw aria-hidden="true" className={loading ? 'motion-safe:animate-spin' : undefined} />
       </button>}
     </div>
+    {actionFailed && !mutual && <div className="cv-discovery-status"><p role="alert">{t('matching.failed')}</p></div>}
+    {loading && !current && <RouteLoader />}
+    {!loading && !current && !listFailed && <AnimatedEmptyState kind={discover ? 'discover' : tab} title={t(`match.${emptyLabels[tab]}`)}>
+      <button type="button" className="cv-btn cv-btn-primary" onClick={refresh}>{t('match.refresh')}</button>
+    </AnimatedEmptyState>}
+    {discover && current && <section className="cv-match-deck" aria-busy={busy}>
+      <div className="cv-match-stage">
+        {next && <div className="cv-match-next" aria-hidden="true"><MatchPhoto profile={next} large /></div>}
+        <AnimatePresence initial={false}>
+          <motion.article key={current.public_id} className="cv-match-current"
+            drag={disabled ? false : 'x'} dragElastic={0.28} dragConstraints={{ left: 0, right: 0 }}
+            onDragEnd={(_, info) => swipe(info)}
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18 }}>
+            <MatchSummary profile={current} large />
+            <button type="button" className="cv-icon-button cv-match-info" aria-haspopup="dialog" disabled={busy}
+              onClick={() => setPreview(current)} aria-label={t('match.view_profile')} title={t('match.view_profile')}>
+              <Info aria-hidden="true" />
+            </button>
+          </motion.article>
+        </AnimatePresence>
+      </div>
+      <div className="cv-match-actions">
+        <button type="button" className="cv-icon-button cv-match-pass" disabled={disabled}
+          title={t('discovery.dislike')} aria-label={t('discovery.dislike')}
+          onClick={() => void act(current, 'dislike')}><X aria-hidden="true" /></button>
+        {messageButton(current)}
+        <button type="button" className="cv-icon-button cv-match-like" disabled={disabled}
+          title={t('discovery.like')} aria-label={t('discovery.like')}
+          onClick={() => void act(current, 'like')}><Heart aria-hidden="true" fill="currentColor" /></button>
+      </div>
+    </section>}
+    {!discover && scrollParent && current && <div className="cv-discovery-panel cv-match-history">
+      <VirtuosoGrid key={tab} customScrollParent={scrollParent} data={page.users}
+        computeItemKey={(_, profile) => profile.public_id} increaseViewportBy={280}
+        listClassName="cv-match-grid"
+        rangeChanged={({ endIndex }) => {
+          if (endIndex === page.users.length - 1 && page.cursor && !listFailed && !locked.current) void load(page)
+        }}
+        itemContent={(_, profile) => <article className="cv-person-card">
+          <button type="button" className="cv-person-profile"
+            title={t('match.view_profile')} onClick={() => navigate(`/${encodeURIComponent(profile.username)}`)}>
+            <span className="sr-only">{t('match.view_profile')} · </span>
+            <MatchSummary profile={profile} />
+          </button>
+          {tab === 'matches' && <div className="cv-person-actions">
+            {messageButton(profile)}
+            <button type="button" className="cv-icon-button cv-match-pass" disabled={disabled}
+              title={t('matching.unmatch')} aria-label={`${t('matching.unmatch')} · ${profile.displayname}`}
+              onClick={() => setRemoving(profile)}><HeartOff aria-hidden="true" /></button>
+          </div>}
+        </article>} />
+    </div>}
+    {(listFailed || page.cursor) && <div className="cv-discovery-status">
+      {listFailed && <p role="alert">{t('matching.failed')}</p>}
+      <button type="button" className="cv-btn cv-btn-secondary" disabled={disabled}
+        onClick={() => void load(page.cursor ? page : undefined)}>
+        {loading ? t('match.loading') : listFailed ? t('places.retry') : t('match.load_more')}
+      </button>
+    </div>}
     {showFilters && <MatchFilters criteria={criteria} onClose={() => setShowFilters(false)} onApply={nextCriteria => {
       setShowFilters(false)
+      setPage(emptyPage)
+      setLoading(true)
       setCriteria(nextCriteria)
     }} />}
-    {preview && <Sheet isOpen title={preview.displayname} onClose={() => setPreview(undefined)}>
+    {preview && <Sheet isOpen className="cv-panel-sheet cv-profile-preview" title={preview.displayname} onClose={() => setPreview(undefined)}>
       <ProfileScreen inline isEmbed username={preview.username} />
     </Sheet>}
     {removing && <ConfirmationModal isOpen variant="danger" title={`${t('matching.unmatch')} · ${removing.displayname}`}

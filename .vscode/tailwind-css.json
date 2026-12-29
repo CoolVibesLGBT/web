@@ -1,0 +1,8 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    { "name": "@apply", "description": "Inline existing Tailwind utility classes in a CSS rule." },
+    { "name": "@theme", "description": "Define theme variables for Tailwind utilities." },
+    { "name": "@custom-variant", "description": "Register a custom Tailwind variant." }
+  ]
+}

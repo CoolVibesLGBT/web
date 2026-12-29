@@ -6,7 +6,7 @@ const suites = [
   'checkin-assets', 'checkin', 'groups', 'stickers', 'profile',
   'profile-follow', 'profile-guest', 'gifs', 'forward', 'appearance', 'actions',
   'compose', 'lists', 'members', 'photos', 'profile-tabs',
-  'group-row', 'profile-catalog', 'discovery', 'posts', 'empty-states',
+  'group-row', 'profile-catalog', 'discovery', 'matches', 'posts', 'empty-states',
   'view-once', 'media-devices', 'transitions', 'protected-chat-media', 'media-upload',
   'tip-dialog', 'wallet-emoji', 'premium', 'notifications',
 ];

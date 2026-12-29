@@ -23,6 +23,7 @@ import { BlockWithAlignableContents } from '@lexical/react/LexicalBlockWithAlign
 import { DecoratorBlockNode } from '@lexical/react/LexicalDecoratorBlockNode';
 import type { SerializedDecoratorBlockNode } from '@lexical/react/LexicalDecoratorBlockNode';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 type YouTubeComponentProps = Readonly<{
   className: Readonly<{
@@ -40,6 +41,7 @@ function YouTubeComponent({
   nodeKey,
   videoID,
 }: YouTubeComponentProps) {
+  const { t } = useTranslation('common');
   const [loadedVideoID, setLoadedVideoID] = React.useState<string | null>(null);
   const isLoaded = loadedVideoID === videoID;
 
@@ -53,7 +55,7 @@ function YouTubeComponent({
           <div
             className="cv-youtube-shimmer pointer-events-none absolute inset-0 z-10"
             role="status"
-            aria-label="YouTube video loading"
+            aria-label={t('loading')}
           >
             <span className="absolute left-1/2 top-1/2 h-12 w-16 -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-black/10 dark:bg-white/10" />
           </div>
@@ -66,7 +68,7 @@ function YouTubeComponent({
           frameBorder="0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen
-          title="YouTube video"
+          title={t('messages.video')}
           onLoad={() => setLoadedVideoID(videoID)}
         />
       </div>

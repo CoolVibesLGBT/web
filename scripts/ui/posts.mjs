@@ -5,7 +5,7 @@ const results=[];
 try {
  for(const item of [{width:320,language:'tr',theme:'light'},{width:390,language:'en',theme:'dark'},{width:820,language:'ar',theme:'dark',large:true},{width:1440,language:'tr',theme:'light'}]) {
   const {context,page,user,errors}=await setup(item);
-  const {tips}=JSON.parse(fs.readFileSync(root+'/src/locales/'+item.language+'/common.json','utf8'));
+  const {tips,referrals,chat_actions}=JSON.parse(fs.readFileSync(root+'/src/locales/'+item.language+'/common.json','utf8'));
   const image='http://localhost:5173/icons/icon_512x512@2x.png';
   const post={id:'11111111-1111-4111-8111-111111111111',public_id:'2113015734824079360',author_id:'22222222-2222-4222-8222-222222222222',author:{...user,id:'22222222-2222-4222-8222-222222222222',public_id:'9007199254740995',username:'ersan',displayname:'LongAuthorNameForLayout'},content:{[item.language]:'Parity post content'},post_kind:'post',created_at:new Date().toISOString(),updated_at:new Date().toISOString(),deleted_at:null,children:[],attachments:[1,2].map(index=>({id:String(index),file_id:String(index),processing_status:'ready',file:{id:String(index),url:image,mime_type:'image/png',name:`photo${index}.png`}})),poll:[{id:'poll-1',question:{[item.language]:'Parity poll question'},duration:'24h',kind:'single',max_selectable:1,created_at:new Date().toISOString(),choices:[{id:'choice1',label:{[item.language]:'Parity option one'},vote_count:0},{id:'choice2',label:{[item.language]:'Parity option two'},vote_count:0}]}],engagements:{counts:{like_received_count:1,dislike_received_count:0,banana_count:0,bookmark_count:0,comment_count:0,view_count:2},engagement_details:[{id:'initial-like',engager_id:user.id,kind:'like_received'}]}};
   const calls=[];
@@ -41,6 +41,31 @@ try {
    for(const label of ['Like post','Dislike post','Banana','Comment',tips.title,'Bookmark'])assert.equal(await card.getByRole('button',{name:label,exact:true}).count(),1);
   }
   await controlsFit(feed);
+  // Never invoke an operating system share target or the real clipboard in fixtures.
+  await page.evaluate(hasShare=>{
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedLink=text;}}});
+   Object.defineProperty(navigator,'share',{configurable:true,value:hasShare?async data=>{window.sharedLink=data.url;}:undefined});
+  },item.width===390);
+  const share=feed.getByRole('button',{name:referrals.share,exact:true});
+  await share.click();
+  const sheet=page.getByRole('dialog',{name:referrals.share,exact:true});
+  await sheet.waitFor();
+  const url=await sheet.locator('input').inputValue();
+  assert.equal(new URL(url).pathname,'/status/'+post.public_id);
+  assert.doesNotMatch(await sheet.innerText(),/Telegram|Facebook|Instagram|WhatsApp|YouTube|TikTok|Twitter/i);
+  await sheet.getByRole('button',{name:chat_actions.copy,exact:true}).click();
+  await sheet.getByText(chat_actions.link_copied,{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.copiedLink),url);
+  const native=sheet.getByRole('button',{name:referrals.share,exact:true});
+  if(item.width===390){
+   await native.click();
+   assert.equal(await page.evaluate(()=>window.sharedLink),url);
+  }else{
+   assert.equal(await native.count(),0);
+   await page.keyboard.press('Escape');
+  }
+  await sheet.waitFor({state:'hidden'});
+  assert.equal(new URL(page.url()).pathname,'/');
   const firstPhoto=feed.getByAltText('Post attachment 1',{exact:true});
   const firstTile=feed.locator('.cv-post-photo').first();
   assert.equal(await firstTile.getAttribute('data-concealed'),'true','Default photo privacy remains enabled');

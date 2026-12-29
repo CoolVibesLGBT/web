@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Heart, Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin, Github } from 'lucide-react';
+import { Heart, Mail, Phone, MapPin } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { DEFAULT_APP_MOTTO, DEFAULT_APP_NAME } from '@/constants/constants';
 
@@ -37,14 +37,6 @@ const Footer: React.FC = () => {
       { name: 'Resources', href: '#' },
     ],
   };
-
-  const socialLinks = [
-    { icon: Facebook, href: '#', label: 'Facebook' },
-    { icon: Twitter, href: '#', label: 'Twitter' },
-    { icon: Instagram, href: '#', label: 'Instagram' },
-    { icon: Linkedin, href: '#', label: 'LinkedIn' },
-    { icon: Github, href: '#', label: 'GitHub' },
-  ];
 
   return (
     <motion.footer
@@ -202,41 +194,11 @@ const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* Social Media & Newsletter */}
+        {/* Newsletter */}
         <div className={`mt-8 sm:mt-12 pt-6 sm:pt-8 border-t ${
           theme === 'dark' ? 'border-gray-800' : 'border-gray-200/60'
         }`}>
           <div className="flex flex-col lg:flex-row justify-between items-center space-y-6 lg:space-y-0">
-            {/* Social Media */}
-            <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 sm:space-x-4">
-              <span className={`text-sm font-medium ${
-                theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-              }`}>Follow us:</span>
-              <div className="flex space-x-3">
-                {socialLinks.map((social) => (
-                  <motion.a
-                    key={social.label}
-                    href={social.href}
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 group ${
-                      theme === 'dark' 
-                        ? 'bg-gray-800 hover:bg-gray-700' 
-                        : 'bg-gray-100 hover:bg-gray-200'
-                    }`}
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.95 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                    aria-label={social.label}
-                  >
-                    <social.icon className={`w-4 h-4 transition-colors duration-200 ${
-                      theme === 'dark' 
-                        ? 'text-gray-400 group-hover:text-white' 
-                        : 'text-gray-600 group-hover:text-gray-900'
-                    }`} />
-                  </motion.a>
-                ))}
-              </div>
-            </div>
-
             {/* Newsletter Signup */}
             <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 sm:space-x-3 w-full sm:w-auto">
               <span className={`text-sm font-medium ${

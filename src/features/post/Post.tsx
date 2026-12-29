@@ -2074,14 +2074,12 @@ const Post: React.FC<PostProps> = ({
             </span>
             <ShareButton
               url={resolveAppUrl(`/status/${post.public_id}`)}
-              title={post.author.displayname ? `${post.author.displayname}'s post` : 'Post'}
-              description={post.content ? (getLocalizedContent(post.content, defaultLanguage || 'en')?.replace(/<[^>]*>/g, '') || '').substring(0, 100) : ''}
+              title={post.author.displayname}
               trigger={
                 <motion.button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                  }}
+                  type="button"
+                  aria-haspopup="dialog"
+                  data-no-post-click="true"
                   onMouseDown={(e) => e.stopPropagation()}
                   onPointerDown={(e) => e.stopPropagation()}
                   onTapStart={(e) => e.stopPropagation()}
@@ -2091,7 +2089,7 @@ const Post: React.FC<PostProps> = ({
                     ? 'hover:bg-gray-900/50 text-gray-400 hover:text-white'
                     : 'hover:bg-gray-100 text-gray-500 hover:text-gray-900'
                     }`}
-                  aria-label="Share post"
+                  aria-label={t('referrals.share')}
                 >
                   <Share className="w-5 h-5" />
                 </motion.button>
@@ -3016,7 +3014,7 @@ const Post: React.FC<PostProps> = ({
                                 </p>
                               </div>
                             </div>
-                            {/* Open with Google Maps Button */}
+                            {/* Open map */}
                             <motion.button
                               data-no-post-click="true"
                               onClick={(e) => {
@@ -3039,7 +3037,7 @@ const Post: React.FC<PostProps> = ({
                               whileTap={{ scale: 0.98 }}
                             >
                               <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                              <span>Open with Google Maps</span>
+                              <span>{t('nearby.view_map')}</span>
                             </motion.button>
                           </div>
                         </div>
@@ -3329,7 +3327,7 @@ const Post: React.FC<PostProps> = ({
                             </p>
                           </div>
                         </div>
-                        {/* Open with Google Maps Button */}
+                        {/* Open map */}
                         <motion.button
                           data-no-post-click="true"
                           onClick={(e) => {
@@ -3352,7 +3350,7 @@ const Post: React.FC<PostProps> = ({
                           whileTap={{ scale: 0.98 }}
                         >
                           <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                          <span>Open with Google Maps</span>
+                          <span>{t('nearby.view_map')}</span>
                         </motion.button>
                       </div>
                     </div>

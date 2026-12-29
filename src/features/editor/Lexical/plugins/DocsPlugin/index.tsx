@@ -16,7 +16,7 @@ export default function DocsPlugin(): JSX.Element {
       <button
         id="docs-button"
         className="editor-dev-button"
-        title="Lexical Docs"
+        title="Editor documentation"
       />
     </a>
   );

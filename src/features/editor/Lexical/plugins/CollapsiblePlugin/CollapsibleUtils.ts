@@ -7,8 +7,7 @@
  */
 
 export function setDomHiddenUntilFound(dom: HTMLElement): void {
-  // @ts-expect-error - 'until-found' is valid but not in TS DOM types yet
-  dom.hidden = 'until-found';
+  dom.setAttribute('hidden', 'until-found');
 }
 
 export function domOnBeforeMatch(dom: HTMLElement, callback: () => void): void {

@@ -2,7 +2,7 @@ import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, X, AlertCircle, Youtube } from 'lucide-react';
+import { Search, X, AlertCircle, Film } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { YOUTUBE_API_KEY } from '../../appSettings';
 
@@ -56,7 +56,7 @@ const YouTubePicker: React.FC<YouTubePickerProps> = ({ onVideoSelect, onClose, i
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [videos, setVideos] = useState<YouTubeVideo[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const requestIdRef = useRef(0);
   const videoCache = useRef<Map<string, YouTubeVideo[]>>(new Map());
 
@@ -102,7 +102,7 @@ const YouTubePicker: React.FC<YouTubePickerProps> = ({ onVideoSelect, onClose, i
       }
 
       setIsLoading(true);
-      setError(null);
+      setError(false);
       const fetchId = ++requestIdRef.current;
 
       const url = new URL(`${YOUTUBE_BASE_URL}/${endpoint}`);
@@ -124,7 +124,7 @@ const YouTubePicker: React.FC<YouTubePickerProps> = ({ onVideoSelect, onClose, i
       try {
         const response = await fetch(url.toString());
         if (!response.ok) {
-          throw new Error(`YouTube request failed: ${response.status}`);
+          throw new Error(`Video request failed: ${response.status}`);
         }
         const data = await response.json();
         const items: YouTubeApiSearchResult[] = Array.isArray(data.items) ? data.items : [];
@@ -134,14 +134,8 @@ const YouTubePicker: React.FC<YouTubePickerProps> = ({ onVideoSelect, onClose, i
         if (fetchId === requestIdRef.current) {
           setVideos(mapped);
         }
-      } catch (err) {
-        if (fetchId === requestIdRef.current) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Unable to load videos right now. Please try again shortly.',
-          );
-        }
+      } catch {
+        if (fetchId === requestIdRef.current) setError(true);
       } finally {
         if (fetchId === requestIdRef.current) {
           setIsLoading(false);
@@ -185,23 +179,7 @@ const YouTubePicker: React.FC<YouTubePickerProps> = ({ onVideoSelect, onClose, i
   }, [canFetch]);
 
   const renderContent = () => {
-    if (!canFetch) {
-      return (
-        <div
-          className={`flex flex-col items-center justify-center w-full rounded-2xl border p-4 sm:p-6 text-center ${
-            theme === 'dark'
-              ? 'border-gray-900 bg-gray-900/30 text-gray-300'
-              : 'border-gray-200 bg-gray-50 text-gray-700'
-          }`}
-        >
-          <AlertCircle className="w-8 h-8 mb-3 text-orange-500" />
-          <p className="text-sm font-semibold">YouTube API key missing</p>
-          <p className="text-xs mt-1">
-            Set <code className="px-1 py-0.5 rounded bg-black/10">VITE_YOUTUBE_API_KEY</code> to enable video search.
-          </p>
-        </div>
-      );
-    }
+    if (!canFetch) return <p role="status">{t('messages.media_load_error')}</p>;
 
     if (error) {
       return (
@@ -213,8 +191,7 @@ const YouTubePicker: React.FC<YouTubePickerProps> = ({ onVideoSelect, onClose, i
           }`}
         >
           <AlertCircle className="w-8 h-8 mb-3 text-red-500" />
-          <p className="text-sm font-semibold">Failed to load videos</p>
-          <p className="text-xs mt-1">{error}</p>
+          <p className="text-sm font-semibold">{t('messages.media_load_error')}</p>
           <button
             type="button"
             onClick={() => handleCategoryChange(selectedCategory || 'trending')}
@@ -224,7 +201,7 @@ const YouTubePicker: React.FC<YouTubePickerProps> = ({ onVideoSelect, onClose, i
                 : 'bg-gray-900 text-white hover:bg-black'
             }`}
           >
-            Try Again
+            {t('places.retry')}
           </button>
         </div>
       );
@@ -312,14 +289,11 @@ const YouTubePicker: React.FC<YouTubePickerProps> = ({ onVideoSelect, onClose, i
                 : 'bg-gray-100 border border-gray-200'
             }`}
           >
-            <Youtube className={`w-5 h-5 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`} />
+            <Film className={`w-5 h-5 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`} />
           </div>
           <div className="min-w-0">
             <p className={`text-base font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-              YouTube
-            </p>
-            <p className={`text-xs font-medium ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
-              Search & embed videos
+              {t('create_post.toolbar_video_search')}
             </p>
           </div>
         </div>
@@ -350,7 +324,7 @@ const YouTubePicker: React.FC<YouTubePickerProps> = ({ onVideoSelect, onClose, i
                 handleSearch(searchQuery);
               }
             }}
-            placeholder="Search YouTube"
+            placeholder={t('create_post.toolbar_video_search')}
             className={`flex-1 min-w-0 bg-transparent focus:outline-none text-sm ${
               theme === 'dark' ? 'text-white placeholder:text-white/40' : 'text-gray-900'
             }`}

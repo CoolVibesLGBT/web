@@ -41,9 +41,9 @@ const ExcalidrawModal = ({
         className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-900"
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Excalidraw</h2>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Drawing</h2>
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-          Excalidraw editor is not available in this build.
+          Drawing tools are unavailable.
         </p>
         <div className="mt-6 flex items-center justify-end gap-3">
           <button

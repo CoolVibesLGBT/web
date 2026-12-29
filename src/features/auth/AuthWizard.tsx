@@ -187,7 +187,7 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
       setCurrentStep(3);
     } else if (currentStep === registrationFinalStep && authMode === 'register') {
       if (captchaEnabled && !recaptchaToken) {
-        setError(t('captcha_required', { defaultValue: 'Please complete the reCAPTCHA verification' }));
+        setError(t('captcha_required'));
         return;
       }
 
@@ -412,7 +412,7 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
                 }}
                 onErrored={() => {
                   setRecaptchaToken(null);
-                  setError(t('captcha_error', { defaultValue: 'reCAPTCHA verification failed. Please try again.' }));
+                  setError(t('captcha_error'));
                 }}
                 theme={theme === 'dark' ? 'dark' : 'light'}
               />

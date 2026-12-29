@@ -32,9 +32,6 @@ interface PlaygroundEmbedConfig extends EmbedConfig {
   // Icon for display.
   icon?: JSX.Element;
 
-  // An example of a matching url https://twitter.com/jack/status/20
-  exampleUrl: string;
-
   // For extra searching.
   keywords: Array<string>;
 
@@ -43,12 +40,10 @@ interface PlaygroundEmbedConfig extends EmbedConfig {
 }
 
 export const YoutubeEmbedConfig: PlaygroundEmbedConfig = {
-  contentName: 'Youtube Video',
-
-  exampleUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
+  contentName: 'Video',
 
   // Icon for display.
-  icon: <i className="icon youtube" />,
+  icon: <i className="icon play" />,
 
   insertNode: (editor: LexicalEditor, result: EmbedMatchResult) => {
     editor.dispatchCommand(INSERT_YOUTUBE_COMMAND, result.id);
@@ -78,12 +73,10 @@ export const YoutubeEmbedConfig: PlaygroundEmbedConfig = {
 
 export const TwitterEmbedConfig: PlaygroundEmbedConfig = {
   // e.g. Tweet or Google Map.
-  contentName: 'X(Tweet)',
-
-  exampleUrl: 'https://x.com/jack/status/20',
+  contentName: 'Post',
 
   // Icon for display.
-  icon: <i className="icon x" />,
+  icon: <i className="icon text-left" />,
 
   // Create the Lexical embed node from the url data.
   insertNode: (editor: LexicalEditor, result: EmbedMatchResult) => {
@@ -114,11 +107,9 @@ export const TwitterEmbedConfig: PlaygroundEmbedConfig = {
 };
 
 export const FigmaEmbedConfig: PlaygroundEmbedConfig = {
-  contentName: 'Figma Document',
+  contentName: 'Design',
 
-  exampleUrl: 'https://www.figma.com/file/LKQ4FJ4bTnCSjedbRpk931/Sample-File',
-
-  icon: <i className="icon figma" />,
+  icon: <i className="icon diagram-2" />,
 
   insertNode: (editor: LexicalEditor, result: EmbedMatchResult) => {
     editor.dispatchCommand(INSERT_FIGMA_COMMAND, result.id);
@@ -265,7 +256,7 @@ export function AutoEmbedDialog({
         <input
           type="text"
           className="Input__input"
-          placeholder={embedConfig.exampleUrl}
+          placeholder="https://…"
           value={text}
           data-test-id={`${embedConfig.type}-embed-modal-url`}
           onChange={(e) => {

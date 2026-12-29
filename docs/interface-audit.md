@@ -1,5 +1,11 @@
 # Web interface design record
 
+## Matches and sharing — 2026-12-29
+
+The discovery card at `/match` leaves room for all three decision controls at 320 × 568. At 1440 × 900 the center column is 587 px wide. History now fits three 178 px cards across it. Previously five 104 px cards made the message and unmatch actions stack. A match notification opens `/match?tab=matches`, and reloading restores the selected tab.
+
+The `matches` and `posts` browser fixtures cover Turkish, English, enlarged Arabic RTL, light and dark appearances at 320, 390, 820 and 1440 px. They exercise filter submission, passing and liking, keyboard navigation, unmatch confirmation, pagination after removal, copying a post link and invoking a simulated system share action. The `discovery` fixture covers all four empty states. The `gifs` fixture checks failure and retry with local video. Tests used intercepted APIs and DOM measurements. No live sharing, screenshots, physical device testing or real account mutations were performed.
+
 ## Private photo requests and read status — 2026-12-29
 
 The signed-in web shell listens for versioned private photo events. Only the recipient album owner gets a request notice. It contains no sender name or photo. The notice and inbox row open the existing Photos and Access requests tabs on the owner's profile. Notification read status still comes from the authenticated API. When a server rejects the action as unknown, the web client explains the limitation and keeps the notification unread.
@@ -152,7 +158,7 @@ The web profile now derives its initial follow state from the existing authentic
 | LegalScreen | /contact and /legal/contact use existing help, about, privacy and accessibility illustrations. Landing footer, refresh and help navigation checked at 320/390/768/1280px in Chromium. Email delivery untested. /legal/*; document navigation, contents, contact and login | Interface shell, typography, form/control tokens; PublicHeader / Sheet | Source updated; no visual verification claimed |
 | LiveScreen | /live; LiveTab wrapper | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | LiveTab | embedded in live and home; broadcasts, join setup, creation, viewer, mic/camera and premium gate | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
-| MatchScreen | /match; match now, matches, liked, passed, profile detail | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
+| MatchScreen | /match, discovery, matches, liked, passed, profile detail | ViewTabs, Sheet, FormField, VirtuosoGrid | Local checks cover decisions, navigation, empty states and history. Profile preview and chat creation remain unverified. |
 | MessagesScreen | /messages; conversation list, thread, attachments, recording, media viewer, delete dialogs | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | NearbyScreen | /nearby, grid, list, card, bubble, map, profile selection | ViewTabs, UserCard, Sheet, Virtuoso | Local DOM checks for grid, list, card, map selection, bubble controls and the premium gate. |
 | NotificationsScreen | /notifications | Shared tabs, virtualized rows and the profile photo requests tab | Local notification and read-state fixtures passed. Live push delivery remains unverified. |

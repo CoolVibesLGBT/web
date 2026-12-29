@@ -173,6 +173,7 @@ a{
 /* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
 .leaflet-overlay-pane svg {
 	-moz-user-select: none;
+	user-select: none;
 	}
 
 .leaflet-control-attribution,
@@ -670,10 +671,6 @@ body,
   border-bottom: 1px solid var(--cv-inner-border);
 }
 
-/* No extra top clearance: the tab bar sticks flush at the viewport top
-   (top: 0) on every screen, floating pill header overlaps it visually. */
-.cv-tab-bar--top {
-}
 /* Mobilde tüm ekranlar yüzen başlığın ALTINDAN başlar (arkasında değil):
    orta kolon üstten başlık payı alır; sticky barlar (top:0) kolon tepesine,
    harita gibi fixed katmanlar etkilenmez. Masaüstü orijinal kalır. */
@@ -1145,12 +1142,9 @@ body,
   display: block;
 }
 
-img{
+img {
   -webkit-user-drag: none !important;
-  user-drag: none !important;
   user-select: none;
-  -webkit-user-drag: none;
-  user-drag: none;
 }
 
 /* Brand gradient palette for buttons and pride flag backgrounds */
