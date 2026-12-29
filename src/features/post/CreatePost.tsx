@@ -1,3 +1,4 @@
+import { GroupedSection, ListRow, Sheet } from '@/components/ui/Interface';
 import { EmojiNode } from '@/features/editor/Lexical/nodes/EmojiNode';
 import EmojisPlugin from '@/features/editor/Lexical/plugins/EmojisPlugin';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
@@ -6,6 +7,7 @@ import {
   Image,
   Smile,
   MapPin,
+  ChevronRight,
   Users,
   Globe,
   Lock,
@@ -13,6 +15,7 @@ import {
   Video,
   BarChart3,
   Sparkles,
+  Type,
   Search,
   Plus,
   Minus,
@@ -225,6 +228,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const submitting = useRef(false);
   const [submissionFailed, setSubmissionFailed] = useState(false);
   const isCheckIn = postKind === 'checkin';
+  const [showFormatting, setShowFormatting] = useState(false);
   const [, setCharCount] = useState(0);
   const [location, setLocation] = useState<{ address: string; lat: number; lng: number } | null>(null);
   const [locationQuery, setLocationQuery] = useState('');
@@ -254,7 +258,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const pollsRef = useRef<PollDraft[]>([]);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<Leaflet.Map | null>(null);
-  const locationSearchRef = useRef<HTMLInputElement>(null);
   const pickerMapRef = useRef<HTMLDivElement>(null);
   const pickerMapInstanceRef = useRef<Leaflet.Map | null>(null);
   const [leaflet, setLeaflet] = useState<typeof import('leaflet') | null>(null);
@@ -270,7 +273,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const hasLocationQuery = locationQuery.trim().length >= 3;
 
   const locationPreview = useMemo(() => {
-    if (location) {
+    if (location && (!isCheckIn || !hasLocationQuery)) {
       return { address: location.address, lat: location.lat, lng: location.lng };
     }
     if (!hasLocationQuery || locationResults.length === 0) {
@@ -292,7 +295,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
       lat,
       lng,
     };
-  }, [location, locationResults, hasLocationQuery, pickerPreviewCoords, pickerPreviewLabel]);
+  }, [isCheckIn, location, locationResults, hasLocationQuery, pickerPreviewCoords, pickerPreviewLabel]);
 
   const locationPreviewDisplay = useMemo(() => {
     if (!locationPreview) return null;
@@ -407,11 +410,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
   }, []);
 
   useEffect(() => {
-    if (isLocationPickerOpen && isCheckIn) {
-      // The picker expands above the toolbar in the scrollable check-in sheet.
-      const frame = requestAnimationFrame(() => locationSearchRef.current?.scrollIntoView({ block: 'center' }));
-      return () => cancelAnimationFrame(frame);
-    }
     if (!isLocationPickerOpen) {
       setLocationQuery('');
       setLocationResults([]);
@@ -425,7 +423,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
       setIsPreviewLocating(false);
       setDidRequestPreview(false);
     }
-  }, [isCheckIn, isLocationPickerOpen]);
+  }, [isLocationPickerOpen]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -974,8 +972,10 @@ const CreatePost: React.FC<CreatePostProps> = ({
   }, [locationQuery, isLocationPickerOpen]);
 
   useEffect(() => {
-    if (!isLocationPickerOpen || hasLocationQuery) return;
-    if (!pickerPreviewCoords || isNearbyLoading) return;
+    if (!isLocationPickerOpen || hasLocationQuery || !pickerPreviewCoords) {
+      setIsNearbyLoading(false);
+      return;
+    }
 
     let active = true;
     const { lat, lng } = pickerPreviewCoords;
@@ -1015,7 +1015,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
     return () => {
       active = false;
     };
-  }, [isLocationPickerOpen, hasLocationQuery, pickerPreviewCoords, isNearbyLoading]);
+  }, [isLocationPickerOpen, hasLocationQuery, pickerPreviewCoords]);
 
   useEffect(() => {
     if (!location) return;
@@ -1260,7 +1260,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
         }
         const isMobile = window.innerWidth < 640;
         container.style.width = '100%';
-        container.style.height = isMobile ? '192px' : '256px';
+        container.style.height = isCheckIn ? '100%' : isMobile ? '192px' : '256px';
         container.style.position = 'relative';
         container.style.zIndex = '1';
 
@@ -1348,7 +1348,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
         }
       }
     };
-  }, [leaflet, location]);
+  }, [isCheckIn, leaflet, location]);
 
   useEffect(() => {
     if (!leaflet || !isLocationPickerOpen || !pickerMapRef.current || !locationPreview) {
@@ -1606,7 +1606,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
   return (
     <div style={{
       zIndex: 100,
-    }} className={`${composerAttachment ? "cv-create-post-integrated" : ""} ${isFullScreen ? "fixed left-0 right-0 bottom-0 top-[65px] md:top-0 w-full z-[999] flex flex-col overflow-hidden" : ""} ${theme === 'dark' ? "cv-card-surface-solid" : "bg-white"}`}>
+    }} className={`${isCheckIn ? "cv-create-post-integrated" : ""} ${isFullScreen ? "fixed left-0 right-0 bottom-0 top-[65px] md:top-0 w-full z-[999] flex flex-col overflow-hidden" : ""} ${theme === 'dark' ? "cv-card-surface-solid" : "bg-white"}`}>
 
 
 
@@ -1615,10 +1615,10 @@ const CreatePost: React.FC<CreatePostProps> = ({
         className={`w-full ${isFullScreen ? 'flex-1 flex flex-col min-h-0' : 'flex flex-col'} transition-all duration-500 `}>
         <div className={`w-full ${isFullScreen ? 'flex flex-col flex-1 min-h-0 overflow-y-auto scrollbar-hide' : ''}`}>
           {/* Compact Professional Header */}
-          <div className={`${isFullScreen ? 'px-3 sm:px-6 py-2' : 'px-3 sm:px-4 py-2 sm:py-3'} border-b flex-shrink-0 ${theme === 'dark' ? 'border-white/10' : 'border-gray-200/30'
+          <div className={isCheckIn ? "cv-checkin-content" : `${isFullScreen ? 'px-3 sm:px-6 py-2' : 'px-3 sm:px-4 py-2 sm:py-3'} border-b flex-shrink-0 ${theme === 'dark' ? 'border-white/10' : 'border-gray-200/30'
             }`}>
 
-            <div className="cv-create-post-heading flex items-center justify-between">
+            {!isCheckIn && <div className="cv-create-post-heading flex items-center justify-between">
               {/* Left: Title Only */}
               <div className="flex items-center flex-1 min-w-0">
                 <h2 className={`text-sm sm:text-base font-semibold tracking-tight truncate ${theme === 'dark' ? 'text-white' : 'text-gray-900'
@@ -1687,12 +1687,36 @@ const CreatePost: React.FC<CreatePostProps> = ({
                   </motion.button>
                 )}
               </div>
-            </div>
+            </div>}
 
+            {isCheckIn && (
+              <div className="cv-checkin-place">
+                <button type="button" className="cv-checkin-location" aria-haspopup="dialog"
+                  aria-expanded={isLocationPickerOpen} onClick={locationTool.action}>
+                  {location ? (
+                    <>
+                      <div className="cv-checkin-minimap" aria-hidden="true"><div ref={mapRef} /></div>
+                      <span className="cv-checkin-place-copy" title={location.address}>
+                        <bdi>{location.address.split(',')[0]}</bdi>
+                        <bdi>{location.address.split(',').slice(1).join(',').trim()}</bdi>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="cv-checkin-pin"><MapPin aria-hidden="true" /></span>
+                      <span className="cv-checkin-place-copy">{t('checkins.choose_location')}</span>
+                    </>
+                  )}
+                  <ChevronRight aria-hidden="true" />
+                </button>
+                {location && <button type="button" className="cv-icon-button" aria-label={t('profile.clear_location')}
+                  onClick={() => setLocation(null)}><X aria-hidden="true" /></button>}
+              </div>
+            )}
             {composerAttachment}
 
             {/* Main Content Area */}
-            <div className={`py-2 w-full max-w-full flex-shrink-0 !z-0`}>
+            <div className={isCheckIn ? 'cv-checkin-caption' : 'py-2 w-full max-w-full flex-shrink-0 !z-0'}>
            
    
                     <div className="w-full max-w-full">
@@ -1708,18 +1732,24 @@ const CreatePost: React.FC<CreatePostProps> = ({
                           <StickerPlugin />
                           <NewMentionsPlugin />
 
-                          <div className="-mx-2 mt-1">
+                          <div hidden={isCheckIn && !showFormatting} className={isCheckIn ? 'cv-checkin-formatting' : '-mx-2 mt-1'}>
                             <ToolbarPluginWrapper setEditorInstance={setEditorInstance} />
                           </div>
 
-                          <div className={compact ? 'relative' : undefined}>
+                          <div className={isCheckIn ? 'cv-checkin-text' : compact ? 'relative' : undefined}>
+                          {isCheckIn && <button type="button" className="cv-icon-button cv-checkin-format" title={t('checkins.format_text')}
+                            aria-label={t('checkins.format_text')} aria-expanded={showFormatting}
+                            onMouseDown={event => event.preventDefault()} onClick={() => setShowFormatting(open => !open)}>
+                            <Type aria-hidden="true" />
+                          </button>}
                           <RichTextPlugin
 
                             contentEditable={
                               <ContentEditable
                                 className="editor-input lexical-editor py-4 px-0"
+                                aria-label={isCheckIn ? resolvedPlaceholder : undefined}
                                 style={{
-                                  minHeight: isFullScreen ? '50dvh' : compact ? '64px' : '140px',
+                                  minHeight: isFullScreen ? '50dvh' : isCheckIn ? 'var(--checkin-caption-height, 64px)' : compact ? '64px' : '140px',
                                   maxHeight: compact && !isFullScreen ? '120px' : '100%',
                                   overflowY: compact && !isFullScreen ? 'auto' : undefined,
                                   wordWrap: 'break-word',
@@ -1749,7 +1779,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
             <div className={`w-full scrollbar-hide`}>
               <AnimatePresence>
-                {(selectedImages.length > 0 || selectedVideos.length > 0 || location || polls.length > 0 || isEventActive || emojiPanelTab !== null || isLocationPickerOpen || isYouTubePickerOpen) && (
+                {(selectedImages.length > 0 || selectedVideos.length > 0 || (!isCheckIn && (location || isLocationPickerOpen)) || polls.length > 0 || isEventActive || emojiPanelTab !== null || isYouTubePickerOpen) && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
@@ -2304,7 +2334,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
                     )}
 
                     {/* Apple-Level Premium Location Display */}
-                    {location && (
+                    {!isCheckIn && location && (
                       <motion.div
                         initial={{ opacity: 0, y: 20, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -2821,7 +2851,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
                     </AnimatePresence>
 
                     <AnimatePresence>
-                      {isLocationPickerOpen && (
+                      {!isCheckIn && isLocationPickerOpen && (
                         <motion.div
                           initial={{ opacity: 0, y: 20 }}
                           animate={{ opacity: 1, y: 0 }}
@@ -2918,7 +2948,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
                           >
                             <Search className={`w-4 h-4 ${theme === 'dark' ? 'text-white/60' : 'text-gray-500'}`} />
                             <input
-                              ref={locationSearchRef}
                               aria-label={t('places.search_placeholder')}
                               value={locationQuery}
                               onChange={(e) => setLocationQuery(e.target.value)}
@@ -3049,11 +3078,10 @@ const CreatePost: React.FC<CreatePostProps> = ({
           </div>
 
           {submissionFailed && <p role="alert" className="cv-field-error px-3">{t('chat_actions.action_failed')}</p>}
-          <div className={`w-full flex items-center py-2 px-2`}>
-            <div className="flex-1 overflow-y-hidden overflow-x-auto scrollbar-hide">
+          <div className={isCheckIn ? 'cv-checkin-actions' : 'w-full flex items-center py-2 px-2'}>
+            <div className={isCheckIn ? 'cv-checkin-tools' : 'flex-1 overflow-y-hidden overflow-x-auto scrollbar-hide'}>
               <div className="flex items-center gap-1 sm:gap-1.5 px-1">
                 {[
-                  ...(isCheckIn ? [locationTool] : []),
                   { icon: Image, action: () => fileInputRef.current?.click(), label: tp('toolbar_image', 'Image'), active: false },
                   { icon: Video, action: () => videoInputRef.current?.click(), label: tp('toolbar_video', 'Video'), active: false },
                   {
@@ -3090,12 +3118,13 @@ const CreatePost: React.FC<CreatePostProps> = ({
                     aria-expanded={icon === MapPin ? isLocationPickerOpen : undefined}
                     onClick={action}
                     title={label}
-                    className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0 ${active
+                    aria-pressed={isCheckIn && [Smile, BarChart3, Clapperboard].includes(icon) ? active : undefined}
+                    className={isCheckIn ? 'cv-icon-button' : `w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0 ${active
                       ? theme === 'dark' ? 'bg-white text-black' : 'bg-black text-white'
                       : theme === 'dark' ? 'text-white/60 hover:text-white hover:bg-white/10' : 'text-gray-500 hover:text-gray-900 hover:bg-black/5'
                       }`}
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
+                    whileHover={isCheckIn ? undefined : { scale: 1.1 }}
+                    whileTap={isCheckIn ? undefined : { scale: 0.9 }}
                   >
                     {typeof icon === 'string' ? (
                       <span className={`text-sm font-bold ${active ? '' : 'opacity-80'}`}>{icon}</span>
@@ -3109,15 +3138,17 @@ const CreatePost: React.FC<CreatePostProps> = ({
               </div>
             </div>
  
-            <div className="flex flex-col items-end gap-2 sm:gap-3 pl-2 sm:pl-3 flex-shrink-0">
+            <div className={isCheckIn ? 'cv-checkin-publish' : 'flex flex-col items-end gap-2 sm:gap-3 pl-2 sm:pl-3 flex-shrink-0'}>
               <motion.button
+                type="button"
                 onClick={handleSubmit}
-                disabled={isSubmitting || (isCheckIn ? !location : !hasEditorContent && selectedImages.length === 0 && selectedVideos.length === 0 && polls.length === 0 && !isEventActive)} className={`px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 disabled:cursor-not-allowed ${theme === 'dark'
+                disabled={isSubmitting || (isCheckIn ? !location : !hasEditorContent && selectedImages.length === 0 && selectedVideos.length === 0 && polls.length === 0 && !isEventActive)}
+                className={isCheckIn ? 'cv-btn cv-btn-primary cv-checkin-submit' : `px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 disabled:cursor-not-allowed ${theme === 'dark'
                   ? 'bg-white text-black disabled:bg-gray-800 disabled:text-gray-500'
                   : 'bg-black text-white disabled:bg-gray-200 disabled:text-gray-500'
                   }`}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+                whileHover={isCheckIn ? undefined : { scale: 1.05 }}
+                whileTap={isCheckIn ? undefined : { scale: 0.95 }}
               >
                 {isSubmitting ? (
                   <span className="inline-flex items-center gap-2">
@@ -3145,6 +3176,29 @@ const CreatePost: React.FC<CreatePostProps> = ({
           </div>
         </div>
       </motion.div>
+      {isCheckIn && isLocationPickerOpen && (
+        <Sheet isOpen className="cv-panel-sheet cv-checkin-location-sheet" title={locationTool.label} onClose={() => setIsLocationPickerOpen(false)}>
+          <div className="cv-form-field">
+            <input type="search" aria-label={t('places.search_placeholder')} placeholder={t('places.search_placeholder')}
+              value={locationQuery} onChange={event => setLocationQuery(event.target.value)} autoComplete="off" />
+          </div>
+          <GroupedSection>
+            <ListRow icon={<Navigation />} title={t(isGettingLocation ? 'create_post.location_getting' : 'create_post.location_current')}
+              onClick={isGettingLocation ? undefined : getCurrentLocation} />
+          </GroupedSection>
+          {locationPreview && <div className="cv-checkin-preview" aria-hidden="true"><div ref={pickerMapRef} /></div>}
+          {(hasLocationQuery ? isLocationSearching : isNearbyLoading) ? (
+            <p role="status">{t('places.loading')}</p>
+          ) : (hasLocationQuery ? locationSearchError : nearbyError) ? (
+            <p role="alert" className="cv-field-error">{t('chat_actions.action_failed')}</p>
+          ) : displayedPlaces.length ? (
+            <GroupedSection>
+              {displayedPlaces.map(place => <ListRow key={place.key} icon={<MapPin />} title={place.title}
+                description={place.subtitle} onClick={() => handleLocationPick(place.address, place.lat, place.lng)} />)}
+            </GroupedSection>
+          ) : hasLocationQuery && <AnimatedEmptyState compact title={t('places.no_places')} />}
+        </Sheet>
+      )}
     </div>
   );
 };

@@ -169,11 +169,77 @@
 
 .cv-sheet.cv-panel-sheet.cv-profile-preview { width: min(40rem, calc(100vw - 16px)); height: calc(var(--cv-viewport-height, 100dvh) - 24px); max-height: 92dvh; }
 .cv-profile-preview > .cv-sheet-body { padding: 0; overflow-y: auto; overscroll-behavior: contain; }
-.cv-bubble-selection { position: absolute; inset-inline: 0; bottom: var(--tg-unit); margin-inline: auto; width: min(22rem, calc(100% - var(--tg-unit))); }
-@media (max-width: 1279px) {
-  .cv-app-shell[data-tab-bar='true'] .cv-bubble-selection { bottom: calc(var(--cv-tab-height) + var(--tg-unit) * .5); }
-}
-
 .cv-photo-request-notice { display: flex; align-items: center; flex-shrink: 0; padding-inline: max(.5rem, (100% - 38rem) / 2); color: var(--cv-neutral-1); background: var(--cv-popup-surface); }
 .cv-photo-request-notice > .cv-list-hover { display: flex; align-items: center; gap: .588rem; flex: 1; min-width: 0; min-height: 44px; padding: .471rem; text-align: start; font-weight: 500; font-size: .882rem; border-radius: var(--tg-radius-control); overflow-wrap: anywhere; }
 .cv-photo-request-notice svg { color: var(--cv-action-tint); }
+
+/* Check-in uses a single editing surface with a separate, scrollable tag library. */
+.cv-sheet.cv-panel-sheet:is(.cv-checkin-selector-sheet, .cv-checkin-library, .cv-checkin-location-sheet) {
+  --checkin-pad: clamp(.705rem, 3vw, 1.176rem);
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(var(--cv-viewport-height, 100dvh) - 2rem);
+  border-radius: var(--cv-popup-card-radius);
+}
+.cv-sheet.cv-panel-sheet.cv-checkin-library { height: min(40rem, 82dvh); }
+.cv-checkin-library > .cv-sheet-body { flex: 1; gap: .47rem; padding-inline: var(--checkin-pad); }
+.cv-checkin-library .cv-panel-header-action { min-height: 44px; min-width: 44px; font-size: .94rem; font-weight: 600; }
+.cv-checkin-location-sheet > .cv-sheet-body { overflow-y: auto; overscroll-behavior: contain; }
+.cv-checkin-location-sheet > .cv-sheet-body > * { flex-shrink: 0; }
+.cv-checkin-selector-sheet > .cv-sheet-header, .cv-checkin-library > .cv-sheet-header {
+  display: grid; grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
+  padding: .35rem var(--checkin-pad); gap: .47rem;
+}
+.cv-checkin-selector-sheet > .cv-sheet-header h2, .cv-checkin-library > .cv-sheet-header h2 { font-size: 1.059rem; font-weight: 600; text-align: center; }
+.cv-checkin-audience { display: flex; justify-self: end; gap: .3rem; align-items: center; color: var(--cv-neutral-2); font-size: .823rem; overflow-wrap: anywhere; }
+.cv-checkin-audience svg { flex: none; width: .941rem; height: .941rem; }
+.cv-checkin-selector-sheet > .cv-sheet-body { padding: 0; gap: 0; }
+.cv-checkin-selector-sheet > .cv-sheet-body, .cv-create-post-integrated, .cv-create-post-integrated > div, .cv-create-post-integrated > div > div {
+  display: flex; flex-direction: column; min-height: 0; min-width: 0;
+}
+.cv-checkin-selector-sheet .cv-create-post-integrated { background: var(--cv-popup-background); }
+.cv-checkin-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: var(--checkin-pad); }
+.cv-checkin-place { display: flex; align-items: center; padding-inline-end: .35rem; border-radius: var(--tg-radius-control); background: var(--cv-popup-surface); }
+.cv-checkin-location { min-width: 0; flex: 1; display: flex; align-items: center; gap: .705rem; padding: .588rem; text-align: start; border-radius: inherit; }
+.cv-checkin-location:is(:hover,:focus-visible,:active) { background: var(--cv-list-hover); }
+.cv-checkin-location > svg { flex: none; width: 1.12rem; height: 1.12rem; color: var(--cv-neutral-2); }
+.cv-checkin-pin, .cv-checkin-minimap { flex: none; width: 2.59rem; height: 2.59rem; border-radius: .823rem; }
+.cv-checkin-pin { display: grid; place-items: center; background: var(--cv-list-pressed); color: var(--color-brand); }
+.cv-checkin-minimap, .cv-checkin-preview { isolation: isolate; overflow: hidden; background: var(--cv-surface-2); }
+.cv-checkin-minimap { pointer-events: none; }
+.cv-checkin-preview { height: min(8rem, 20dvh); border-radius: var(--tg-radius-control); }
+.cv-checkin-place-copy { min-width: 0; flex: 1; font-size: .941rem; color: var(--cv-neutral-1); font-weight: 500; }
+.cv-checkin-place-copy bdi { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-checkin-place-copy bdi + bdi { font-size: .823rem; color: var(--cv-neutral-2); font-weight: 400; }
+.cv-checkin-caption { padding-top: .705rem; }
+.cv-checkin-text { position: relative; padding-inline: .823rem 48px; background: var(--cv-popup-surface); border-radius: var(--tg-radius-control); }
+.cv-checkin-text .lexical-editor { padding-block: .706rem; font-size: 1rem; color: var(--cv-neutral-1); }
+.cv-checkin-text .editor-placeholder { top: .706rem !important; left: .823rem !important; padding: 0; width: auto; max-width: calc(100% - 64px); height: auto; font-size: 1rem; color: var(--cv-neutral-2); }
+.cv-checkin-text:dir(rtl) .editor-placeholder { left: auto !important; right: .823rem; }
+.cv-checkin-text .cv-checkin-format { position: absolute; inset-inline-end: 2px; top: 2px; }
+.cv-checkin-text .cv-checkin-format[aria-expanded='true'], .cv-checkin-actions [aria-pressed='true'] { background: var(--cv-list-pressed); color: var(--color-brand); }
+.cv-checkin-formatting { padding-bottom: .47rem; }
+.cv-checkin-actions { display: flex; flex-shrink: 0; align-items: center; padding: .588rem var(--checkin-pad) max(.588rem, env(safe-area-inset-bottom)); gap: .47rem; }
+.cv-checkin-tools { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.cv-checkin-tools > div { padding: 0; gap: .118rem; }
+.cv-checkin-actions .cv-icon-button { width: 44px; height: 44px; flex: none; }
+.cv-checkin-actions svg, .cv-checkin-text .cv-icon-button svg { width: 1.235rem; height: 1.235rem; flex: none; }
+.cv-checkin-publish { min-width: 0; max-width: 45%; }
+.cv-checkin-actions .cv-checkin-submit {
+  min-width: 44px; min-height: 44px; padding: .47rem 1.176rem; font-size: .941rem; font-weight: 600;
+  border-radius: 2rem; background: var(--color-brand); color: white; overflow-wrap: anywhere; white-space: normal;
+}
+.cv-checkin-actions .cv-checkin-submit:disabled { background: var(--cv-list-hover); color: var(--cv-neutral-2); cursor: default; opacity: 1; }
+@media (max-width: 600px) {
+  .cv-sheet.cv-panel-sheet:is(.cv-checkin-selector-sheet, .cv-checkin-library, .cv-checkin-location-sheet) {
+    width: 100%; max-height: calc(var(--cv-viewport-height, 100dvh) - env(safe-area-inset-top)); margin: auto 0 0;
+    border-radius: var(--cv-popup-card-radius) var(--cv-popup-card-radius) 0 0;
+  }
+  .cv-checkin-actions .cv-checkin-submit { padding-inline: .823rem; }
+  .cv-checkin-tools > div { gap: 0; }
+  .cv-checkin-library > .cv-sheet-body, .cv-checkin-location-sheet > .cv-sheet-body { padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 640px) {
+  .cv-sheet.cv-checkin-selector-sheet { --checkin-caption-height: 48px; }
+  .cv-checkin-caption { padding-top: .35rem; }
+  .cv-checkin-actions { padding-top: .235rem; padding-bottom: max(.235rem, env(safe-area-inset-bottom)); }
+}

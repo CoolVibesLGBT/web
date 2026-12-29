@@ -116,7 +116,12 @@ export function Sheet({ isOpen, onClose, title, children, actions, variant = 'sh
     return () => { if (dialog.open) dialog.close() }
   }, [isOpen])
   return (
-    <dialog ref={ref} className={`cv-sheet cv-sheet-${variant} ${className}`} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onClose() }} onClick={event => {
+    <dialog ref={ref} className={`cv-sheet cv-sheet-${variant} ${className}`} aria-labelledby={titleId} onCancel={event => {
+      // React also delivers a nested dialog's cancel event to its parent.
+      if (event.target !== event.currentTarget) return
+      event.preventDefault()
+      onClose()
+    }} onClick={event => {
       if (event.target !== event.currentTarget) return
       const rect = event.currentTarget.getBoundingClientRect()
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose()

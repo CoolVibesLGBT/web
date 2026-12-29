@@ -1,6 +1,6 @@
 import './premium.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Compass, CreditCard, Crown, RefreshCw, Users, Video } from 'lucide-react'
+import { Check, CreditCard, Crown, RefreshCw, Users, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GroupedSection, ListRow, NavigationBar, usePageBack } from '@/components/ui/Interface'
 import { useAuth } from '@/contexts/AuthContext'
@@ -124,7 +124,6 @@ function AccountPremium() {
         {premiumFeatureEnabled && (
           <GroupedSection title={t('premium.whats_included')}>
             <ListRow icon={<Video />} title={t('premium.live_create_highlight_1')} description={t('premium.live_create_highlight_2')} />
-            <ListRow icon={<Compass />} title={t('premium.nearby_highlight_1')} />
             <ListRow icon={<Users />} title={t('premium.profile_engagements_highlight_1')} />
           </GroupedSection>
         )}

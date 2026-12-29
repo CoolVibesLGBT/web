@@ -24,7 +24,6 @@ const ClassifiedsScreen = lazy(() => import('./screens/ClassifiedsScreen'));
 const ClassifiedDetailScreen = lazy(() => import('./screens/ClassifiedDetailScreen'));
 const SettingsScreen = lazy(() => import('./screens/SettingsScreen'));
 const LandingPage = lazy(() => import('./screens/LandingPage'));
-const TestPage = lazy(() => import('./screens/TestPage'));
 const PremiumScreen = lazy(() => import('./screens/PremiumScreen'));
 const PostDetails = lazy(() => import('./screens/PostDetails'));
 const WalletScreen = lazy(() => import('./screens/WalletScreen'));
@@ -118,7 +117,6 @@ const PROTECTED_SINGLE_SEGMENT_ROUTES = new Set([
   'referrals',
   'search',
   'settings',
-  'testpage',
   'wallet',
 ]);
 
@@ -276,7 +274,7 @@ function AppContent() {
   }, []);
   const shouldShowRightSidebar = !Array.from(rightSidebarHiddenPaths).some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
 
-  // Nearby'nin bubble/map, Places'in ve Check-In'in de map gibi immersive
+  // Nearby'nin map, Places'in ve Check-In'in de map gibi immersive
   // (tam ekran) görünümlerindeyken sol/sağ navigasyon rail'leri haritanın
   // arkasında kalıp tıklanamaz hale gelmesin diye tamamen kaldırılıyor — her
   // ekran da kendi 'cv:*-controls-state' eventiyle hangi modda olduğunu
@@ -287,7 +285,7 @@ function AppContent() {
     const handleNearbyControlsState = (event: Event) => {
       const detail = (event as CustomEvent<{ viewMode?: string } | null>).detail;
       const mode = detail?.viewMode;
-      setIsNearbyImmersiveView(mode === 'map' || mode === 'bubble');
+      setIsNearbyImmersiveView(mode === 'map');
     };
     window.addEventListener('cv:nearby-controls-state', handleNearbyControlsState);
     return () => window.removeEventListener('cv:nearby-controls-state', handleNearbyControlsState);
@@ -444,13 +442,6 @@ function AppContent() {
       return (
         <ProtectedRoute>
           <HomeScreen />
-        </ProtectedRoute>
-      );
-    }
-    if (path === '/testpage') {
-      return (
-        <ProtectedRoute>
-          <TestPage key={viewerId} />
         </ProtectedRoute>
       );
     }
@@ -942,10 +933,10 @@ function AppContent() {
   const isGuestProfile = isAuthReady && !isAuthenticated && isProfileShellRoute && !isAuthGateRoute;
   const showLeftRail = showShellHud && (isAuthenticated || isGuestProfile);
   const showRightRail = showLeftRail && shouldShowRightSidebar;
-  // Nearby (bubble/map), Places (map) ve Check-In (map) gibi immersive
+  // Nearby (map), Places (map) ve Check-In (map) gibi immersive
   // görünümlerdeyken rail'in GENİŞLİĞİ (dolayısıyla ana içeriğin/üst bardaki
   // tab'ların yatay konumu) sabit kalsın diye aside kaldırılmıyor; sadece
-  // içindeki nav içeriği gizlenip arkadaki tam ekran harita/bubble görünür
+  // içindeki nav içeriği gizlenip arkadaki tam ekran harita görünür
   // hale geliyor.
   const hideImmersiveRailContent =
     (normalizedPath === '/nearby' && isNearbyImmersiveView) ||
@@ -963,7 +954,7 @@ function AppContent() {
     // gizleyen rotalar: mesajlar, harita/liste görünümleri vb.) 600px'lik
     // feed kolonuna sıkışmamalı — aksi halde çok-sütunlu içerik kırık/boş
     // alanlı görünür. Dar, tek-sütun ekranlar (Ana Sayfa, Ayarlar, Profil…)
-    // bu sınırı korur. Nearby immersive (bubble/map) modundayken de bölücü
+    // bu sınırı korur. Nearby immersive (map) modundayken de bölücü
     // çizgiler (border-x) ve 600px sınırı kaldırılır — arka plan tam ekran
     // bleed yapar.
     ? 'min-h-0 flex-1 min-w-0 overflow-hidden'

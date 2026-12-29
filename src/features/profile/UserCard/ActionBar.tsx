@@ -17,7 +17,7 @@ type Person = {
   displayname?: string
   viewer_reaction?: string
 }
-type Mode = 'list' | 'compact' | 'card' | 'bubble' | 'profile'
+type Mode = 'list' | 'compact' | 'card' | 'profile'
 export type ReactionChange = (id: string, reaction: 'like' | 'dislike' | '') => void
 type Props = { user: Person; mode: Mode; canMessage?: boolean; onReactionChange?: ReactionChange }
 type Action = 'message' | 'like' | 'dislike' | 'block'
@@ -46,7 +46,7 @@ function PersonActions({ id, user, mode, canMessage = true, onReactionChange }: 
   }, [])
   const name = user.displayname || user.username || t('app.someone')
   const profile = mode === 'profile'
-  const expanded = mode === 'list' || mode === 'bubble'
+  const expanded = mode === 'list'
   const busy = pending !== null
   const showDislikeBadge = !expanded && !profile && reaction === 'dislike'
 

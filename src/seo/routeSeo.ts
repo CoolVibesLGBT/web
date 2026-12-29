@@ -65,7 +65,6 @@ export const NOINDEX_PREFIXES = [
   '/nearby',
   '/premium',
   '/splash',
-  '/testpage',
   '/ref/',
 ]
 

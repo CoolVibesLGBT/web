@@ -3,12 +3,12 @@
   "tag_count": 84,
   "asset_count": 168,
   "checks": [
-    "84 distinct non-overlapping circular picker positions",
+    "84 unique tag names",
     "React artwork serialization and responsive sources",
     "legacy icon-name fallback",
     "invalid URL/slug fallback",
-    "real initial-sync Icon/Thumb paths",
+    "local catalog Icon/Thumb paths",
     "168 real AVIF HTTP responses and file-weight limits"
   ],
-  "browser": "not verified: installed Chrome and Chromium abort at startup in this environment"
+  "browser": "See checkin-artwork-checks.json for the browser suite"
 }

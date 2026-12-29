@@ -5,18 +5,13 @@ import ViewTabs from '@/components/ui/ViewTabs';
 import { Sheet } from '@/components/ui/Interface';
 import RouteLoader from '@/components/ui/RouteLoader';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
-import { Grid, List, Square, RefreshCw, Map as MapIcon, Bubbles } from 'lucide-react';
+import { Grid, List, Square, RefreshCw, Map as MapIcon } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
-import { useSettings } from '../contexts/SettingsContext';
 import type { ReactionChange } from '@/features/profile/UserCard/ActionBar';
 import { UserCard } from '../features/profile/UserCard';
 import { api } from '../services/api';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from '@/router';
-import { usePremiumAccess } from '@/hooks/usePremiumAccess';
-import { PremiumGateModal } from '@/components/premium/PremiumGate';
 
-import BubbleView from '../features/post/BubbleView';
 import ProfileScreen from './ProfileScreen';
 import FeatureAdCard from '@/components/ads/FeatureAdCard';
 import { isFeatureEnabled } from '@/config/featureFlags';
@@ -24,30 +19,26 @@ import { isFeatureEnabled } from '@/config/featureFlags';
 type MapComponentType = typeof import('../features/map/Map').default;
 
 type NearbyRequest = 'refresh' | 'more' | 'map';
-type NearbyViewMode = 'bubble' | 'grid' | 'list' | 'card' | 'map';
+type NearbyViewMode = 'grid' | 'list' | 'card' | 'map';
 
 const DEFAULT_NEARBY_LIMIT = 50;
 const NEARBY_VIEW_MODE_STORAGE_KEY = 'nearbyViewMode';
-const NEARBY_VIEW_MODES: NearbyViewMode[] = ['bubble', 'grid', 'list', 'card', 'map'];
+const NEARBY_VIEW_MODES: NearbyViewMode[] = ['grid', 'list', 'card', 'map'];
 
 const isNearbyViewMode = (value: unknown): value is NearbyViewMode => (
   typeof value === 'string' && (NEARBY_VIEW_MODES as string[]).includes(value)
 );
 
-const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView }) => {
+const NearbyScreen: React.FC = () => {
   const { theme } = useTheme();
-  const { setViewMode: persistGlobalViewMode } = useSettings();
   const { t } = useTranslation('common');
-  const navigate = useNavigate();
-  const { isPremiumRequired } = usePremiumAccess();
 
-  const [viewMode, setNearbyViewMode] = useState<NearbyViewMode>(() => {
-    if (initialView) return initialView === 'bubble' && isPremiumRequired ? 'grid' : initialView;
+  const [viewMode, setViewMode] = useState<NearbyViewMode>(() => {
     if (typeof window === 'undefined') {
       return 'grid';
     }
     try {
-      const savedMode = window.localStorage.getItem(NEARBY_VIEW_MODE_STORAGE_KEY);
+      const savedMode = window.localStorage.getItem(NEARBY_VIEW_MODE_STORAGE_KEY) ?? window.localStorage.getItem('viewMode');
       return isNearbyViewMode(savedMode) ? savedMode : 'grid';
     } catch { return 'grid' }
   });
@@ -56,7 +47,6 @@ const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView 
   const [loadingMore, setLoadingMore] = useState(false);
   const [failedRequest, setFailedRequest] = useState<NearbyRequest | null>(null);
   const [MapComponent, setMapComponent] = useState<MapComponentType | null>(null);
-  const [premiumBlockedMode, setPremiumBlockedMode] = useState<'bubble' | null>(null);
 
   const request = useRef<AbortController | null>(null);
   const blocked = useRef(new Set<string>());
@@ -76,20 +66,17 @@ const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView 
   }, []);
   const adsInNearbyEnabled = useMemo(() => isFeatureEnabled('ads_in_nearby'), []);
 
-  const setViewMode = useCallback((nextMode: NearbyViewMode) => {
-    setNearbyViewMode(nextMode);
-    persistGlobalViewMode(nextMode);
-    if (typeof window !== 'undefined') {
-      try { window.localStorage.setItem(NEARBY_VIEW_MODE_STORAGE_KEY, nextMode); } catch { /* Session-only view preference. */ }
-    }
-  }, [persistGlobalViewMode]);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(NEARBY_VIEW_MODE_STORAGE_KEY, viewMode);
+      window.localStorage.removeItem('viewMode');
+    } catch { /* Session-only view preference. */ }
+  }, [viewMode]);
 
   const isMapView = viewMode === 'map';
-  const isBubbleView = viewMode === 'bubble';
-  const isImmersiveView = isMapView || isBubbleView;
   const rowSize = viewMode === 'list' ? 1 : columns;
-  const rows = useMemo(() => isImmersiveView ? [] : nearbyRows(results.users, rowSize, adsInNearbyEnabled),
-    [adsInNearbyEnabled, isImmersiveView, rowSize, results.users]);
+  const rows = useMemo(() => isMapView ? [] : nearbyRows(results.users, rowSize, adsInNearbyEnabled),
+    [adsInNearbyEnabled, isMapView, rowSize, results.users]);
 
 
   // Size virtual rows from the actual results area, including sidebars and text zoom.
@@ -200,23 +187,6 @@ const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView 
     void fetchNearbyUsers('map', { latitude, longitude: wrapped });
   }, [fetchNearbyUsers]);
 
-  const handleChangeViewMode = useCallback((nextMode: NearbyViewMode) => {
-    const isPremiumMode = nextMode === 'bubble';
-    if (isPremiumMode && isPremiumRequired) {
-      setPremiumBlockedMode(nextMode);
-      return;
-    }
-    setPremiumBlockedMode(null);
-    setViewMode(nextMode);
-  }, [isPremiumRequired, setViewMode]);
-
-  useEffect(() => {
-    if (!isPremiumRequired) return;
-    if (viewMode === 'bubble') {
-      setViewMode('grid');
-    }
-  }, [isPremiumRequired, setViewMode, viewMode]);
-
   const publishNearbyControlsState = useCallback(() => {
     if (typeof window === 'undefined') return;
     window.dispatchEvent(new CustomEvent('cv:nearby-controls-state', {
@@ -224,10 +194,9 @@ const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView 
         viewMode,
         resultCount: results.users.length,
         isLoading: loadingUsers || loadingMore,
-        isPremiumRequired,
       },
     }));
-  }, [isPremiumRequired, loadingMore, loadingUsers, results.users.length, viewMode]);
+  }, [loadingMore, loadingUsers, results.users.length, viewMode]);
 
   useEffect(() => {
     publishNearbyControlsState();
@@ -259,7 +228,7 @@ const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView 
     const handleViewMode = (event: Event) => {
       const mode = (event as CustomEvent<{ viewMode?: NearbyViewMode }>).detail?.viewMode;
       if (isNearbyViewMode(mode)) {
-        handleChangeViewMode(mode);
+        setViewMode(mode);
       }
     };
 
@@ -270,7 +239,7 @@ const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView 
       window.removeEventListener('cv:nearby-set-view-mode', handleViewMode);
       window.removeEventListener('cv:nearby-refresh', handleRefresh);
     };
-  }, [handleChangeViewMode, handleRefresh]);
+  }, [setViewMode, handleRefresh]);
 
   const hasNearbyUsers = results.users.length > 0;
   const loading = !hasRequestedNearby || loadingUsers || loadingMore;
@@ -286,36 +255,18 @@ const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView 
       }}>{t('nearby.try_again')}</button>
     </div>
   ) : loadingMap || (!hasNearbyUsers && loading) ? <RouteLoader /> : !hasNearbyUsers ? (
-    <AnimatedEmptyState compact={isImmersiveView} title={t('chat_actions.no_people')}>
+    <AnimatedEmptyState compact={isMapView} title={t('chat_actions.no_people')}>
       <button type="button" className="cv-btn cv-btn-secondary" onClick={handleRefresh}>
         {t('nearby.refresh')}
       </button>
     </AnimatedEmptyState>
   ) : null;
 
-  const premiumGateCopy = useMemo(() => ({
-    badge: t('premium.gate_badge', { defaultValue: 'Premium Access' }),
-    title: t('premium.nearby_title', { defaultValue: 'Bubble view requires Premium' }),
-    description: t('premium.nearby_description', {
-      defaultValue: 'Upgrade to Premium to unlock Bubble discovery mode in Nearby.',
-    }),
-    highlights: [
-      t('premium.nearby_highlight_1', { defaultValue: 'Unlock Bubble view' }),
-      t('premium.nearby_highlight_2', { defaultValue: 'Access premium discovery surfaces' }),
-    ],
-    cta: t('premium.upgrade_cta', { defaultValue: 'Upgrade to Premium' }),
-    dismiss: t('premium.dismiss_cta', { defaultValue: 'Maybe later' }),
-    footnote: t('premium.gate_note', {
-      defaultValue: 'You can manage your plan anytime from account settings.',
-    }),
-  }), [t]);
-
   return (
-    <div ref={setScrollParent} className={isImmersiveView ? 'relative h-full overflow-hidden' : 'skyline-page-scroll'}>
-      {isImmersiveView && (
+    <div ref={setScrollParent} className={isMapView ? 'relative h-full overflow-hidden' : 'skyline-page-scroll'}>
+      {isMapView && (
         <div className="fixed inset-0 z-0">
-          {isMapView && MapComponent && <MapComponent locations={results.users} onMarkerClick={handleMarkerClick} onMapMoveEnd={handleMapMoveEnd} />}
-          {isBubbleView && <BubbleView users={results.users} onUserSelect={handleMarkerClick} onReactionChange={handleReaction} />}
+          {MapComponent && <MapComponent locations={results.users} onMarkerClick={handleMarkerClick} onMapMoveEnd={handleMapMoveEnd} />}
         </div>
       )}
 
@@ -325,11 +276,10 @@ const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView 
           { id: 'list', icon: <List />, label: t('nearby.view_list') },
           { id: 'map', icon: <MapIcon />, label: t('nearby.view_map') },
           { id: 'card', icon: <Square />, label: t('nearby.view_card') },
-          { id: 'bubble', icon: <Bubbles />, label: t('nearby.view_bubble'), locked: isPremiumRequired },
-        ]} activeId={viewMode} onSelect={handleChangeViewMode} label={t('app.nav.nearby')} />
+        ]} activeId={viewMode} onSelect={setViewMode} label={t('app.nav.nearby')} />
       </div>
 
-      <div className="cv-discovery-panel" data-immersive={isImmersiveView || undefined}>
+      <div className="cv-discovery-panel" data-immersive={isMapView || undefined}>
         {hasNearbyUsers && !failedMap && (!failedRequest || showFooterError) && (
           <div className="cv-discovery-summary">
             <span role="status">{loadingUsers ? t('nearby.loading_users') : t('nearby.people_nearby', { count: results.users.length })}</span>
@@ -340,7 +290,7 @@ const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView 
           </div>
         )}
 
-        {isImmersiveView ? (
+        {isMapView ? (
           status && <div className="cv-discovery-overlay">{status}</div>
         ) : (
           <div ref={resultsRef} className="cv-people-results" data-layout={viewMode}>
@@ -381,17 +331,6 @@ const NearbyScreen: React.FC<{ initialView?: NearbyViewMode }> = ({ initialView 
           </div>
         )}
       </div>
-
-      <PremiumGateModal
-        open={premiumBlockedMode !== null}
-        theme={theme}
-        copy={premiumGateCopy}
-        onClose={() => setPremiumBlockedMode(null)}
-        onUpgrade={() => {
-          setPremiumBlockedMode(null);
-          navigate('/premium');
-        }}
-      />
 
       {selectedUser && (
         <Sheet isOpen className="cv-panel-sheet cv-profile-preview" onClose={() => setSelectedUser(null)}

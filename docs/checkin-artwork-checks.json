@@ -1,0 +1,62 @@
+{
+  "method": "Chromium fixtures using the local check-in catalog and AVIF files. Intercepted location search and post creation. No live account changes.",
+  "results": [
+    {
+      "width": 320,
+      "language": "tr",
+      "theme": "light",
+      "status": "passed",
+      "checks": [
+        "real AVIF decoding",
+        "shared feed/post renderer",
+        "84 paged circular tags, no overlap, Home/End navigation",
+        "selection and selected thumbnail",
+        "last tag reachable",
+        "optional formatting, nested Escape preserves the draft, location removal, visible submit action and intercepted post payload"
+      ]
+    },
+    {
+      "width": 390,
+      "language": "en",
+      "theme": "dark",
+      "status": "passed",
+      "checks": [
+        "real AVIF decoding",
+        "shared feed/post renderer",
+        "84 paged circular tags, no overlap, Home/End navigation",
+        "selection and selected thumbnail",
+        "last tag reachable",
+        "optional formatting, nested Escape preserves the draft, location removal, visible submit action and intercepted post payload"
+      ]
+    },
+    {
+      "width": 820,
+      "language": "ar",
+      "theme": "dark",
+      "large": true,
+      "status": "passed",
+      "checks": [
+        "real AVIF decoding",
+        "shared feed/post renderer",
+        "84 paged circular tags, no overlap, Home/End navigation",
+        "selection and selected thumbnail",
+        "last tag reachable",
+        "optional formatting, nested Escape preserves the draft, location removal, visible submit action and intercepted post payload"
+      ]
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "theme": "light",
+      "status": "passed",
+      "checks": [
+        "real AVIF decoding",
+        "shared feed/post renderer",
+        "84 paged circular tags, no overlap, Home/End navigation",
+        "selection and selected thumbnail",
+        "last tag reachable",
+        "optional formatting, nested Escape preserves the draft, location removal, visible submit action and intercepted post payload"
+      ]
+    }
+  ]
+}

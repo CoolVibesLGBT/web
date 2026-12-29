@@ -40,7 +40,6 @@
   .cv-person-card[data-view='list'] .cv-person-profile { flex: 1; }
   .cv-person-card[data-view='list'] .cv-person-actions { flex: 0 0 auto; border-top: 0; border-inline-start: 1px solid var(--cv-inner-border); }
 }
-.cv-person-actions[data-mode='bubble'] { width: 100%; grid-template-columns: repeat(4, minmax(44px, 1fr)); border: 0; }
 .cv-person-actions > button:disabled, .cv-person-menu > button:disabled { cursor: wait; opacity: .65; }
 .cv-person-error { grid-column: 1 / -1; padding: .5rem .75rem; color: var(--cv-critical); font-size: .875rem; overflow-wrap: anywhere; }
 

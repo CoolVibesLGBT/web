@@ -1,5 +1,13 @@
 # Web interface design record
 
+## Check-in composer — 2026-12-30
+
+The shared sheet now owns the title, public visibility indicator and close button. The picker shows two rows at a time, with page buttons and keyboard navigation. Selected tags can be removed in place. A count opens the selected subset when the labels would crowd the toolbar. The editor keeps text formatting behind its type button. The location control opens a searchable sheet and the chosen place occupies a thumbnail row with a clear action. Only the central content scrolls when space is tight.
+
+At 320 × 568 the Turkish composer with two tags, a short caption and a chosen location measured 320 × 541 CSS pixels. The same content measured 731 × 605 at 1440 × 900. At a reduced viewport of 390 × 340 the caption remained editable and the submit button remained visible. Escape in the location picker preserved the draft.
+
+[Browser checks](checkin-artwork-checks.json) covered all 84 tags, keyboard access, multiple selections, removal, formatting visibility, location changes and the submitted fields. [Asset checks](checkin-artwork-contract-checks.json) covered both sizes of each illustration. The local fixture served the catalog from the core model and the original AVIF files. Browser tests intercepted place search and post submission. Production data, GPS permissions, map tiles and physical keyboards remain unverified.
+
 ## Discovery reactions, bubble movement and check-in controls — 2026-12-29
 
 Check-in now has one row for Map, List, Refresh and Create. The free-text search field and distance selector were removed. Panning the map exposes the area search. It uses the existing 25 km default and stays applied when switching to the list. Choosing “All” clears the area filter. The composer retains its location picker in the editor toolbar.
