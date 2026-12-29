@@ -79,7 +79,7 @@ export const PremiumGateInline: React.FC<PremiumGateInlineProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+            className={`cv-modal-close ${
               dark ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-black/5 text-black hover:bg-black/10'
             }`}
             aria-label={copy.dismiss || 'Close'}

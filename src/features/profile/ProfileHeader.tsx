@@ -1,11 +1,12 @@
+import AvatarImage from '@/components/ui/AvatarImage'
 import { useState, type ImgHTMLAttributes, type ReactNode } from 'react';
-import { UserRound } from 'lucide-react';
+import type { AvatarUser } from '@/helpers/helpers';
 import './profile.css';
 
 interface ProfileHeaderProps {
   displayName: string;
   username: string;
-  avatarUrl?: string | null;
+  avatarUser?: AvatarUser | null;
   coverUrl?: string | null;
   coverFallbackUrl?: string | null;
   blurMedia?: boolean;
@@ -19,7 +20,7 @@ export function ProfileCoverImage({ src, fallbackUrl, ...props }: ImgHTMLAttribu
   return <img {...props} src={useFallback ? fallbackUrl : src} onError={() => setFailedSource(src)} />;
 }
 
-export default function ProfileHeader({ displayName, username, avatarUrl, coverUrl, coverFallbackUrl, blurMedia, actions, children }: ProfileHeaderProps) {
+export default function ProfileHeader({ displayName, username, avatarUser, coverUrl, coverFallbackUrl, blurMedia, actions, children }: ProfileHeaderProps) {
   return (
     <header className="cv-profile-header">
       {coverUrl && (
@@ -30,9 +31,7 @@ export default function ProfileHeader({ displayName, username, avatarUrl, coverU
       <div className="cv-profile-summary">
         <div className="cv-profile-identity">
           <div className="cv-profile-avatar">
-            {avatarUrl
-              ? <img src={avatarUrl} alt="" width={96} height={96} className={blurMedia ? 'blur-xl' : undefined} />
-              : <UserRound aria-hidden="true" />}
+            <AvatarImage user={avatarUser ?? { displayname: displayName, username }} width={96} height={96} className={blurMedia ? 'blur-xl' : undefined} />
           </div>
           <div className="cv-profile-name">
             <h1><bdi>{displayName || username}</bdi></h1>

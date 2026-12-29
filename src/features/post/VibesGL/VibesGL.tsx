@@ -13,7 +13,7 @@ import { vibesStateAtom, type VibeItem as Vibe } from '@/state/vibes';
 import { VibeItem } from "./VibeItem";
 import NativeVibeMedia from './NativeVibeMedia';
 import { api } from "../../../services/api";
-import { buildSafeURL, getSafeImageURLEx } from "../../../helpers/helpers";
+import { buildSafeURL, avatarURL } from "../../../helpers/helpers";
 import { defaultServiceServerId, serviceURL } from "../../../appSettings";
 import { useWebGLCoverflow } from "../../../hooks/useWebGLCoverflow";
 import { Volume2, VolumeX, Loader2, Sparkles } from "lucide-react";
@@ -43,7 +43,7 @@ function getVibe(post: ReturnType<typeof getTimelinePosts>[number]): Vibe | null
             username: author?.username || '',
             age: author?.age,
             date_of_birth: author?.date_of_birth,
-            avatar: getSafeImageURLEx(author?.public_id, author?.avatar, 'small') ?? undefined,
+            avatar: avatarURL(author),
             author,
         };
     }

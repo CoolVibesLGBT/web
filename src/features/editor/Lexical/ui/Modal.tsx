@@ -1,4 +1,6 @@
 import React from 'react'
+import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 type ModalProps = {
   title?: string
@@ -7,6 +9,7 @@ type ModalProps = {
 }
 
 export default function Modal({ title, onClose, children }: ModalProps) {
+  const { t } = useTranslation('common')
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60" onClick={onClose}>
       <div
@@ -15,11 +18,8 @@ export default function Modal({ title, onClose, children }: ModalProps) {
       >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h2>
-          <button
-            onClick={onClose}
-            className="rounded-full px-3 py-1 text-sm font-semibold text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
-          >
-            Close
+          <button type="button" onClick={onClose} aria-label={t('app.close')} className="cv-icon-button cv-modal-close">
+            <X aria-hidden="true" />
           </button>
         </div>
         <div className="mt-4">{children}</div>

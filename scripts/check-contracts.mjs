@@ -549,23 +549,44 @@ test('user and post reports use canonical IDs, catalog keys and optional Unicode
   assert.equal(requests.length, 4)
 })
 
+const imageHelpers = compile('src/helpers/helpers.tsx', {
+  '../appSettings': { defaultServiceServerId: 0, serviceURL: ['https://api.example.invalid'] },
+  '../platform/runtime': { resolvePublicAssetUrl: path => path },
+})
+
+test('avatar sources prefer usable thumbnails, then originals and local initials', () => {
+  const { avatarSources, avatarURL } = imageHelpers
+  const photo = { avatar: { file: { variants: { image: {
+    small: { url: 'javascript:alert(1)' }, icon: '/icon.jpg', medium: { url: '/medium.jpg' },
+  } }, url: '/original.jpg' } }, profile_image_url: '/original.jpg' }
+  assert.deepEqual([...avatarSources(photo)], ['medium', 'icon', 'original'].map(name => 'https://api.example.invalid/' + name + '.jpg'))
+  assert.equal(avatarURL({ profile_image_url: '/legacy.jpg' }), 'https://api.example.invalid/legacy.jpg')
+  const fallback = avatarURL({ public_id: maxId, displayname: 'Çağla Öztürk' })
+  assert.match(decodeURIComponent(fallback), />ÇÖ<\/text>/)
+  assert(!fallback.includes(maxId))
+  assert.notEqual(fallback, avatarURL({ username: 'member' }))
+  assert(!decodeURIComponent(avatarURL({ username: '<script>alert(1)</script>' })).includes('<script>'))
+})
+
 test('server-rendered discovery cards expose localized controls and never offer self-interaction', () => {
   for (const lang of ['tr', 'ar', 'en']) {
     const locale = JSON.parse(source('src/locales/' + lang + '/common.json'))
     const t = key => key.split('.').reduce((obj, part) => obj?.[part], locale)
     const translate = { useTranslation: () => ({ t }) }
-    const icons = { Heart: 'svg', MessageCircleHeart: 'svg', HeartOff: 'svg', ShieldBan: 'svg', MapPin: 'svg' }
+    const icons = { Heart: 'svg', MessageCircle: 'svg', HeartOff: 'svg', MoreHorizontal: 'svg', MapPin: 'svg' }
+    const avatar = compile('src/components/ui/AvatarImage.tsx', { react: React, 'react/jsx-runtime': jsx, '@/helpers/helpers': imageHelpers })
     const dependencies = { react: React, 'react/jsx-runtime': jsx, 'react-i18next': translate,
-      '@/components/ui/illustratedIcons': icons, './user-card.css': {} }
+      '@/components/ui/illustratedIcons': { ShieldBan: 'svg' }, 'lucide-react': icons,
+      '@/components/ui/AvatarImage': avatar, './user-card.css': {} }
     const bar = compile('src/features/profile/UserCard/ActionBar.tsx', {
-      ...dependencies, 'lucide-react': { MoreHorizontal: 'svg' }, '@/components/ui/Interface': {},
+      ...dependencies, '@/components/ui/Interface': {},
       '@/components/ui/ReportButton': {}, '@/contexts/AuthContext': { useAuth: () => ({ user: { public_id: '22' } }) },
       '@/helpers/publicId': ids, '@/router': { useNavigate: () => () => {} }, '@/services/api': {},
     })
     const view = compile('src/features/profile/UserCard/UserCardView.tsx', { ...dependencies, './ActionBar': bar })
     const render = (id, mode) => renderToStaticMarkup(React.createElement(view.default, {
       user: { public_id: id, username: 'person', displayname: '<member>', is_online: true },
-      viewMode: mode, userAge: '26', location: 'Istanbul', avatarURL: '',
+      viewMode: mode, userAge: '26', location: 'Istanbul',
     }))
     const markup = render(maxId, 'compact')
     assert.equal((markup.match(/<button/g) ?? []).length, 3)

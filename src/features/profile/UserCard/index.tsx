@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { useNavigate } from '@/router'
-import { getSafeImageURLEx, profileAge } from '@/helpers/helpers'
+import { profileAge } from '@/helpers/helpers'
 import UserCardView, { type User } from './UserCardView'
 
 type UserCardProps = {
@@ -15,7 +15,6 @@ export const UserCard = memo(function UserCard({ user, viewMode = 'card' }: User
     user={user}
     viewMode={viewMode}
     handleProfileClick={() => navigate('/' + encodeURIComponent(user.username))}
-    avatarURL={getSafeImageURLEx(user.public_id ?? user.id, user.avatar, 'large')}
     userAge={String(profileAge(user) ?? '')}
     location={location?.trim() ?? ''}
   />

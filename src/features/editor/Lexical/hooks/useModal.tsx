@@ -7,12 +7,15 @@
  */
 
 import React, {useCallback, useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {X} from 'lucide-react';
 import {createPortal} from 'react-dom';
 
 export default function useModal(): [
   React.ReactElement | null,
   (title: string, showModal: (onClose: () => void) => React.ReactElement) => void,
 ] {
+  const {t} = useTranslation('common');
   const [modal, setModal] = useState<React.ReactElement | null>(null);
 
   const showModal = useCallback(
@@ -28,9 +31,11 @@ export default function useModal(): [
                   {title}
                 </h3>
                 <button
+                  type="button"
+                  aria-label={t('app.close')}
                   onClick={onClose}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-                  <i className="icon close">×</i>
+                  className="cv-icon-button cv-modal-close">
+                  <X aria-hidden="true" />
                 </button>
               </div>
               <div className="p-4">
@@ -42,7 +47,7 @@ export default function useModal(): [
         ),
       );
     },
-    [],
+    [t],
   );
 
   return [modal, showModal];

@@ -121,7 +121,7 @@ export function Sheet({ isOpen, onClose, title, children, actions, variant = 'sh
       const rect = event.currentTarget.getBoundingClientRect()
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose()
     }}>
-      <header className="cv-sheet-header">{leading}<h2 id={titleId}>{title}</h2>{!hideCloseButton && <button type="button" className="cv-icon-button" onClick={onClose} aria-label={t('app.close', { defaultValue: 'Close' })}>{closeIcon ?? <X aria-hidden="true" />}</button>}{headerActions}</header>
+      <header className="cv-sheet-header">{leading}<h2 id={titleId}>{title}</h2>{!hideCloseButton && <button type="button" className="cv-icon-button cv-modal-close" onClick={onClose} aria-label={t('app.close', { defaultValue: 'Close' })}>{closeIcon ?? <X aria-hidden="true" />}</button>}{headerActions}</header>
       <div className="cv-sheet-body">{children}</div>
       {actions && <footer className="cv-sheet-actions">{actions}</footer>}
     </dialog>

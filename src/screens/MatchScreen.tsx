@@ -10,7 +10,7 @@ import RouteLoader from '@/components/ui/RouteLoader'
 import ViewTabs from '@/components/ui/ViewTabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { compatibilityLabel, confirmedMatch, matchPage, type MatchCriteria, type MatchDecision, type MatchPage, type MatchProfile, type MatchTab } from '@/features/matches/matchData'
-import { getLocalizedContent, getSafeImageURL, profileAge } from '@/helpers/helpers'
+import { getLocalizedContent, avatarSources, profileAge } from '@/helpers/helpers'
 import { getLanguageTag } from '@/i18n/language'
 import { useLocation, useNavigate } from '@/router'
 import { api } from '@/services/api'
@@ -59,7 +59,7 @@ function MatchFilters({ criteria, onApply, onClose }: {
 
 function MatchPhoto({ profile, large = false }: { profile: MatchProfile; large?: boolean }) {
   const [failed, setFailed] = useState<string>()
-  const url = getSafeImageURL(profile.avatar, large ? 'cover' : 'small')
+  const url = avatarSources(profile, large ? 'cover' : 'small')[0]
   return <span className="cv-person-avatar" aria-hidden="true">
     {url && url !== failed
       ? <img src={url} alt="" draggable={false} loading={large ? 'eager' : 'lazy'} onError={() => setFailed(url)} />

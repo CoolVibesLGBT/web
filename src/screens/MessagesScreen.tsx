@@ -56,7 +56,7 @@ import {
   CircleAlert,
 } from 'lucide-react';
 import { useSocket } from '../contexts/SocketContext';
-import { getSafeImageURLEx, getLocalizedContent } from '../helpers/helpers';
+import { avatarSources, getSafeImageURLEx, getLocalizedContent } from '../helpers/helpers';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
 import { useAtom } from 'jotai';
@@ -1604,7 +1604,7 @@ const MessagesScreen: React.FC = () => {
           const isGroup = chat.type === 'group';
           const displayName = isGroup ? getMessageText({ content: chat.title }, t('messages.groups')) : otherUser?.displayname || otherUser?.username || 'Unknown';
           const username = isGroup ? '' : otherUser?.username || '';
-          const avatar = isGroup ? chat.avatar ? getSafeImageURLEx(chat.id, chat.avatar, 'thumbnail') : null : getSafeImageURLEx(otherUser?.public_id, otherUser?.avatar, "thumbnail");
+          const avatar = isGroup ? chat.avatar ? getSafeImageURLEx(chat.id, chat.avatar, 'thumbnail') : null : avatarSources(otherUser, 'thumbnail')[0] ?? null;
           const avatarLetter = displayName.charAt(0).toUpperCase();
 
           // Telegram-style compact time; use the application's active language.

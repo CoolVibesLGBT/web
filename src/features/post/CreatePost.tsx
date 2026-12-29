@@ -254,6 +254,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const pollsRef = useRef<PollDraft[]>([]);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<Leaflet.Map | null>(null);
+  const locationSearchRef = useRef<HTMLInputElement>(null);
   const pickerMapRef = useRef<HTMLDivElement>(null);
   const pickerMapInstanceRef = useRef<Leaflet.Map | null>(null);
   const [leaflet, setLeaflet] = useState<typeof import('leaflet') | null>(null);
@@ -406,6 +407,11 @@ const CreatePost: React.FC<CreatePostProps> = ({
   }, []);
 
   useEffect(() => {
+    if (isLocationPickerOpen && isCheckIn) {
+      // The picker expands above the toolbar in the scrollable check-in sheet.
+      const frame = requestAnimationFrame(() => locationSearchRef.current?.scrollIntoView({ block: 'center' }));
+      return () => cancelAnimationFrame(frame);
+    }
     if (!isLocationPickerOpen) {
       setLocationQuery('');
       setLocationResults([]);
@@ -419,7 +425,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
       setIsPreviewLocating(false);
       setDidRequestPreview(false);
     }
-  }, [isLocationPickerOpen]);
+  }, [isCheckIn, isLocationPickerOpen]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -1590,6 +1596,13 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
 
 
+  const locationTool = {
+    icon: MapPin,
+    action: () => setIsLocationPickerOpen(open => !open),
+    label: tp('toolbar_location', 'Location'),
+    active: isLocationPickerOpen || !!location,
+  };
+
   return (
     <div style={{
       zIndex: 100,
@@ -1661,7 +1674,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
                   <motion.button
                     type="button"
                     onClick={onClose}
-                    className={`flex items-center justify-center min-w-11 min-h-11 rounded-lg transition-all duration-200 ${theme === 'dark'
+                    className={`cv-modal-close transition-all duration-200 ${theme === 'dark'
                       ? 'text-gray-400 hover:text-white hover:bg-gray-900/50 active:bg-gray-900/50'
                       : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100/60 active:bg-gray-100/60'
                     }`}
@@ -2820,11 +2833,13 @@ const CreatePost: React.FC<CreatePostProps> = ({
                         >
                           <div className="flex items-center justify-between">
                             <div className={`text-sm font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-                              {tp('location_title', 'Location')}
+                              {t('create_post.toolbar_location')}
                             </div>
                             <button
+                              type="button"
+                              aria-label={t('app.close')}
                               onClick={() => setIsLocationPickerOpen(false)}
-                              className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${theme === 'dark'
+                              className={`cv-modal-close transition-all ${theme === 'dark'
                                 ? 'bg-gray-800 text-white/70 hover:text-white'
                                 : 'bg-gray-100 text-gray-600 hover:text-gray-900'
                                 }`}
@@ -2903,9 +2918,11 @@ const CreatePost: React.FC<CreatePostProps> = ({
                           >
                             <Search className={`w-4 h-4 ${theme === 'dark' ? 'text-white/60' : 'text-gray-500'}`} />
                             <input
+                              ref={locationSearchRef}
+                              aria-label={t('places.search_placeholder')}
                               value={locationQuery}
                               onChange={(e) => setLocationQuery(e.target.value)}
-                              placeholder={tp('location_search_placeholder', 'Search for a place')}
+                              placeholder={t('places.search_placeholder')}
                               className="w-full bg-transparent text-sm focus:outline-none"
                               autoComplete="off"
                             />
@@ -3032,15 +3049,11 @@ const CreatePost: React.FC<CreatePostProps> = ({
           </div>
 
           {submissionFailed && <p role="alert" className="cv-field-error px-3">{t('chat_actions.action_failed')}</p>}
-          {isCheckIn && !location && (
-            <button type="button" className="cv-btn cv-btn-secondary min-h-11" onClick={() => setIsLocationPickerOpen(true)}>
-              <MapPin aria-hidden="true" /> {t('checkins.location_required')}
-            </button>
-          )}
           <div className={`w-full flex items-center py-2 px-2`}>
             <div className="flex-1 overflow-y-hidden overflow-x-auto scrollbar-hide">
               <div className="flex items-center gap-1 sm:gap-1.5 px-1">
                 {[
+                  ...(isCheckIn ? [locationTool] : []),
                   { icon: Image, action: () => fileInputRef.current?.click(), label: tp('toolbar_image', 'Image'), active: false },
                   { icon: Video, action: () => videoInputRef.current?.click(), label: tp('toolbar_video', 'Video'), active: false },
                   {
@@ -3055,7 +3068,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
                       setEventIsOnline(true);
                     }, label: tp('toolbar_event', 'Event'), active: isEventActive
                   },
-                  { icon: MapPin, action: () => setIsLocationPickerOpen(!isLocationPickerOpen), label: tp('toolbar_location', 'Location'), active: isLocationPickerOpen },
+                  ...(!isCheckIn ? [locationTool] : []),
                   {
                     icon: Smile, action: () => {
                       setIsYouTubePickerOpen(false);
@@ -3072,6 +3085,9 @@ const CreatePost: React.FC<CreatePostProps> = ({
                 ].filter(item => (!isCheckIn || item.icon !== Calendar) && (item.icon !== Clapperboard || !!YOUTUBE_API_KEY)).map(({ icon, action, label, active }) => (
                   <motion.button
                     key={label}
+                    type="button"
+                    aria-label={label}
+                    aria-expanded={icon === MapPin ? isLocationPickerOpen : undefined}
                     onClick={action}
                     title={label}
                     className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0 ${active

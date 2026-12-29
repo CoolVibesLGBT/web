@@ -3,18 +3,13 @@ import ViewTabs from '@/components/ui/ViewTabs';
 import '@/features/classifieds/classifieds.css';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { UIEvent } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from '@/router';
 import {
   Search,
-  X,
   Plus,
   Briefcase,
-  Home,
-  Building2,
   UserSearch,
-  GraduationCap,
-  PawPrint,
   RefreshCw,
   Check,
 } from 'lucide-react';
@@ -23,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 import CreatePost from '../features/post/CreatePost';
 import { api } from '../services/api';
 import { CoolVibesPostCard, PostSkeleton } from '../features/post/Flows';
-import { GroupedSection, ListRow } from '@/components/ui/Interface';
+import { GroupedSection, ListRow, Sheet } from '@/components/ui/Interface';
 import PropertyFieldsEditor, { type PropertyField } from '../features/classifieds/PropertyFieldsEditor';
 
 const JOB_KIND = {
@@ -201,49 +196,13 @@ export default function ClassifiedsScreen() {
     [metadataItems],
   );
 
-  const templateCards = useMemo(() => ([
-    {
-      id: 'roommate',
-      icon: Home,
-      title: t('classifieds.templates.roommate_title', { defaultValue: 'Ev arkadaşı' }),
-      description: t('classifieds.templates.roommate_desc', { defaultValue: 'Ev arkadaşları bul, ekonomi paylaşımı yap...' }),
-      scenePosition: 0,
-    },
-    {
-      id: 'employers',
-      icon: Building2,
-      title: t('classifieds.templates.employers_title', { defaultValue: 'İş verenler' }),
-      description: t('classifieds.templates.employers_desc', { defaultValue: 'Eğer işveren iseniz bu alana eleman arama ilanları bırakabilirsiniz...' }),
-      tab: 'hiring' as const,
-      scenePosition: 25,
-    },
-    {
-      id: 'job_seekers',
-      icon: UserSearch,
-      title: t('classifieds.templates.job_seekers_title', { defaultValue: 'İş arayanlar' }),
-      description: t('classifieds.templates.job_seekers_desc', { defaultValue: 'Eğer iş arıyorsanız bu alana ilan bırakabilirsiniz...' }),
-      tab: 'seeking' as const,
-      scenePosition: 50,
-    },
-    {
-      id: 'tutors',
-      icon: GraduationCap,
-      title: t('classifieds.templates.tutors_title', { defaultValue: 'Ders verenler' }),
-      description: t('classifieds.templates.tutors_desc', { defaultValue: 'Herhangi bir branşta ders veriyorsanız buraya ilan bırakabilirsiniz...' }),
-      scenePosition: 75,
-    },
-    {
-      id: 'animals',
-      icon: PawPrint,
-      title: t('classifieds.templates.animals_title', { defaultValue: 'Hayvanlar alemi' }),
-      description: t('classifieds.templates.animals_desc', { defaultValue: 'Evcil hayvanlarla ilgili ilanları, bilgi paylaşımlarını buradan yapabilirsiniz...' }),
-      scenePosition: 100,
-    },
-  ]), [t]);
-
-  const handleTemplateClick = (template: { title: string; tab?: ClassifiedsTab }) => {
-    openCreateModal({ title: template.title, tab: template.tab });
-  };
+  const templateCards = [
+    { id: 'roommate' },
+    { id: 'employers', tab: 'hiring' },
+    { id: 'job_seekers', tab: 'seeking' },
+    { id: 'tutors' },
+    { id: 'animals' },
+  ] as const;
 
   const classifiedTabs = [
     {
@@ -362,38 +321,27 @@ export default function ClassifiedsScreen() {
         <main className="flex-1 w-full px-0 pt-0 pb-4">
           <div className="pt-2 pb-4">
             <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-1 md:px-2">
-              <div className={`text-[0.765rem] font-semibold normal-case tracking-normal ${dark ? 'text-zinc-500' : 'text-slate-400'}`}>
-                {t('classifieds.templates.title', { defaultValue: 'İlan fikirleri' })}
-              </div>
-              <div className={`hidden h-px flex-1 sm:ml-4 sm:block ${dark ? 'bg-white/10' : 'bg-slate-200/80'}`} />
+              <h2 className="text-base font-medium">{t('classifieds.templates.title')}</h2>
             </div>
-            <div className="cv-classified-templates mx-auto mt-3 flex w-full max-w-7xl snap-x snap-mandatory gap-3 overflow-x-auto px-1 no-scrollbar md:px-2">
-              {templateCards.map((template) => (
-                <motion.button
-                  key={template.id}
-                  type="button"
-                  onClick={() => handleTemplateClick(template)}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.97 }}
-                  aria-label={template.title}
-                  className="cv-classified-template"
-                >
-                  <span className="cv-classified-template-art" style={{ backgroundPosition: `${template.scenePosition}% center` }} aria-hidden="true" />
-                  <span className="cv-classified-template-shade" aria-hidden="true" />
-                  <div className="cv-classified-template-top" aria-hidden="true">
-                    <span className="cv-classified-template-icon">
-                      <template.icon strokeWidth={2.2} />
+            <div className="cv-classified-templates mx-auto mt-2 flex w-full max-w-7xl snap-x snap-mandatory gap-3 overflow-x-auto px-1 no-scrollbar md:px-2">
+              {templateCards.map(template => {
+                const title = t(`classifieds.templates.${template.id}_title`);
+                return (
+                  <button
+                    key={template.id}
+                    type="button"
+                    onClick={() => openCreateModal({ title, tab: 'tab' in template ? template.tab : undefined })}
+                    aria-label={title}
+                    className="cv-classified-template"
+                  >
+                    <img className="cv-classified-template-art" src={`/images/classifieds/${template.id}.webp`} alt="" decoding="async" />
+                    <span className="cv-classified-template-copy">
+                      <span className="cv-classified-template-title">{title}<Plus aria-hidden="true" /></span>
+                      <span className="cv-classified-template-description">{t(`classifieds.templates.${template.id}_desc`)}</span>
                     </span>
-                    <span className="cv-classified-template-add">
-                      <Plus strokeWidth={2.4} />
-                    </span>
-                  </div>
-                  <div className="cv-classified-template-copy">
-                    <span className="cv-classified-template-title">{template.title}</span>
-                    <span className="cv-classified-template-description">{template.description}</span>
-                  </div>
-                </motion.button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </div>
           {isLoading ? (
@@ -432,103 +380,73 @@ export default function ClassifiedsScreen() {
         </main>
       </div>
 
-      {/* Adding Topic Modal */}
-      <AnimatePresence>
-        {isAddingTopic && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-md z-[1000] flex items-start md:items-center justify-center p-4 md:p-6 overflow-y-auto"
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-2xl rounded-[24px] overflow-hidden flex flex-col max-h-[calc(100vh-3rem)] bg-[var(--cv-page-bg)] text-[var(--cv-neutral-1)] shadow-[0_24px_80px_rgba(0,0,0,0.2)]"
+      {isAddingTopic && (
+        <Sheet
+          isOpen
+          onClose={closeCreateModal}
+          className="cv-panel-sheet cv-classified-sheet"
+          title={postKind === JOB_KIND.offer ? t('classifieds.new_job_listing') : t('classifieds.new_seeking_listing')}
+        >
+          <div className="cv-classified-form">
+            <GroupedSection title={t('classifieds.form_type', { defaultValue: 'Listing Type' })}>
+              <ListRow
+                icon={<Briefcase />}
+                title={t('classifieds.hire')}
+                selected={postKind === JOB_KIND.offer}
+                onClick={() => setPostKind(JOB_KIND.offer)}
+                accessory={<Check className={`cv-list-check ${postKind === JOB_KIND.offer ? 'text-[var(--color-brand)]' : 'opacity-0'}`} />}
+              />
+              <ListRow
+                icon={<Search />}
+                title={t('classifieds.jobs')}
+                selected={postKind === JOB_KIND.search}
+                onClick={() => setPostKind(JOB_KIND.search)}
+                accessory={<Check className={`cv-list-check ${postKind === JOB_KIND.search ? 'text-[var(--color-brand)]' : 'opacity-0'}`} />}
+              />
+            </GroupedSection>
+
+            <div className="cv-classified-title-field">
+              <label htmlFor="classified-title">{t('classifieds.form_title')}</label>
+              <input
+                id="classified-title"
+                value={listingTitle}
+                onChange={(e) => setListingTitle(e.target.value)}
+                placeholder={t('classifieds.form_title_placeholder')}
+              />
+            </div>
+
+            <GroupedSection
+              title={t('classifieds.form_metadata')}
+              footer={t('classifieds.form_metadata_hint', { defaultValue: 'Tap a suggestion below or add your own field.' })}
             >
-              <div className="flex items-center justify-between px-6 h-14 shrink-0 bg-[var(--cv-card-bg-solid)]">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="aspect-square flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-light-solid)] text-[var(--color-brand)]">
-                    <Briefcase className="w-4 h-4" strokeWidth={2} />
-                  </div>
-                  <h3 className="text-sm font-semibold tracking-tight truncate">
-                    {postKind === JOB_KIND.offer
-                      ? t('classifieds.new_job_listing')
-                      : t('classifieds.new_seeking_listing')}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={closeCreateModal}
-                  aria-label={t('app.close', { defaultValue: 'Close' })}
-                  className="aspect-square w-9 h-9 shrink-0 appearance-none border-0 rounded-full flex items-center justify-center text-[var(--cv-neutral-2)] transition-colors hover:bg-[var(--cv-list-hover)] hover:text-[var(--cv-neutral-1)]"
-                >
-                  <X className="w-5 h-5 pointer-events-none" />
-                </button>
-              </div>
-              <div className="cv-classified-form flex-1 overflow-y-auto px-4 sm:px-6 py-4 no-scrollbar">
-                <GroupedSection title={t('classifieds.form_type', { defaultValue: 'Listing Type' })}>
-                  <ListRow
-                    icon={<Briefcase />}
-                    title={t('classifieds.hire')}
-                    selected={postKind === JOB_KIND.offer}
-                    onClick={() => setPostKind(JOB_KIND.offer)}
-                    accessory={<Check className={`cv-list-check ${postKind === JOB_KIND.offer ? 'text-[var(--color-brand)]' : 'opacity-0'}`} />}
-                  />
-                  <ListRow
-                    icon={<Search />}
-                    title={t('classifieds.jobs')}
-                    selected={postKind === JOB_KIND.search}
-                    onClick={() => setPostKind(JOB_KIND.search)}
-                    accessory={<Check className={`cv-list-check ${postKind === JOB_KIND.search ? 'text-[var(--color-brand)]' : 'opacity-0'}`} />}
-                  />
-                </GroupedSection>
+              <PropertyFieldsEditor
+                items={metadataItems}
+                onChange={setMetadataItems}
+                suggestions={metadataSuggestions}
+              />
+            </GroupedSection>
 
-                <div className="cv-classified-title-field">
-                  <label htmlFor="classified-title">{t('classifieds.form_title')}</label>
-                  <input
-                    id="classified-title"
-                    value={listingTitle}
-                    onChange={(e) => setListingTitle(e.target.value)}
-                    placeholder={t('classifieds.form_title_placeholder')}
-                  />
-                </div>
-
-                <GroupedSection
-                  title={t('classifieds.form_metadata')}
-                  footer={t('classifieds.form_metadata_hint', { defaultValue: 'Tap a suggestion below or add your own field.' })}
-                >
-                  <PropertyFieldsEditor
-                    items={metadataItems}
-                    onChange={setMetadataItems}
-                    suggestions={metadataSuggestions}
-                  />
-                </GroupedSection>
-
-                <GroupedSection className="cv-classified-create-section">
-                  <CreatePost
-                    title={t('classifieds.form_description')}
-                    postTitle={listingTitle.trim()}
-                    postKind={postKind}
-                    extras={{
-                      ...(publishableMetadata.length > 0 ? { metadata: publishableMetadata } : {}),
-                    }}
-                    buttonText={t('classifieds.form_publish')}
-                    fullScreen={false}
-                    placeholder={t('classifieds.form_description_placeholder')}
-                    canClose={false}
-                    onPostCreated={() => {
-                      closeCreateModal();
-                      fetchClassifieds();
-                    }}
-                  />
-                </GroupedSection>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <GroupedSection className="cv-classified-create-section">
+              <CreatePost
+                title={t('classifieds.form_description')}
+                postTitle={listingTitle.trim()}
+                postKind={postKind}
+                extras={{
+                  ...(publishableMetadata.length > 0 ? { metadata: publishableMetadata } : {}),
+                }}
+                buttonText={t('classifieds.form_publish')}
+                fullScreen={false}
+                placeholder={t('classifieds.form_description_placeholder')}
+                canClose={false}
+                onPostCreated={() => {
+                  closeCreateModal();
+                  fetchClassifieds();
+                }}
+              />
+            </GroupedSection>
+          </div>
+        </Sheet>
+      )}
     </motion.div>
   );
 }

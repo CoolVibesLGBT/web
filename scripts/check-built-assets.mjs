@@ -50,6 +50,7 @@ const packs = JSON.parse(readFileSync(new URL('../src/features/emoticons/sticker
 for (const pack of packs) {
   for (const item of pack.documents) reference(item.url, 'sticker-packs.json')
 }
-for (const icon of ['nav-places', 'nav-profile']) reference('/images/icons/dott/' + icon + '.avif', 'avatar fallback')
+for (const icon of ['nav-places', 'nav-profile']) reference('/images/icons/dott/' + icon + '.avif', 'navigation artwork')
+for (const name of ['roommate', 'employers', 'job_seekers', 'tutors', 'animals']) reference('/images/classifieds/' + name + '.webp', 'listing idea')
 assert.equal(missing.size, 0, 'Missing or empty assets\n' + [...missing].join('\n'))
 console.log(`Verified ${checked.size} production files, including ${cssUrls} stylesheet references and ${packs.length} sticker packs`)

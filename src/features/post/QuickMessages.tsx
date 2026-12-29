@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles } from 'lucide-react';
@@ -19,6 +20,7 @@ interface QuickMessagesProps {
 }
 
 const QuickMessages: React.FC<QuickMessagesProps> = ({ isOpen, onClose, onSendMessage, userName }) => {
+  const { t } = useTranslation('common');
   const { theme } = useTheme();
 
 
@@ -98,7 +100,8 @@ const QuickMessages: React.FC<QuickMessagesProps> = ({ isOpen, onClose, onSendMe
                   whileHover={{ scale: 1.1, rotate: 90 }}
                   whileTap={{ scale: 0.9 }}
                   onClick={onClose}
-                  className={`p-2 rounded-full transition-all duration-200  text-white border border-white/10`}
+                  type="button" aria-label={t('app.close')}
+                  className="cv-modal-close transition-all duration-200 text-white border border-white/10"
                 >
                   <X className="w-5 h-5" />
                 </motion.button>

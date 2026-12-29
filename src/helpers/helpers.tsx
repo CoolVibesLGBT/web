@@ -40,8 +40,71 @@ export function generatePlaceImage(_seed?: unknown): string {
   return resolvePublicAssetUrl('/images/icons/dott/nav-places.avif');
 }
 
-export function generateFallbackImage(_seed?: unknown): string {
-  return resolvePublicAssetUrl('/images/icons/dott/nav-profile.avif');
+export type AvatarUser = {
+  id?: unknown;
+  public_id?: unknown;
+  displayname?: unknown;
+  name?: unknown;
+  username?: unknown;
+  avatar?: unknown;
+  profile_image_url?: unknown;
+  avatar_url?: unknown;
+};
+
+const avatarColors = ['#3067ac', '#00796d', '#8950ac', '#b33e60', '#935320', '#455bb2', '#357442', '#74514a'];
+
+export function generateFallbackImage(seed?: unknown, name?: unknown): string {
+  let hash = 0;
+  for (const char of String(seed ?? name ?? '')) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  const color = avatarColors[Math.abs(hash) % avatarColors.length];
+  // Only letters and digits enter the SVG. Identifiers only select the color.
+  const words = typeof name === 'string' ? name.match(/[\p{L}\p{N}]+/gu) ?? [] : [];
+  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  const initials = letters.map(word => Array.from(word)[0].toUpperCase()).join('');
+  const content = initials
+    ? `<text x="50" y="65" font-family="Arial,sans-serif" font-size="42" font-weight="600" text-anchor="middle">${initials}</text>`
+    : '<circle cx="50" cy="37" r="17"/><path d="M18 82a32 24 0 0 1 64 0Z"/>';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 100 100" fill="white"><rect width="100" height="100" fill="${color}"/>${content}</svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+export function avatarFallback(user?: AvatarUser | null): string {
+  const name = user?.displayname || user?.name || user?.username;
+  return generateFallbackImage(user?.public_id ?? user?.id ?? user?.username, name);
+}
+
+function imageURL(path: unknown): string | null {
+  if (typeof path !== 'string' || !path.trim()) return null;
+  try {
+    const url = new URL(path, serviceURL[defaultServiceServerId]);
+    if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url.href;
+  } catch {
+    // A malformed thumbnail can still have a valid original.
+  }
+  return null;
+}
+
+type AvatarFile = {
+  url?: unknown;
+  variants?: { image?: Record<string, string | { url?: unknown }> };
+};
+
+export function avatarSources(user?: AvatarUser | null, variant = 'small'): string[] {
+  const avatar = user?.avatar;
+  const media = avatar as (AvatarFile & { file?: AvatarFile }) | undefined;
+  const paths: unknown[] = [];
+  for (const size of new Set([variant, 'small', 'thumbnail', 'medium', 'large', 'icon', 'original'])) {
+    for (const source of [media?.file, media]) {
+      const image = source?.variants?.image?.[size];
+      paths.push(typeof image === 'string' ? image : image?.url);
+    }
+  }
+  paths.push(typeof avatar === 'string' ? avatar : media?.file?.url, media?.url, user?.profile_image_url, user?.avatar_url);
+  return [...new Set(paths.map(imageURL).filter((url): url is string => !!url))];
+}
+
+export function avatarURL(user?: AvatarUser | null, variant = 'small'): string {
+  return avatarSources(user, variant)[0] ?? avatarFallback(user);
 }
 
 type ImageSource = {
@@ -61,13 +124,8 @@ export function getSafeImageURL(attachment: unknown, variant = 'small'): string 
     media.url,
   ];
   for (const path of candidates) {
-    if (typeof path !== 'string' || !path.trim()) continue;
-    try {
-      const url = new URL(path, serviceURL[defaultServiceServerId]);
-      if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url.href;
-    } catch {
-      // A missing or malformed thumbnail can still have a valid original.
-    }
+    const url = imageURL(path);
+    if (url) return url;
   }
   return null;
 }

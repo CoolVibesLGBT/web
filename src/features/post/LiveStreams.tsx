@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../../services/api';
-import { getSafeImageURL } from '../../helpers/helpers';
+import { getSafeImageURL, avatarURL } from '../../helpers/helpers';
 import { serviceURL, defaultServiceServerId } from '../../appSettings';
 
 interface Reel {
@@ -111,7 +111,7 @@ export default function LiveStreams({ reels: initialReels, activeTab: _activeTab
           }
 
           // User avatar'ını al
-          const avatarUrl = (getSafeImageURL(author.avatar, 'small') || getSafeImageURL(author.avatar, 'medium') || '')
+          const avatarUrl = avatarURL(author)
 
           return {
             id: attachment.id || attachment.public_id || post.id || post.public_id,
@@ -628,7 +628,7 @@ export default function LiveStreams({ reels: initialReels, activeTab: _activeTab
               <img
                     src={reel.avatar}
                     alt={reel.username}
-                className="w-10 h-10 rounded-full border-2 border-white"
+                className="w-10 h-10 rounded-full object-cover border-2 border-white"
               />
               <span className="text-white font-semibold text-sm">
                     {reel.username}

@@ -1,10 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { Plus, X, ChevronLeft, ChevronRight, Heart, MessageCircle, UserRound, ImagePlus, Send, Loader2, Film, Camera, Type, Palette, AlignLeft, AlignCenter, AlignRight, SlidersHorizontal, Check } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { api } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
-import { buildSafeURL, getSafeImageURL, getSafeImageURLEx } from '../../helpers/helpers';
+import { buildSafeURL, getSafeImageURL, avatarURL } from '../../helpers/helpers';
 import { defaultServiceServerId, serviceURL } from '../../appSettings';
 import { useNavigate } from '@/router';
 import { useAtom } from 'jotai';
@@ -312,6 +313,7 @@ const formatStoryAge = (value: unknown): string => {
 };
 
 const Stories: React.FC = () => {
+  const { t } = useTranslation('common');
   const { theme } = useTheme();
   const { user: authUser } = useAuth();
   const navigate = useNavigate();
@@ -392,13 +394,8 @@ const Stories: React.FC = () => {
       const user = getStoryUser(storyRecord);
       const media = getStoryMedia(storyRecord);
       const isVideoMedia = getStoryMediaMime(media).startsWith('video/');
-      const userPublicId = user?.public_id || storyRecord.user_public_id || storyRecord.userPublicId || user?.id;
-      const avatarIcon =
-        resolveMediaUrl(user?.avatar, ['icon', 'thumbnail', 'small', 'medium', 'original']) ||
-        (user ? getSafeImageURLEx(userPublicId, user.avatar, 'icon') : null);
-      const avatarMedium =
-        resolveMediaUrl(user?.avatar, ['medium', 'thumbnail', 'small', 'icon', 'original']) ||
-        (user ? getSafeImageURLEx(userPublicId, user.avatar, 'medium') : null);
+      const avatarIcon = user ? avatarURL(user, 'icon') : null;
+      const avatarMedium = user ? avatarURL(user, 'medium') : null;
       const storyId = storyRecord.id || storyRecord.public_id || storyRecord.story_id;
       const userId = user?.id || storyRecord.user_id || storyRecord.userId;
 
@@ -925,7 +922,8 @@ const Stories: React.FC = () => {
             <div className="absolute inset-0 z-[1] flex items-center justify-center">
               <button
                 onClick={() => setSelectedStory(null)}
-                className="absolute right-5 top-6 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-2xl backdrop-blur-2xl transition-colors duration-150 hover:bg-white/20 active:scale-95 sm:right-8 sm:top-8"
+                type="button" aria-label={t('app.close')}
+                className="absolute right-5 top-6 z-20 cv-modal-close border border-white/20 bg-white/10 text-white shadow-2xl backdrop-blur-2xl transition-colors duration-150 hover:bg-white/20 active:scale-95 sm:right-8 sm:top-8"
               >
                 <X className="w-6 h-6" />
               </button>
@@ -1084,8 +1082,8 @@ const Stories: React.FC = () => {
                         if (!isUploading) resetUploadState();
                       }}
                       disabled={isUploading}
-                      aria-label='Close story composer'
-                      className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white shadow-lg backdrop-blur-2xl transition-all duration-150 hover:bg-white/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45'
+                      aria-label={t('app.close')}
+                      className='cv-modal-close border border-white/15 bg-white/10 text-white shadow-lg backdrop-blur-2xl transition-all duration-150 hover:bg-white/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45'
                     >
                       <X className='h-4 w-4' />
                     </button>

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MoreHorizontal } from 'lucide-react'
+import { Heart, HeartOff, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { Sheet } from '@/components/ui/Interface'
-import { Heart, HeartOff, MessageCircleHeart, ShieldBan } from '@/components/ui/illustratedIcons'
+import { ShieldBan } from '@/components/ui/illustratedIcons'
 import ReportButton from '@/components/ui/ReportButton'
 import { useAuth } from '@/contexts/AuthContext'
 import { publicId } from '@/helpers/publicId'
@@ -80,10 +80,10 @@ function PersonActions({ id, user, mode, canMessage = true }: Props & { id: stri
     <button type="button" className={profile ? 'cv-profile-action' : undefined}
       aria-label={t('profile.send_message')} title={t('profile.send_message')}
       disabled={busy || !canMessage} onClick={() => act('message')}>
-      <MessageCircleHeart aria-hidden="true" />{profile && <span>{t('profile.send_message')}</span>}
+      <MessageCircle aria-hidden="true" />{profile && <span>{t('profile.send_message')}</span>}
     </button>
     {!profile && <button type="button" onClick={() => act('like')} disabled={busy}
-      aria-pressed={reaction === 'like'} aria-label={t('discovery.like')} title={t('discovery.like')}><Heart aria-hidden="true" /></button>}
+      aria-pressed={reaction === 'like'} aria-label={t('discovery.like')} title={t('discovery.like')}><Heart aria-hidden="true" fill={reaction === 'like' ? 'currentColor' : 'none'} /></button>}
     {expanded && <button type="button" onClick={() => act('dislike')} disabled={busy}
       aria-pressed={reaction === 'dislike'} aria-label={t('discovery.dislike')} title={t('discovery.dislike')}><HeartOff aria-hidden="true" /></button>}
     <button type="button" className={profile ? 'cv-profile-action' : undefined}

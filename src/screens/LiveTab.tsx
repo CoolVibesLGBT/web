@@ -20,7 +20,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingsContext';
-import { getSafeImageURLEx } from '../helpers/helpers';
+import { avatarURL } from '../helpers/helpers';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 const AGORA_APP_ID = "c52085782b1c476e835a38b9c000208f";
 const LIVE_ACCENTS = [
@@ -254,11 +254,15 @@ const normalizeBroadcastCandidate = (
   if (!objectId) return null;
 
   const userDetailsRaw = asRecord(item.userDetails) ?? (item.username || item.displayname ? item : null);
-  const avatarRaw = asRecord(item.avatar);
   const locationRaw = asRecord(item.location) || asRecord(userDetailsRaw?.location);
 
   // Poster logic: Prefer broadcast_info poster/image, then user avatar via helper
-  const broadcastPoster = getSafeImageURLEx(String(objectId), avatarRaw, "large");
+  const broadcastPoster = avatarURL({
+    public_id: userDetailsRaw?.public_id ?? objectId,
+    username: userDetailsRaw?.username ?? item.username,
+    displayname: userDetailsRaw?.displayName ?? item.displayname,
+    avatar: item.avatar ?? userDetailsRaw?.avatar,
+  }, 'large');
 
 
   const normalized: BroadcastItem = {

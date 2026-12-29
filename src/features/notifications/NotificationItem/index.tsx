@@ -1,7 +1,7 @@
+import AvatarImage from '@/components/ui/AvatarImage'
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { getSafeImageURLEx } from '../../../helpers/helpers';
 
 export interface Notification {
   id: string;
@@ -49,7 +49,6 @@ const NotificationItem: React.FC<NotificationItemProps> = ({
   const { t } = useTranslation('common');
   const NotificationIcon = getNotificationIcon(notification.type);
   const isDark = theme === 'dark';
-  const avatarSrc = getSafeImageURLEx(notification.sender?.public_id, notification.sender?.avatar || undefined, 'thumbnail') || undefined;
 
   return (
     <motion.button type="button"
@@ -78,17 +77,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({
         <span className={`absolute -bottom-1 -end-1 flex h-5 w-5 items-center justify-center overflow-hidden rounded-full border-2 ${
           isDark ? 'border-[var(--cv-card-bg-solid)] bg-white/[0.06]' : 'border-[var(--cv-card-bg-solid)] bg-slate-100'
         }`}>
-          {avatarSrc ? (
-            <img
-              src={avatarSrc}
-              alt={notification.sender?.username || ''}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span className={`text-[0.765rem] font-semibold normal-case ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>
-              {(notification.sender?.displayname || notification.sender?.username || '?').slice(0, 1)}
-            </span>
-          )}
+          <AvatarImage user={notification.sender} variant="thumbnail" className="h-full w-full object-cover" />
         </span>
       </span>
 

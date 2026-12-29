@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Play } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../../services/api';
-import { getSafeImageURL, getSafeImageURLEx } from '../../helpers/helpers';
+import { getSafeImageURL, avatarURL } from '../../helpers/helpers';
 import { serviceURL, defaultServiceServerId } from '../../appSettings';
 import { useAtom } from 'jotai';
 import { vibesStateAtom } from '@/state/vibes';
@@ -161,7 +161,7 @@ export default function Vibes({ reels: initialReels, activeTab: _activeTab, onPo
           }
 
           // User avatar'ını al
-          const avatarUrl = getSafeImageURLEx(author.public_id, author.avatar || undefined, 'thumbnail') || ''
+          const avatarUrl = avatarURL(author, 'thumbnail')
 
           return {
             id: (attachment.id || attachment.public_id || post.id || post.public_id || Math.random()).toString(),
@@ -659,7 +659,7 @@ export default function Vibes({ reels: initialReels, activeTab: _activeTab, onPo
               <img
                     src={reel.avatar}
                     alt={reel.username}
-                className="w-10 h-10 rounded-full border-2 border-white"
+                className="w-10 h-10 rounded-full object-cover border-2 border-white"
               />
               <span className="text-white font-semibold text-sm">
                     {reel.username} 

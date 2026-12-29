@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import IllustratedIcon from '@/components/ui/IllustratedIcon';
 
 import React, { useState } from 'react';
@@ -29,6 +30,7 @@ const gifts: GiftItem[] = [
 ];
 
 const GiftSelector: React.FC<GiftSelectorProps> = ({ isOpen, onClose, onSelectGift, userName }) => {
+  const { t } = useTranslation('common');
   const [selectedGift, setSelectedGift] = useState<GiftItem | null>(null);
 
   if (!isOpen) return null;
@@ -51,7 +53,7 @@ const GiftSelector: React.FC<GiftSelectorProps> = ({ isOpen, onClose, onSelectGi
       >
         <header className="flex items-center justify-between p-4 border-b border-gray-700">
           <h2 className="text-lg font-semibold">Send a Gift to {userName}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors">
+          <button type="button" aria-label={t('app.close')} onClick={onClose} className="cv-modal-close text-gray-400 hover:text-white transition-colors">
             <X className="w-6 h-6" />
           </button>
         </header>

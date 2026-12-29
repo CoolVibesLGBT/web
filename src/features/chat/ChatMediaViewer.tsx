@@ -108,7 +108,7 @@ const ChatMediaViewer: React.FC<ChatMediaViewerProps> = ({
           type="button"
           onClick={onClose}
           aria-label={labels.close}
-          className="cv-media-viewer-button"
+          className="cv-media-viewer-button cv-modal-close"
         >
           <TelegramIcon name="close" />
         </button>

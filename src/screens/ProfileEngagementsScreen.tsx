@@ -1,3 +1,4 @@
+import AvatarImage from '@/components/ui/AvatarImage'
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from '@/router';
@@ -12,7 +13,7 @@ import Container from '../components/ui/Container';
 import { NavigationBar, ListRow } from '@/components/ui/Interface';
 import './profile-engagements.css';
 import { api } from '../services/api';
-import { getSafeImageURLEx, htmlToPlainText } from '../helpers/helpers';
+import { htmlToPlainText } from '../helpers/helpers';
 import AuthWizard from '../features/auth/AuthWizard';
 import { usePremiumAccess } from '@/hooks/usePremiumAccess';
 import { PremiumGateInline } from '@/components/premium/PremiumGate';
@@ -611,12 +612,6 @@ const ProfileEngagementsScreen: React.FC = () => {
     }
   }, [resolvedType, t]);
 
-  const renderAvatar = (engagementUser: EngagementUser) => {
-    return (
-      getSafeImageURLEx(engagementUser.id, engagementUser.avatar ?? undefined, 'icon')
-    );
-  };
-
   const noResultsLabel = t('discovery.empty_people');
 
   const loadingLabel = t('profile.loading', { defaultValue: 'Loading...' });
@@ -626,7 +621,7 @@ const ProfileEngagementsScreen: React.FC = () => {
       <div className={`mx-auto flex min-h-full w-full max-w-5xl flex-col gap-5 px-1 pb-8 pt-4 md:px-2 md:pt-6 ${theme === 'dark' ? 'text-white' : 'text-slate-950'}`}>
         <div className="cv-engagement-context">
           <button type="button" className="cv-engagement-profile" onClick={() => navigate(navigationState?.returnTo || `/${effectiveUsername}`, {replace:true})} aria-label={`${t('app.view_profile')}: ${profile?.displayname || effectiveUsername}`}>
-            <span className="cv-engagement-avatar">{(profile?.displayname || effectiveUsername).charAt(0).toUpperCase()}{profile && <img src={getSafeImageURLEx(profile.public_id, profile.avatar, 'icon') ?? undefined} alt="" onError={event => { event.currentTarget.style.display = 'none'; }} />}</span>
+            <span className="cv-engagement-avatar"><AvatarImage user={profile ?? { username: effectiveUsername }} variant="icon" /></span>
             <span><strong>{profile?.displayname || effectiveUsername}</strong><span dir="auto">@{effectiveUsername}</span></span>
           </button>
           <NavigationBar title={engagementMeta?.title || t('profile.profile_tab')} onBack={() => navigate(navigationState?.returnTo || `/${effectiveUsername}`, {replace:true})} actions={<button type="button" className="cv-icon-button" aria-label={t('nearby.refresh')} onClick={handleRefresh} disabled={loadingEngagements}><RefreshCw className={loadingEngagements ? 'animate-spin' : ''} /></button>} />
@@ -712,7 +707,7 @@ const ProfileEngagementsScreen: React.FC = () => {
                 <AnimatedEmptyState title={noResultsLabel} />
               ) : (
                 <div className="cv-engagement-list">
-                  {engagements.map(engagementUser => <ListRow key={engagementUser.id} icon={<span className="cv-engagement-row-avatar">{(engagementUser.displayname || engagementUser.username).charAt(0)}<img src={renderAvatar(engagementUser) ?? undefined} alt="" onError={event => { event.currentTarget.style.display = 'none'; }} /></span>} title={<bdi>{engagementUser.displayname || engagementUser.username}</bdi>} description={<><bdi>@{engagementUser.username}</bdi>{engagementUser.bio && <span>{htmlToPlainText(engagementUser.bio)}</span>}</>} onClick={() => navigate(`/${engagementUser.username}`)} />)}
+                  {engagements.map(engagementUser => <ListRow key={engagementUser.id} icon={<span className="cv-engagement-row-avatar"><AvatarImage user={engagementUser} variant="icon" /></span>} title={<bdi>{engagementUser.displayname || engagementUser.username}</bdi>} description={<><bdi>@{engagementUser.username}</bdi>{engagementUser.bio && <span>{htmlToPlainText(engagementUser.bio)}</span>}</>} onClick={() => navigate(`/${engagementUser.username}`)} />)}
                 </div>
               )}
 

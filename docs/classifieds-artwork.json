@@ -1,7 +1,27 @@
 {
-  "asset": "public/images/classifieds/tentacle-street-v1.webp",
-  "sourceImage": "/Users/ersanyakit/.codex/generated_images/01a15e02-9cc9-7a22-b83f-e444aa6b39f6/exec-91820a2d-339f-4374-8fde-deeace43745a.png",
   "tool": "Built-in image_gen.imagegen",
-  "prompt": "Create one original very wide panoramic 3:1 landscape illustration to use as the background of five small portrait-shaped category cards on an existing social community classifieds website. Visual style: Day of the Tentacle / 1990s hand-painted point-and-click adventure background art, wonderfully wonky architecture and exaggerated skewed perspective, thick dark plum ink outlines, bold cel-shaded graphic shapes, crisp cartoon gouache rather than 3D, saturated dusky purple, mint/teal, chartreuse, ochre and warm coral. ONE continuous whimsical street scene, not panels, not a collage, no dividing lines. Across the panorama, suggest these five classifieds categories through architecture and props only: cozy quirky shared house with a crooked front door and warm windows; offbeat teal office building; small neighborhood plaza with a blank job noticeboard; cheerful little school with books visible in a crooked window; lush garden with an empty pet house. Keep the scene readable in very small narrow crops. Keep the lower 40 percent relatively quiet deep purple shadow shapes so white HTML titles placed later remain readable. Strong interesting silhouette at the top, richly designed but not busy at the bottom. No characters, no people, no tentacle mascot, no text, no letters, no logos, no UI, no card borders. Intended output is the image asset only, no mockup.",
-  "processing": "Optimized with cwebp; original generated PNG retained."
+  "processing": "Each image was exported to WebP at 520 px wide, quality 86.",
+  "sharedPrompt": "Create ONE original square edge-to-edge editorial illustration as the artwork for a category tile in an inclusive contemporary social app. No typography at all, no lettering, no numbers, no UI, no badges, no borders, no logos, no fake card frame, no other panels. This is one single close cropped composition that must be immediately legible at just 156px wide. Use a polished playful flat gouache editorial vector illustration style, simplified large bold silhouettes, rounded shapes with angular accents, expressive lovely simple adult faces with ink eyes, dark aubergine hair, sparse deep ink contour details, tactile screenprint grain, warm cream highlights and hard offset color shadows. Cheerful, sophisticated, subtle mid-century picture book influence. Compose the faces AND the one central storytelling object completely inside the middle 78 percent of the image. Important details must survive a mild top and bottom crop to 5:4. Big scale scene, not a small icon. Keep background minimal with generous quiet areas of solid color, all corners fully illustrated.",
+  "images": [
+    {
+      "asset": "public/images/classifieds/roommate.webp",
+      "prompt": "Shared home / new roommates. Two young ADULT friends, one brown-skinned man with short springy black curls wearing coral, one fair-skinned short haired man in teal, beaming at each other behind a mustard-yellow living-room couch, one holds a big brass apartment key with a small house-shaped keyring, the other has an open cardboard moving box containing a potted plant on the sofa. Warm apricot-peach wall, simple window, teal houseplant leaves. The couch, key and plant box are large and unmistakable."
+    },
+    {
+      "asset": "public/images/classifieds/employers.webp",
+      "prompt": "An employer hiring. A smiling dark skinned ADULT hiring manager with a short neat beard, navy jacket and cream shirt at a desk shakes the hand of a new team member, a second adult with auburn short wavy hair and coral shirt viewed from behind in the foreground. The handshake is the focal point in the middle of the image, clearly readable. Behind the manager a small muted office skyline and a simple stylized mint team portrait graphic with two people silhouettes. Dominant mint/turquoise background and sunlit cream desk."
+    },
+    {
+      "asset": "public/images/classifieds/job_seekers.webp",
+      "prompt": "Looking for a job. A single young ADULT with messy dark aubergine hair, warm tan skin, gold round glasses and golden yellow sweater preparing his résumé next to a dark navy open laptop. He holds up a large white CV page prominently, with a graphic circular portrait of himself and simple short decorative line shapes (no readable text). A large bright vermilion magnifying glass in the foreground rests against the CV, emphasizing search. Calm periwinkle lavender background, warm highlights. Differentiate from an employer: one person, résumé and search glass."
+    },
+    {
+      "asset": "public/images/classifieds/tutors.webp",
+      "prompt": "Private lessons. A friendly young ADULT male tutor with wavy chestnut hair, dark glasses and a bright teal sweater teaching an ADULT student with shorter dark hair seen from behind in bottom left, with open book and pencil at a desk. Tutor points at a big clearly drawn white chalk triangle with an angle arc and a circle on a dark teal classroom chalkboard. Absolutely no letters, equations or writing, only geometric shapes. Strong contrast, sunny golden yellow wall, teal chalkboard, coral book."
+    },
+    {
+      "asset": "public/images/classifieds/animals.webp",
+      "prompt": "Pets and adoption. A very sweet golden floppy-eared puppy with a teal collar and a ginger-and-cream kitten snuggling, their large friendly expressive faces filling the composition. Little paws rest over the rim of one pale butter-yellow pet basket. No people. Soft red coral and rose background with two subtle plant shapes and one tiny cream heart floating between the two pets. Deep aubergine and orange accents. Warm affectionate mood."
+    }
+  ]
 }

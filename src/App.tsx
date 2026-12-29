@@ -1,3 +1,4 @@
+import AvatarImage from '@/components/ui/AvatarImage'
 import React, { useState, Suspense, lazy } from 'react';
 import ChunkErrorBoundary from './components/ui/ChunkErrorBoundary';
 import { armHomeHistoryGuard, useLocation, useNavigate, usePrefetch } from '@/router';
@@ -53,7 +54,6 @@ import { useSEO } from '@/hooks/useSEO';
 import { getRouteSeo } from '@/seo/routeSeo';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_APP_MOTTO, DEFAULT_APP_NAME } from './constants/constants';
-import { getSafeImageURLEx } from './helpers/helpers';
 import TrendsPanel, { type NormalizedTrend } from './features/discovery/TrendsPanel';
 import PwaInstallPrompt, { PwaInstallProvider, usePwaInstall } from './components/ui/PwaInstallPrompt';
 import ConfirmationModal from './components/ui/ConfirmationModal';
@@ -271,7 +271,6 @@ function AppContent() {
   const profilePath = React.useMemo(() => `/${user?.username || 'profile'}`, [user?.username]);
   const displayName = user?.displayname || user?.username || 'User';
   const username = user?.username || 'username';
-  const avatarIconSrc = getSafeImageURLEx((user as any)?.public_id, (user as any)?.avatar, 'icon') || undefined;
   const rightSidebarHiddenPaths = React.useMemo(() => {
     return new Set(RIGHT_SIDEBAR_HIDDEN_PATHS_BASE);
   }, []);
@@ -988,7 +987,7 @@ function AppContent() {
             </button>
           </span>}
           <button type="button" className="cv-icon-button" onClick={isAuthenticated ? openProfile : openAuth} aria-label={isAuthenticated ? t('app.view_profile') : t('auth.sign_in')}>
-            {avatarIconSrc ? <img src={avatarIconSrc} alt="" className="h-8 w-8 rounded-full object-cover" /> : <User aria-hidden="true" />}
+            {user ? <AvatarImage user={user} variant="icon" alt="" className="h-8 w-8 rounded-full object-cover" /> : <User aria-hidden="true" />}
           </button>
         </>}
       />}
@@ -1093,8 +1092,8 @@ function AppContent() {
                     title={displayName}
                     className="cv-row-interactive flex w-full items-center gap-3 rounded-[12px] p-3 text-left [outline:none]"
                   >
-                    {avatarIconSrc ? (
-                      <img src={avatarIconSrc} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                    {user ? (
+                      <AvatarImage user={user} variant="icon" alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
                     ) : (
                       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${theme === 'dark' ? 'bg-white/10 text-zinc-300' : 'bg-slate-200 text-slate-500'}`}>
                         <User className="h-5 w-5" />
@@ -1163,7 +1162,7 @@ function AppContent() {
           <Sheet isOpen={isMobileMenuOpen} onClose={closeMobileMenu} title={t('app.sidebar.primary', { defaultValue: 'Discover' })}>
             <GroupedSection>
               {isAuthenticated
-                ? <ListRow title={displayName} description={`@${username}`} onClick={openProfile} icon={avatarIconSrc ? <img src={avatarIconSrc} alt="" className="h-8 w-8 rounded-full" /> : <User />} />
+                ? <ListRow title={displayName} description={`@${username}`} onClick={openProfile} icon={user ? <AvatarImage user={user} variant="icon" alt="" className="h-8 w-8 rounded-full object-cover" /> : <User />} />
                 : <ListRow title={t('auth.sign_in')} icon={<User />} onClick={openAuth} />}
             </GroupedSection>
             <nav aria-label={t('app.sidebar.primary')}>

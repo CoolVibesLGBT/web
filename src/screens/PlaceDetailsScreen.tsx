@@ -6,7 +6,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import type { Place } from '../types/places';
 import { api } from '../services/api';
-import { generatePlaceImage, getLocalizedContent, getSafeImageURLEx } from '../helpers/helpers';
+import { generatePlaceImage, getLocalizedContent, avatarURL } from '../helpers/helpers';
 import { PostLexicalContent } from '../features/post/Post';
 import { useSEO } from '../hooks/useSEO';
 import { useApp } from '../contexts/AppContext';
@@ -139,7 +139,7 @@ const PlaceDetailsScreen: React.FC = () => {
     : [];
   const authorUsername = place.author?.username || '';
   const authorName = place.author?.displayname || authorUsername || t('places.added_by', { defaultValue: 'Added By User' });
-  const authorAvatar = getSafeImageURLEx(place.author?.public_id, place.author?.avatar);
+  const authorAvatar = avatarURL(place.author);
   const actionButtonClass = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-[0.765rem] font-semibold normal-case tracking-normal transition-all active:scale-95 ${isDark
     ? 'bg-white !text-slate-950 hover:bg-zinc-200'
     : 'bg-slate-950 !text-white hover:bg-slate-800'

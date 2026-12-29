@@ -1,3 +1,4 @@
+import AvatarImage from '@/components/ui/AvatarImage'
 import './settings.css';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
@@ -33,7 +34,6 @@ import { api } from '../services/api';
 import { openExternalUrl } from '../platform/runtime';
 import { allowBrowserNotifications, browserPermission, permissionChanged } from '@/services/browserNotifications';
 import { currentCredential } from '@/services/browserSession';
-import { getSafeImageURLEx } from '../helpers/helpers';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
 import LanguageSelectorModal from '../components/ui/LanguageSelector';
 import { SwitchIndicator } from '../components/ui/Switch';
@@ -336,9 +336,6 @@ export default function SettingsScreen() {
     const rowHover = 'hover:bg-[var(--cv-surface-2-hover)]';
 
     const displayName = user?.displayname || user?.username || '';
-    const avatarUrl = getSafeImageURLEx((user as any)?.public_id, (user as any)?.avatar, 'icon')
-      || user?.profile_image_url
-      || '';
 
     return (
         <div className={`cv-settings-page skyline-page-scroll w-full ${pageBg} text-[var(--cv-neutral-1)]`}>
@@ -355,13 +352,7 @@ export default function SettingsScreen() {
                             onClick={handleOpenProfile}
                             className={`flex w-full items-center gap-3 px-4 py-3 text-start transition-all duration-150 active:opacity-60 ${rowHover}`}
                         >
-                            {avatarUrl ? (
-                                <img src={avatarUrl} alt="" className="h-[58px] w-[58px] shrink-0 rounded-full object-cover" />
-                            ) : (
-                                <span className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-brand text-[1.412rem] font-semibold text-white">
-                                    {(displayName || '?').charAt(0).toUpperCase()}
-                                </span>
-                            )}
+                            <AvatarImage user={user} variant="icon" className="h-[58px] w-[58px] shrink-0 rounded-full object-cover" />
                             <span className="min-w-0 flex-1">
                                 <span className={`block truncate text-[1.176rem] leading-tight ${isDark ? 'text-white' : 'text-black'}`}>
                                     {displayName}

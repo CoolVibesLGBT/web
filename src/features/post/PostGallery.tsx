@@ -91,7 +91,7 @@ export default function PostGallery({ images, initialIndex, onClose }: {
       }}>
       <PostGalleryBackdrop />
       <div className="cv-post-gallery-toolbar">
-        <button type="button" className="cv-post-gallery-button cv-post-gallery-close" aria-label={t('app.close')} onClick={onClose}>
+        <button type="button" className="cv-post-gallery-button cv-post-gallery-close cv-modal-close" aria-label={t('app.close')} onClick={onClose}>
           <X aria-hidden="true" />
         </button>
         {count > 1 && <output className="cv-post-gallery-counter"><bdi>{activeIndex + 1} / {count}</bdi></output>}

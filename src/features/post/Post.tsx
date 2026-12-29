@@ -1,3 +1,4 @@
+import AvatarImage from '@/components/ui/AvatarImage'
 import { EmojiNode } from '@/features/editor/Lexical/nodes/EmojiNode';
 import EmojisPlugin from '@/features/editor/Lexical/plugins/EmojisPlugin';
 import './post-card.css';
@@ -33,7 +34,7 @@ import { LinkNode, AutoLinkNode } from '@lexical/link';
 import { CodeNode, CodeHighlightNode } from '@lexical/code';
 import { TableNode, TableRowNode, TableCellNode } from '@lexical/table';
 import { MentionNode } from '../editor/Lexical/nodes/MentionNode';
-import { getLocalizedContent, getSafeImageURL, getSafeImageURLEx } from '../../helpers/helpers';
+import { getLocalizedContent, getSafeImageURL, avatarURL } from '../../helpers/helpers';
 import { ImageNode } from '../editor/Lexical/nodes/ImageNode';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { HashtagPlugin } from '@lexical/react/LexicalHashtagPlugin';
@@ -555,7 +556,6 @@ const Post: React.FC<PostProps> = ({
   const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
   const [revealedPhotos, setRevealedPhotos] = useState<Set<string>>(new Set());
   const [pressingChoiceId, setPressingChoiceId] = useState<string | null>(null);
-  const [authorAvatarFailed, setAuthorAvatarFailed] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
   const [isDisliking, setIsDisliking] = useState(false);
   const [isBananaing, setIsBananaing] = useState(false);
@@ -853,10 +853,6 @@ const Post: React.FC<PostProps> = ({
   useEffect(() => {
     setShowReply(defaultShowReply);
   }, [defaultShowReply]);
-
-  useEffect(() => {
-    setAuthorAvatarFailed(false);
-  }, [post.author?.id, post.author?.avatar]);
 
   // Intersection Observer for map lazy loading
   useEffect(() => {
@@ -1197,10 +1193,6 @@ const Post: React.FC<PostProps> = ({
     onProfileClick?.(post.author.username);
   };
 
-  const authorAvatarUrl = useMemo(() => {
-    const avatar = post.author?.avatar;
-    return getSafeImageURLEx(post?.author?.public_id, avatar, 'thumbnail')
-  }, [post.author]);
 
   // Helper function to format timestamp
   const formatTimestamp = (timestamp: string) => {
@@ -2012,19 +2004,7 @@ const Post: React.FC<PostProps> = ({
                 }`}
               aria-label={`${post?.author?.displayname}'s profile`}
             >
-              {authorAvatarUrl && !authorAvatarFailed ? (
-                <img
-                  src={authorAvatarUrl}
-                  alt={post?.author?.displayname}
-                  className="w-full h-full object-cover"
-                  onError={() => setAuthorAvatarFailed(true)}
-                />
-              ) : (
-                <span className={`font-bold text-sm ${theme === 'dark' ? 'text-white' : 'text-gray-900'
-                  }`}>
-                  {post.author.displayname.charAt(0).toUpperCase()}
-                </span>
-              )}
+              <AvatarImage user={post.author} variant="thumbnail" alt={post.author.displayname} className="w-full h-full object-cover" />
             </button>
             <div>
               <div className="cv-post-author-meta">
@@ -3473,7 +3453,7 @@ const Post: React.FC<PostProps> = ({
                 key={`${user.public_id}:${post.public_id}`}
                 postId={post.public_id}
                 recipientName={post.author.displayname}
-                recipientAvatar={authorAvatarUrl || undefined}
+                recipientAvatar={avatarURL(post.author, 'thumbnail')}
                 recipientUsername={post.author.username}
                 onTipSuccess={handleTipSuccess}
                 trigger={

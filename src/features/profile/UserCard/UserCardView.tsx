@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import AvatarImage from '@/components/ui/AvatarImage'
 import { useTranslation } from 'react-i18next';
-import { MapPin } from '@/components/ui/illustratedIcons';
+import { MapPin } from 'lucide-react';
 import { ActionBar } from './ActionBar';
 import './user-card.css';
 
@@ -10,7 +10,8 @@ export interface User {
   username: string;
   displayname?: string;
   name?: string;
-  avatar?: string | { file?: { url?: string } } | null;
+  avatar?: unknown;
+  profile_image_url?: string;
   age?: number;
   date_of_birth?: string;
   location?: string | { display?: string };
@@ -23,14 +24,12 @@ export interface UserCardViewProps {
   user: User;
   viewMode: 'compact' | 'list' | 'card';
   handleProfileClick: () => void;
-  avatarURL: string;
   userAge: string;
   location: string;
 }
 
-export default function UserCardView({ user, viewMode, handleProfileClick, avatarURL, userAge, location }: UserCardViewProps) {
+export default function UserCardView({ user, viewMode, handleProfileClick, userAge, location }: UserCardViewProps) {
   const { t } = useTranslation('common');
-  const [failedAvatar, setFailedAvatar] = useState('');
   const name = user.displayname || user.name || user.username || t('app.someone');
   const username = user.username || user.name?.toLowerCase().replace(/\s+/g, '') || 'profile';
 
@@ -42,8 +41,7 @@ export default function UserCardView({ user, viewMode, handleProfileClick, avata
       handleProfileClick();
     }}>
       <span className="cv-person-avatar">
-        <span className="cv-person-initial" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
-        {avatarURL && avatarURL !== failedAvatar && <img src={avatarURL} alt="" loading="lazy" decoding="async" onError={() => setFailedAvatar(avatarURL)} />}
+        <AvatarImage user={user} variant={viewMode === 'list' ? 'small' : 'large'} loading="lazy" decoding="async" />
         {(user.is_online ?? user.isOnline) && <span className="cv-person-online"><span />{t('discovery.online')}</span>}
       </span>
       <span className="cv-person-info">

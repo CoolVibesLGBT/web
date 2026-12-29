@@ -26,7 +26,7 @@ import { ActionBar as PersonActions } from '@/features/profile/UserCard/ActionBa
 import { useTranslation } from 'react-i18next';
 import { getLanguageTag } from '@/i18n/language';
 import AuthWizard from '../features/auth/AuthWizard';
-import { getSafeImageURL, getSafeImageURLEx, htmlToPlainText, serializeJsonLd } from '../helpers/helpers';
+import { getSafeImageURL, avatarSources, htmlToPlainText, serializeJsonLd } from '../helpers/helpers';
 import { SITE_URL } from '@/seo/seoConfig';
 import IllustratedIcon from '@/components/ui/IllustratedIcon';
 import { usePremiumAccess } from '@/hooks/usePremiumAccess';
@@ -322,15 +322,7 @@ const resolveImageAttachmentUrl = (attachment: unknown, variants: string[]): str
 };
 
 const getProfileAvatarUrl = (profile: Partial<ProfileUser> | null | undefined): string | null => {
-  if (!profile) {
-    return null;
-  }
-
-  return (
-    resolveImageAttachmentUrl(profile.avatar, ['icon', 'thumbnail', 'small', 'medium', 'large', 'original']) ||
-    (typeof profile.profile_image_url === 'string' && profile.profile_image_url.trim() ? profile.profile_image_url.trim() : null) ||
-    getSafeImageURLEx(profile.public_id, profile.avatar, 'icon')
-  );
+  return avatarSources(profile)[0] ?? null;
 };
 
 const processedCoverVariants = ['large', 'medium', 'small', 'thumbnail'];
@@ -1426,7 +1418,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
   const profileJsonLd = React.useMemo(() => {
     if (!profileUsername) return null;
     const profileUrl = `${SITE_URL}/${profileUsername}`;
-    const avatarUrl = getSafeImageURLEx(user?.public_id, user?.avatar, 'large');
+    const avatarUrl = avatarSources(user, 'large')[0];
     const description = profileBioExcerpt
       ? `${profileDisplayName} on CoolVibes – ${profileBioExcerpt}`.trim()
       : `${profileDisplayName || profileUsername}'s profile on CoolVibes.`;
@@ -4875,7 +4867,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
             <ProfileHeader
               displayName={user.displayname || user.username}
               username={user.username}
-              avatarUrl={getProfileImageUrl()}
+              avatarUser={coverSource}
               coverUrl={coverImageUrl}
               coverFallbackUrl={coverFallbackUrl}
               blurMedia={!isAuthenticated}

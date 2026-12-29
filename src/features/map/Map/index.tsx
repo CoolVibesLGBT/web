@@ -1,6 +1,6 @@
 import { useAtom } from 'jotai';
 import { globalState } from '../../../state/nearby';
-import { getSafeImageURLEx, generateFallbackImage } from '../../../helpers/helpers';
+import { avatarURL } from '../../../helpers/helpers';
 import { decodeGeoHash } from './lib/helper/geocoder';
 import GameMap, { type GameMarkerContent } from './game/GameMap';
 
@@ -11,7 +11,7 @@ interface MapProps {
 }
 
 const getMarkerContent = (item: any): GameMarkerContent => ({
-  imageUrl: getSafeImageURLEx(item?.public_id, item?.avatar, 'small') || generateFallbackImage(item?.public_id),
+  imageUrl: avatarURL(item),
   label: item?.username,
   variant: 'pokestop',
 });

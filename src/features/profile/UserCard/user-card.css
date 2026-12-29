@@ -58,5 +58,8 @@
 .cv-people-grid[data-layout='grid'] .cv-person-info { gap: .118rem; padding: .471rem .588rem; }
 .cv-people-grid[data-layout='grid'] .cv-person-actions { gap: 0; padding: 0 2px; }
 .cv-people-grid[data-layout='grid'] .cv-person-actions > button { padding: 0; }
-.cv-people-grid[data-layout='grid'] .cv-person-actions > button > :is(img,svg) { width: 1.176rem; height: 1.176rem; }
+.cv-people-grid[data-layout='grid'] .cv-person-actions > button > svg { width: 1.412rem; height: 1.412rem; stroke-width: 2; }
+.cv-people-grid[data-layout='grid'] .cv-person-actions > button:first-child { color: var(--color-brand); }
+.cv-people-grid[data-layout='grid'] .cv-person-actions > button[aria-pressed] { color: var(--cv-neutral-1); }
+.cv-people-grid[data-layout='grid'] .cv-person-actions > button[aria-pressed='true'] { color: var(--cv-critical); box-shadow: none; }
 .cv-people-grid[data-layout='grid'] .cv-person-online { top: .471rem; inset-inline-end: .471rem; }

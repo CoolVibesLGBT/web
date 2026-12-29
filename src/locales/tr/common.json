@@ -646,15 +646,15 @@
     "templates": {
       "title": "İlan fikirleri",
       "roommate_title": "Ev arkadaşı",
-      "roommate_desc": "Ev arkadaşları bul, ekonomi paylaşımı yap...",
-      "employers_title": "İş verenler",
-      "employers_desc": "Eğer işveren iseniz bu alana eleman arama ilanları bırakabilirsiniz...",
+      "roommate_desc": "Evini paylaşacak birini bul.",
+      "employers_title": "İşverenler",
+      "employers_desc": "Ekibine katılacak birini ara.",
       "job_seekers_title": "İş arayanlar",
-      "job_seekers_desc": "Eğer iş arıyorsanız bu alana ilan bırakabilirsiniz...",
-      "tutors_title": "Ders verenler",
-      "tutors_desc": "Herhangi bir branşta ders veriyorsanız buraya ilan bırakabilirsiniz...",
-      "animals_title": "Hayvanlar alemi",
-      "animals_desc": "Evcil hayvanlarla ilgili ilanları, bilgi paylaşımlarını buradan yapabilirsiniz..."
+      "job_seekers_desc": "Deneyimini ve aradığın işi anlat.",
+      "tutors_title": "Özel ders",
+      "tutors_desc": "Ders verdiğin konuları paylaş.",
+      "animals_title": "Evcil hayvanlar",
+      "animals_desc": "Sahiplendirme ilanı ver veya destek iste."
     }
   },
   "settings": {

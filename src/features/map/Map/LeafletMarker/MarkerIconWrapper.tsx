@@ -1,5 +1,5 @@
 import React from 'react';
-import { getSafeImageURLEx } from '../../../../helpers/helpers';
+import { avatarURL } from '../../../../helpers/helpers';
 
 export interface MarkerIconWrapperProps {
   item: any;
@@ -19,7 +19,7 @@ const MarkerIconWrapper = React.memo(({ item, color, label }: MarkerIconWrapperP
   // URL Resolution
   const imageUrl = isGroup
     ? ''
-    : (item.image || getSafeImageURLEx(item.public_id, item?.avatar, "icon"));
+    : (item.image || avatarURL(item, "icon"));
 
 
   // Layout Constants (60x80 container)

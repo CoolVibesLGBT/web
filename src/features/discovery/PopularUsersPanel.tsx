@@ -1,5 +1,6 @@
+import AvatarImage from '@/components/ui/AvatarImage'
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
-import React, { useCallback } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from '@/router';
 import { Users, RefreshCw, Sparkles, CheckCircle2, Flame, UserPlus, ChevronRight } from 'lucide-react';
@@ -7,7 +8,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../services/api';
-import { generateFallbackImage, getSafeImageURLEx, profileAge } from '../../helpers/helpers';
+import { profileAge } from '../../helpers/helpers';
 
 interface PopularUsersPanelProps {
   limit?: number;
@@ -93,18 +94,6 @@ const PopularUsersPanel: React.FC<PopularUsersPanelProps> = ({
     fetchPopularUsers();
   }, [limit, fetchPopularUsers]);
 
-  const resolveAvatar = useCallback((user: PopularUser) => {
-    return (
-      getSafeImageURLEx(user.username, user.avatar || undefined, 'icon') as string
-    );
-  }, []);
-
-  const handleAvatarError = (e: React.SyntheticEvent<HTMLImageElement, Event>, user: PopularUser) => {
-    const target = e.currentTarget;
-    target.onerror = null;
-    target.src = generateFallbackImage(user.username);
-  };
-
   const formatFollowers = (count: number): string => {
     if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
     if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`;
@@ -153,9 +142,8 @@ const PopularUsersPanel: React.FC<PopularUsersPanelProps> = ({
               style={{ width: 148, height: 220 }}
             >
               {/* Cover photo */}
-              <img
-                src={resolveAvatar(user)}
-                onError={(e) => handleAvatarError(e, user)}
+              <AvatarImage
+                user={user}
                 alt={user.displayname || user.username}
                 loading="lazy"
                 className={`absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110 ${
@@ -262,9 +250,8 @@ const PopularUsersPanel: React.FC<PopularUsersPanelProps> = ({
                   : 'border-gray-100 bg-white hover:border-gray-300'
               } aspect-[3/4] transition-all cursor-pointer`}
             >
-              <img
-                src={resolveAvatar(user)}
-                onError={(e) => handleAvatarError(e, user)}
+              <AvatarImage
+                user={user}
                 alt=""
                 aria-hidden="true"
                 loading="lazy"

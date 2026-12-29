@@ -1,3 +1,4 @@
+import AvatarImage from '@/components/ui/AvatarImage'
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import { useMemo, useState } from 'react';
 import { Virtuoso } from 'react-virtuoso';
@@ -8,7 +9,6 @@ import { GroupedSection, ListRow } from '@/components/ui/Interface';
 import { useAuth } from '@/contexts/AuthContext';
 import useClipboard from '@/hooks/useClipboard';
 import ClipboardFeedback from '@/features/chat/ClipboardFeedback';
-import { getSafeImageURLEx } from '@/helpers/helpers';
 import { DEFAULT_TOKEN_SYMBOL } from '@/constants/constants';
 import './referrals.css';
 
@@ -61,9 +61,8 @@ export default function ReferralsScreen() {
    <GroupedSection title={t('referrals.recent_title')}>
     {history.length ? <div className="cv-referrals-history"><Virtuoso defaultItemHeight={64} customScrollParent={scrollParent || undefined} data={history} computeItemKey={(index, item: ReferralEngagement) => item.id || index} itemContent={(_, item: ReferralEngagement) => {
      const username = item.engager?.username;
-     const avatar = getSafeImageURLEx(item.engager?.public_id, item.engager?.avatar || undefined, 'thumbnail');
      const date = item.created_at ? new Date(item.created_at) : null;
-     return <ListRow icon={<span className="cv-referrals-avatar">{avatar ? <img src={avatar} alt="" /> : (username || '?').charAt(0)}</span>} title={<bdi>{username || t('messages.user')}</bdi>} description={date && Number.isFinite(date.getTime()) ? date.toLocaleDateString(i18n.language) : undefined} value={`${number(item.details?.amount || 0)} ${DEFAULT_TOKEN_SYMBOL}`} onClick={username ? () => navigate(`/${encodeURIComponent(username)}`) : undefined} />;
+     return <ListRow icon={<span className="cv-referrals-avatar"><AvatarImage user={item.engager} variant="thumbnail" /></span>} title={<bdi>{username || t('messages.user')}</bdi>} description={date && Number.isFinite(date.getTime()) ? date.toLocaleDateString(i18n.language) : undefined} value={`${number(item.details?.amount || 0)} ${DEFAULT_TOKEN_SYMBOL}`} onClick={username ? () => navigate(`/${encodeURIComponent(username)}`) : undefined} />;
     }} /></div> : <AnimatedEmptyState title={t('referrals.no_referrals')} description={t('referrals.no_referrals_desc')} />}
    </GroupedSection>
   </div>
