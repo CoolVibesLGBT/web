@@ -1,0 +1,50 @@
+/* Article composer: header, one writing surface and a persistent tool bar, as in the mobile app. */
+.cv-article { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; background: var(--cv-popup-surface); color: var(--cv-neutral-1); }
+.cv-article.is-fullscreen { position: fixed; z-index: 999; inset: 0; height: var(--cv-viewport-height, 100dvh); }
+@media (max-width: 767px) { .cv-article.is-fullscreen { inset-block-start: 65px; height: calc(var(--cv-viewport-height, 100dvh) - 65px); } }
+.cv-article-header { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; flex: none; gap: .5rem; padding: .588rem .706rem; }
+.cv-article-trailing { display: flex; justify-content: flex-end; gap: .35rem; }
+.cv-article-title { min-width: 0; text-align: center; }
+.cv-article-title h2 { overflow: hidden; color: var(--cv-neutral-1); font-size: 1rem; line-height: 1.3; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cv-article-title p { display: flex; align-items: center; justify-content: center; gap: .25rem; color: var(--cv-neutral-2); font-size: .765rem; line-height: 1.3; }
+.cv-article-title p svg { flex: none; width: .765rem; height: .765rem; }
+.cv-article-round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--cv-composer-fill); color: var(--cv-neutral-1); }
+.cv-article-round svg { width: 28px; height: 28px; }
+.cv-article-round svg.lucide { width: 19px; height: 19px; }
+
+.cv-composer-scroll { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.cv-article > .cv-composer-scroll { flex: 1 1 auto; padding: .35rem 1rem 1rem; cursor: text; }
+.cv-article .cv-composer-extras { cursor: auto; }
+.cv-article .editor-input.lexical-editor { min-height: 12rem; padding: 0 0 1rem; color: var(--cv-neutral-1); font-size: 1rem; line-height: 1.35; overflow: visible; }
+.cv-article .editor-input.lexical-editor :is(p, ul, ol) { margin: 0 0 .47rem; color: var(--cv-neutral-1); font-size: 1rem; line-height: 1.35; }
+.cv-article .editor-input.lexical-editor :is(h1, h2, h3, h4, h5, h6) { margin: .823rem 0 .47rem; color: var(--cv-neutral-1); font-family: Georgia, 'Times New Roman', serif; line-height: 1.35; font-weight: 500; }
+.cv-article .editor-input.lexical-editor h1 { font-size: 1.647rem; }
+.cv-article .editor-input.lexical-editor h2 { font-size: 1.412rem; }
+.cv-article .editor-input.lexical-editor h3 { font-size: 1.235rem; }
+.cv-article .editor-input.lexical-editor > :first-child { margin-top: 0; }
+.cv-article .editor-placeholder { inset: 0 0 auto !important; max-width: 100%; color: var(--cv-neutral-3); font-size: 1rem; line-height: 1.35; white-space: normal; text-align: start; }
+.cv-article-bar { display: flex; align-items: center; flex: none; gap: 6px; padding: .47rem .706rem max(.706rem, env(safe-area-inset-bottom)); }
+.cv-article-send { display: grid; place-items: center; flex: none; min-width: 44px; height: 44px; border-radius: 22px; background: var(--color-brand); color: #fff; font-size: .941rem; font-weight: 600; }
+.cv-article-send > svg { width: 30px; height: 30px; }
+.cv-article-send > svg.lucide { width: 20px; height: 20px; }
+.cv-article-send > span { padding-inline: 1.1rem; }
+.cv-article-send:disabled { background: rgb(114 123 135 / 50%); cursor: default; }
+[dir='rtl'] .cv-article-send > svg:not(.lucide) { transform: scaleX(-1); }
+.cv-composer-error { flex: none; padding: .25rem 1rem; }
+.cv-composer-progress { display: grid; flex: none; gap: .25rem; padding: .35rem 1rem; color: var(--cv-neutral-2); font-size: .765rem; }
+.cv-composer-progress progress { width: 100%; height: 4px; accent-color: var(--color-brand); }
+
+/* A form supplies its own title and page scrolling around the embedded editor. */
+.cv-article.is-embedded { border-radius: inherit; }
+.cv-article.is-embedded > .cv-article-header { grid-template-columns: minmax(0, 1fr) auto; }
+.cv-article.is-embedded .cv-article-leading { display: none; }
+.cv-article.is-embedded .cv-article-title { padding-inline-start: .294rem; text-align: start; }
+.cv-article.is-embedded .cv-article-title p { justify-content: flex-start; }
+.cv-article.is-embedded > .cv-composer-scroll { overflow: visible; }
+
+.cv-modal-glass-panel.cv-composer-dialog { width: min(42rem, 100%); max-width: none; height: min(44rem, calc(var(--cv-viewport-height, 100dvh) - 3rem)); max-height: none; margin: auto; border: 0; border-radius: var(--cv-popup-card-radius); overflow: hidden; background: var(--cv-popup-surface); }
+.cv-composer-backdrop { padding: 1.5rem !important; }
+@media (max-width: 639px) {
+  .cv-composer-backdrop { padding: 0 !important; }
+  .cv-modal-glass-panel.cv-composer-dialog { height: var(--cv-viewport-height, 100dvh); border-radius: 0; padding-top: env(safe-area-inset-top); }
+}

@@ -3533,7 +3533,7 @@ const Post: React.FC<PostProps> = ({
       {/* PostReply Modal - Detached from the post card like the home feed */}
       {showReply && typeof document !== 'undefined' && createPortal(
         <div
-          className="cv-modal-glass-backdrop fixed inset-0 z-[900] flex items-start justify-center overflow-y-auto p-3 pt-20 md:items-center md:p-6 md:pt-6"
+          className="cv-modal-glass-backdrop cv-composer-backdrop fixed inset-0 z-[900] flex justify-center"
           data-no-post-click="true"
           onClick={() => setShowReply(false)}
         >
@@ -3542,11 +3542,9 @@ const Post: React.FC<PostProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 18 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className={`cv-modal-glass-panel flex max-h-[calc(100dvh-7rem)] w-full max-w-2xl flex-col overflow-y-auto rounded-[20px] border no-scrollbar ${
-              theme === 'dark'
-                ? 'text-white'
-                : 'text-slate-950'
-            }`}
+            role="dialog"
+            aria-modal="true"
+            className="cv-modal-glass-panel cv-composer-dialog flex flex-col"
             onClick={(event) => event.stopPropagation()}
           >
             <PostReply

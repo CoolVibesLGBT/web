@@ -17,3 +17,5 @@ Telegram iOS: https://github.com/TelegramMessenger/Telegram-iOS
 Message palette adaptations use DefaultDayPresentationTheme.swift,
 DefaultDarkPresentationTheme.swift, DefaultDarkTintedPresentationTheme.swift,
 ThemeColorPresets.swift and UIKitUtils.swift from the user-provided source tree.
+Rich text toolbar outlines (articleIcons.ts) come from the RichText and Context Menu
+image assets, shared with the mobile app.

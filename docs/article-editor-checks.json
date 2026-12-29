@@ -1,0 +1,146 @@
+{
+  "method": "Chromium DOM fixtures with an intercepted post API. No screenshots or live posts.",
+  "results": [
+    {
+      "width": 320,
+      "language": "tr",
+      "theme": "light",
+      "status": "passed",
+      "geometry": {
+        "root": {
+          "x": 0,
+          "y": 0,
+          "width": 320,
+          "height": 900,
+          "top": 0,
+          "right": 320,
+          "bottom": 900,
+          "left": 0
+        },
+        "bar": {
+          "x": 0,
+          "y": 836.015625,
+          "width": 320,
+          "height": 63.984375,
+          "top": 836.015625,
+          "right": 320,
+          "bottom": 900,
+          "left": 0
+        }
+      },
+      "checks": [
+        "header, scrolling document and fixed bar",
+        "headings, text formats, spoiler, validated link, alignment",
+        "checklist toggle, table insert/edit/delete, undo and redo",
+        "menus fit, Escape keeps the draft",
+        "intercepted Lexical JSON and shared feed renderer"
+      ]
+    },
+    {
+      "width": 390,
+      "language": "en",
+      "theme": "dark",
+      "status": "passed",
+      "geometry": {
+        "root": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 900,
+          "top": 0,
+          "right": 390,
+          "bottom": 900,
+          "left": 0
+        },
+        "bar": {
+          "x": 0,
+          "y": 836.015625,
+          "width": 390,
+          "height": 63.984375,
+          "top": 836.015625,
+          "right": 390,
+          "bottom": 900,
+          "left": 0
+        }
+      },
+      "checks": [
+        "header, scrolling document and fixed bar",
+        "headings, text formats, spoiler, validated link, alignment",
+        "checklist toggle, table insert/edit/delete, undo and redo",
+        "menus fit, Escape keeps the draft",
+        "intercepted Lexical JSON and shared feed renderer"
+      ]
+    },
+    {
+      "width": 820,
+      "language": "ar",
+      "theme": "dark",
+      "large": true,
+      "status": "passed",
+      "geometry": {
+        "root": {
+          "x": 38.25,
+          "y": 38.25,
+          "width": 743.5,
+          "height": 823.5,
+          "top": 38.25,
+          "right": 781.75,
+          "bottom": 861.75,
+          "left": 38.25
+        },
+        "bar": {
+          "x": 38.25,
+          "y": 787.765625,
+          "width": 743.5,
+          "height": 73.984375,
+          "top": 787.765625,
+          "right": 781.75,
+          "bottom": 861.75,
+          "left": 38.25
+        }
+      },
+      "checks": [
+        "header, scrolling document and fixed bar",
+        "headings, text formats, spoiler, validated link, alignment",
+        "checklist toggle, table insert/edit/delete, undo and redo",
+        "menus fit, Escape keeps the draft",
+        "intercepted Lexical JSON and shared feed renderer"
+      ]
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "theme": "light",
+      "status": "passed",
+      "geometry": {
+        "root": {
+          "x": 363,
+          "y": 76,
+          "width": 714,
+          "height": 748,
+          "top": 76,
+          "right": 1077,
+          "bottom": 824,
+          "left": 363
+        },
+        "bar": {
+          "x": 363,
+          "y": 760.015625,
+          "width": 714,
+          "height": 63.984375,
+          "top": 760.015625,
+          "right": 1077,
+          "bottom": 824,
+          "left": 363
+        }
+      },
+      "checks": [
+        "header, scrolling document and fixed bar",
+        "headings, text formats, spoiler, validated link, alignment",
+        "checklist toggle, table insert/edit/delete, undo and redo",
+        "menus fit, Escape keeps the draft",
+        "intercepted Lexical JSON and shared feed renderer"
+      ]
+    }
+  ]
+}

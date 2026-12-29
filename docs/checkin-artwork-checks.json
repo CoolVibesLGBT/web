@@ -1,5 +1,5 @@
 {
-  "method": "Chromium fixtures using the local check-in catalog and AVIF files. Intercepted location search and post creation. No live account changes.",
+  "method": "Chromium fixtures using the check-in seed catalog and AVIF files. Intercepted location search and post creation. No live account changes.",
   "results": [
     {
       "width": 320,
@@ -9,8 +9,8 @@
       "checks": [
         "real AVIF decoding",
         "shared feed/post renderer",
-        "84 paged circular tags, no overlap, Home/End navigation",
-        "selection and selected thumbnail",
+        "84 virtualized tags, no overlap, Home/End navigation",
+        "accent-insensitive search, categories and removable selections",
         "last tag reachable",
         "optional formatting, nested Escape preserves the draft, location removal, visible submit action and intercepted post payload"
       ]
@@ -23,8 +23,8 @@
       "checks": [
         "real AVIF decoding",
         "shared feed/post renderer",
-        "84 paged circular tags, no overlap, Home/End navigation",
-        "selection and selected thumbnail",
+        "84 virtualized tags, no overlap, Home/End navigation",
+        "accent-insensitive search, categories and removable selections",
         "last tag reachable",
         "optional formatting, nested Escape preserves the draft, location removal, visible submit action and intercepted post payload"
       ]
@@ -38,8 +38,8 @@
       "checks": [
         "real AVIF decoding",
         "shared feed/post renderer",
-        "84 paged circular tags, no overlap, Home/End navigation",
-        "selection and selected thumbnail",
+        "84 virtualized tags, no overlap, Home/End navigation",
+        "accent-insensitive search, categories and removable selections",
         "last tag reachable",
         "optional formatting, nested Escape preserves the draft, location removal, visible submit action and intercepted post payload"
       ]
@@ -52,8 +52,8 @@
       "checks": [
         "real AVIF decoding",
         "shared feed/post renderer",
-        "84 paged circular tags, no overlap, Home/End navigation",
-        "selection and selected thumbnail",
+        "84 virtualized tags, no overlap, Home/End navigation",
+        "accent-insensitive search, categories and removable selections",
         "last tag reachable",
         "optional formatting, nested Escape preserves the draft, location removal, visible submit action and intercepted post payload"
       ]

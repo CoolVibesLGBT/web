@@ -1,5 +1,5 @@
 /* Shared panel tokens used by forwarding, albums, permissions and upload flows. */
-:root { --cv-popup-background: var(--cv-page-bg); --cv-popup-surface: var(--cv-card-bg-solid); --cv-popup-radius: calc(var(--tg-unit) * 2.5); --cv-popup-card-radius: calc(var(--tg-unit) * 1.5); --cv-popup-shadow: none; --cv-popup-backdrop: rgb(0 0 0 / 30%); }
+:root { --cv-composer-fill: color-mix(in srgb, var(--cv-neutral-1) 6%, var(--cv-popup-surface)); --cv-popup-background: var(--cv-page-bg); --cv-popup-surface: var(--cv-card-bg-solid); --cv-popup-radius: calc(var(--tg-unit) * 2.5); --cv-popup-card-radius: calc(var(--tg-unit) * 1.5); --cv-popup-shadow: none; --cv-popup-backdrop: rgb(0 0 0 / 30%); }
 .cv-sheet.cv-panel-sheet, .cv-sheet.cv-panel-sheet.cv-profile-social-sheet { width: min(420px, calc(100vw - 24px)); max-width: none; height: fit-content; max-height: min(80dvh, calc(var(--cv-viewport-height, 100dvh) - 24px)); margin: auto; padding: 0; border: 0; border-radius: var(--cv-popup-radius); background: var(--cv-popup-background); color: var(--cv-neutral-1); box-shadow: var(--cv-popup-shadow); overflow: hidden; }
 .cv-panel-sheet::backdrop { background: var(--cv-popup-backdrop); }
 .cv-panel-sheet > .cv-sheet-header { flex: 0 0 auto; min-height: calc(var(--tg-unit) * 3.5); padding: 0 var(--tg-unit); gap: var(--tg-unit); border: 0; background: var(--cv-popup-background); }
@@ -173,73 +173,83 @@
 .cv-photo-request-notice > .cv-list-hover { display: flex; align-items: center; gap: .588rem; flex: 1; min-width: 0; min-height: 44px; padding: .471rem; text-align: start; font-weight: 500; font-size: .882rem; border-radius: var(--tg-radius-control); overflow-wrap: anywhere; }
 .cv-photo-request-notice svg { color: var(--cv-action-tint); }
 
-/* Check-in uses a single editing surface with a separate, scrollable tag library. */
-.cv-sheet.cv-panel-sheet:is(.cv-checkin-selector-sheet, .cv-checkin-library, .cv-checkin-location-sheet) {
+/* Check-in follows the mobile composer: scrollable choices above a fixed note and action bar. */
+.cv-sheet.cv-panel-sheet:is(.cv-checkin-selector-sheet, .cv-checkin-location-sheet) {
   --checkin-pad: clamp(.705rem, 3vw, 1.176rem);
-  width: min(34rem, calc(100vw - 2rem));
+  --cv-popup-background: var(--cv-popup-surface);
+  width: min(38rem, calc(100vw - 2rem));
   max-height: calc(var(--cv-viewport-height, 100dvh) - 2rem);
   border-radius: var(--cv-popup-card-radius);
 }
-.cv-sheet.cv-panel-sheet.cv-checkin-library { height: min(40rem, 82dvh); }
-.cv-checkin-library > .cv-sheet-body { flex: 1; gap: .47rem; padding-inline: var(--checkin-pad); }
-.cv-checkin-library .cv-panel-header-action { min-height: 44px; min-width: 44px; font-size: .94rem; font-weight: 600; }
+.cv-sheet.cv-panel-sheet.cv-checkin-selector-sheet { height: min(48rem, calc(var(--cv-viewport-height, 100dvh) - 2rem)); }
 .cv-checkin-location-sheet > .cv-sheet-body { overflow-y: auto; overscroll-behavior: contain; }
 .cv-checkin-location-sheet > .cv-sheet-body > * { flex-shrink: 0; }
-.cv-checkin-selector-sheet > .cv-sheet-header, .cv-checkin-library > .cv-sheet-header {
+.cv-checkin-selector-sheet > .cv-sheet-header {
   display: grid; grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
   padding: .35rem var(--checkin-pad); gap: .47rem;
 }
-.cv-checkin-selector-sheet > .cv-sheet-header h2, .cv-checkin-library > .cv-sheet-header h2 { font-size: 1.059rem; font-weight: 600; text-align: center; }
+.cv-checkin-selector-sheet > .cv-sheet-header h2 { font-size: 1.059rem; font-weight: 600; text-align: center; }
 .cv-checkin-audience { display: flex; justify-self: end; gap: .3rem; align-items: center; color: var(--cv-neutral-2); font-size: .823rem; overflow-wrap: anywhere; }
 .cv-checkin-audience svg { flex: none; width: .941rem; height: .941rem; }
-.cv-checkin-selector-sheet > .cv-sheet-body { padding: 0; gap: 0; }
-.cv-checkin-selector-sheet > .cv-sheet-body, .cv-create-post-integrated, .cv-create-post-integrated > div, .cv-create-post-integrated > div > div {
-  display: flex; flex-direction: column; min-height: 0; min-width: 0;
-}
-.cv-checkin-selector-sheet .cv-create-post-integrated { background: var(--cv-popup-background); }
-.cv-checkin-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: var(--checkin-pad); }
-.cv-checkin-place { display: flex; align-items: center; padding-inline-end: .35rem; border-radius: var(--tg-radius-control); background: var(--cv-popup-surface); }
-.cv-checkin-location { min-width: 0; flex: 1; display: flex; align-items: center; gap: .705rem; padding: .588rem; text-align: start; border-radius: inherit; }
-.cv-checkin-location:is(:hover,:focus-visible,:active) { background: var(--cv-list-hover); }
+.cv-checkin-selector-sheet > .cv-sheet-body { flex: 1; padding: 0; gap: 0; }
+.cv-create-post-integrated { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; background: var(--cv-popup-background); }
+.cv-checkin-choices { position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding-inline: var(--checkin-pad); }
+.cv-checkin-place { display: flex; align-items: center; flex-wrap: wrap; border-radius: 18px; background: var(--cv-composer-fill); }
+.cv-checkin-location { min-width: 0; flex: 1 1 8rem; display: flex; align-items: center; gap: .65rem; padding: .47rem .588rem; text-align: start; border-radius: inherit; }
+.cv-checkin-location:is(:hover,:focus-visible,:active), .cv-checkin-here:is(:hover,:focus-visible,:active) { background: var(--cv-list-hover); }
 .cv-checkin-location > svg { flex: none; width: 1.12rem; height: 1.12rem; color: var(--cv-neutral-2); }
-.cv-checkin-pin, .cv-checkin-minimap { flex: none; width: 2.59rem; height: 2.59rem; border-radius: .823rem; }
-.cv-checkin-pin { display: grid; place-items: center; background: var(--cv-list-pressed); color: var(--color-brand); }
+.cv-checkin-here { display: flex; align-items: center; justify-content: center; flex: 1 1 7.4rem; min-height: 44px; gap: .35rem; padding: .47rem .706rem; border-radius: inherit; color: var(--color-brand); font-size: .824rem; font-weight: 600; }
+.cv-checkin-here svg { flex: none; width: 1rem; height: 1rem; }
+.cv-checkin-pin { display: grid; place-items: center; flex: none; width: 2.35rem; height: 2.35rem; border-radius: 50%; background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-brand); }
+.cv-checkin-pin svg { width: 1.3rem; height: 1.3rem; }
+.cv-checkin-minimap { flex: none; width: 4.4rem; height: 4.4rem; border-radius: 12px; }
 .cv-checkin-minimap, .cv-checkin-preview { isolation: isolate; overflow: hidden; background: var(--cv-surface-2); }
 .cv-checkin-minimap { pointer-events: none; }
 .cv-checkin-preview { height: min(8rem, 20dvh); border-radius: var(--tg-radius-control); }
-.cv-checkin-place-copy { min-width: 0; flex: 1; font-size: .941rem; color: var(--cv-neutral-1); font-weight: 500; }
+.cv-checkin-place-copy { min-width: 0; flex: 1; font-size: .941rem; color: var(--cv-neutral-1); font-weight: 600; }
 .cv-checkin-place-copy bdi { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cv-checkin-place-copy bdi + bdi { font-size: .823rem; color: var(--cv-neutral-2); font-weight: 400; }
-.cv-checkin-caption { padding-top: .705rem; }
-.cv-checkin-text { position: relative; padding-inline: .823rem 48px; background: var(--cv-popup-surface); border-radius: var(--tg-radius-control); }
-.cv-checkin-text .lexical-editor { padding-block: .706rem; font-size: 1rem; color: var(--cv-neutral-1); }
-.cv-checkin-text .editor-placeholder { top: .706rem !important; left: .823rem !important; padding: 0; width: auto; max-width: calc(100% - 64px); height: auto; font-size: 1rem; color: var(--cv-neutral-2); }
-.cv-checkin-text:dir(rtl) .editor-placeholder { left: auto !important; right: .823rem; }
-.cv-checkin-text .cv-checkin-format { position: absolute; inset-inline-end: 2px; top: 2px; }
+.cv-checkin-place-copy bdi + bdi { font-size: .8125rem; color: var(--cv-neutral-2); font-weight: 400; }
+.cv-create-post-integrated > .cv-composer-scroll { flex: 0 1 auto; max-height: 48%; padding: .47rem var(--checkin-pad) 0; box-shadow: 0 -1px 0 var(--cv-inner-border); }
+.cv-checkin-text { position: relative; padding-inline: .823rem 48px; background: var(--cv-composer-fill); border-radius: 22px; }
+.cv-checkin-text .editor-input.lexical-editor { padding-block: .62rem; font-size: 1rem; line-height: 1.35; color: var(--cv-neutral-1); }
+.cv-checkin-text .editor-input.lexical-editor p { margin: 0; line-height: 1.35; }
+.cv-checkin-text .editor-placeholder { inset: .62rem 48px auto .823rem !important; max-width: none; color: var(--cv-neutral-2); font-size: 1rem; line-height: 1.35; }
+.cv-checkin-text:dir(rtl) .editor-placeholder { inset: .62rem .823rem auto 48px !important; }
+.cv-checkin-text .cv-checkin-format { position: absolute; inset-inline-end: 0; top: 0; width: 44px; height: 44px; }
 .cv-checkin-text .cv-checkin-format[aria-expanded='true'], .cv-checkin-actions [aria-pressed='true'] { background: var(--cv-list-pressed); color: var(--color-brand); }
 .cv-checkin-formatting { padding-bottom: .47rem; }
-.cv-checkin-actions { display: flex; flex-shrink: 0; align-items: center; padding: .588rem var(--checkin-pad) max(.588rem, env(safe-area-inset-bottom)); gap: .47rem; }
+.cv-checkin-actions { display: flex; flex-shrink: 0; align-items: center; padding: .47rem var(--checkin-pad) max(.588rem, env(safe-area-inset-bottom)); gap: .47rem; }
 .cv-checkin-tools { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .cv-checkin-tools > div { padding: 0; gap: .118rem; }
 .cv-checkin-actions .cv-icon-button { width: 44px; height: 44px; flex: none; }
-.cv-checkin-actions svg, .cv-checkin-text .cv-icon-button svg { width: 1.235rem; height: 1.235rem; flex: none; }
+.cv-checkin-actions svg, .cv-checkin-text .cv-checkin-format svg { width: 1.235rem; height: 1.235rem; flex: none; }
 .cv-checkin-publish { min-width: 0; max-width: 45%; }
 .cv-checkin-actions .cv-checkin-submit {
   min-width: 44px; min-height: 44px; padding: .47rem 1.176rem; font-size: .941rem; font-weight: 600;
   border-radius: 2rem; background: var(--color-brand); color: white; overflow-wrap: anywhere; white-space: normal;
 }
 .cv-checkin-actions .cv-checkin-submit:disabled { background: var(--cv-list-hover); color: var(--cv-neutral-2); cursor: default; opacity: 1; }
+.cv-checkin-prompt { display: flex; align-items: center; width: 100%; min-height: 3.53rem; gap: .706rem; margin-bottom: .588rem; padding: .588rem .823rem; border-radius: 18px; background: var(--cv-card-bg-solid); color: var(--cv-neutral-2); font-size: 1rem; text-align: start; }
+.cv-checkin-prompt:is(:hover, :focus-visible, :active) { background: var(--cv-list-hover); }
+.cv-checkin-prompt > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cv-checkin-prompt > svg { flex: none; width: 1.12rem; height: 1.12rem; }
+.cv-checkin-prompt-icon { display: grid; place-items: center; flex: none; width: 2.35rem; height: 2.35rem; border-radius: 50%; background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-brand); }
+.cv-checkin-prompt-icon svg { width: 1.235rem; height: 1.235rem; }
+:is(.cv-checkin-location, .cv-checkin-prompt):dir(rtl) > svg { transform: scaleX(-1); }
 @media (max-width: 600px) {
-  .cv-sheet.cv-panel-sheet:is(.cv-checkin-selector-sheet, .cv-checkin-library, .cv-checkin-location-sheet) {
+  .cv-sheet.cv-panel-sheet:is(.cv-checkin-selector-sheet, .cv-checkin-location-sheet) {
     width: 100%; max-height: calc(var(--cv-viewport-height, 100dvh) - env(safe-area-inset-top)); margin: auto 0 0;
     border-radius: var(--cv-popup-card-radius) var(--cv-popup-card-radius) 0 0;
   }
+  .cv-sheet.cv-panel-sheet.cv-checkin-selector-sheet { height: calc(var(--cv-viewport-height, 100dvh) - env(safe-area-inset-top) - .5rem); }
   .cv-checkin-actions .cv-checkin-submit { padding-inline: .823rem; }
   .cv-checkin-tools > div { gap: 0; }
-  .cv-checkin-library > .cv-sheet-body, .cv-checkin-location-sheet > .cv-sheet-body { padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+  .cv-checkin-location-sheet > .cv-sheet-body { padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
 }
+/* With a keyboard or a short window, the pinned search would cover the whole tag list. */
 @media (max-height: 640px) {
-  .cv-sheet.cv-checkin-selector-sheet { --checkin-caption-height: 48px; }
-  .cv-checkin-caption { padding-top: .35rem; }
+  .cv-checkin-controls { position: static; }
+  .cv-create-post-integrated > .cv-composer-scroll { padding-top: .235rem; }
   .cv-checkin-actions { padding-top: .235rem; padding-bottom: max(.235rem, env(safe-area-inset-bottom)); }
 }
+:root[data-keyboard-open] .cv-checkin-controls { position: static; }

@@ -1,12 +1,13 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, ChevronRight } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Check, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso'
-import { Sheet } from '@/components/ui/Interface'
+import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState'
+import SearchField from '@/components/ui/SearchField'
 import ViewTabs from '@/components/ui/ViewTabs'
 import type { CheckInTagItem } from '@/contexts/AppContext'
-import { getLocalizedContent } from '@/helpers/helpers'
 import CheckInTagArtwork from './CheckInTagArtwork'
+import { checkInCategory, checkInTagLabel, visibleCheckInTags, type CheckInCategory } from './checkinTags'
 
 type Props = {
   tags: CheckInTagItem[]
@@ -15,41 +16,61 @@ type Props = {
   onChange: (tags: string[]) => void
 }
 
-const suggestions = ['open_to_chat', 'coffee_date', 'walking', 'available_now', 'movie_night']
-
-function toggle(values: string[], value: string) {
-  return values.includes(value) ? values.filter(item => item !== value) : [...values, value]
-}
-
-function TagButton({ tag, language, pressed, onClick, index }: {
-  tag: CheckInTagItem
-  language: string
-  pressed: boolean
-  onClick: () => void
-  index?: number
-}) {
-  return <button type="button" className="cv-checkin-tag-option" aria-pressed={pressed}
-    data-checkin-index={index} onClick={onClick}>
-    <span className="cv-checkin-tag-portrait">
-      <CheckInTagArtwork tag={tag} sizes="64px" />
-      {pressed && <Check aria-hidden="true" />}
-    </span>
-    <span className="cv-checkin-tag-label">{String(getLocalizedContent(tag.name, language) || tag.tag)}</span>
-  </button>
-}
-
-function TagLibrary({ tags, language, selected, onChange, columns, onClose }: Props & {
-  columns: number
-  onClose: () => void
-}) {
+/** Searching and filtering stay local. Every tap updates the draft directly, as in the mobile app. */
+export default function CheckInTagPicker({ tags, language, selected, onChange }: Props) {
   const { t, i18n } = useTranslation('common')
-  const [draft, setDraft] = useState(selected)
-  const [filter, setFilter] = useState<'all' | 'selected'>('all')
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<CheckInCategory>('all')
+  const [columns, setColumns] = useState(3)
+  const [scroller, setScroller] = useState<HTMLElement | null>(null)
+  const root = useRef<HTMLElement>(null)
+  const controls = useRef<HTMLDivElement>(null)
   const list = useRef<VirtuosoHandle>(null)
-  const container = useRef<HTMLDivElement>(null)
-  const catalog = filter === 'selected' ? tags.filter(tag => draft.includes(tag.tag)) : tags
+
+  const catalog = useMemo(() => visibleCheckInTags(tags, category, query, language), [tags, category, query, language])
+  const tabs = useMemo(() => {
+    const available = new Set(tags.map(tag => checkInCategory(tag.tag)))
+    const labels: Array<{ id: CheckInCategory; label: string }> = [
+      { id: 'all', label: t('places.all') },
+      { id: 'plans', label: t('checkins.plans') },
+      { id: 'social', label: t('checkins.social') },
+      { id: 'interests', label: t('profile.interests') },
+      { id: 'location', label: t('create_post.toolbar_location') },
+      { id: 'attributes', label: t('profile.attributes') },
+      { id: 'preferences', label: t('checkins.preferences') },
+    ]
+    return labels.filter(item => item.id === 'all' || available.has(item.id))
+  }, [tags, t])
+  const byName = useMemo(() => new Map(tags.map(tag => [tag.tag, tag])), [tags])
+
+  useLayoutEffect(() => {
+    const element = root.current
+    if (!element) return
+    setScroller(element.closest<HTMLElement>('.cv-checkin-choices'))
+    const measure = () => {
+      if (!element.clientWidth) return
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      setColumns(Math.max(2, Math.min(6, Math.floor(element.clientWidth / (rem * 6.1)))))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  // Start new results at the top, but keep the location visible if it has not been scrolled away.
+  useEffect(() => {
+    const top = root.current?.querySelector<HTMLElement>('.cv-checkin-heading')
+    if (!scroller || !top) return
+    const start = scroller.scrollTop + top.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top
+    if (scroller.scrollTop > start) scroller.scrollTop = start
+  }, [category, query, scroller])
+
+  const toggle = (value: string) =>
+    onChange(selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value])
 
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    const grid = event.currentTarget
     const current = Number((event.target as HTMLElement).closest('button')?.dataset.checkinIndex)
     if (!Number.isInteger(current)) return
     const rtl = i18n.dir() === 'rtl'
@@ -61,78 +82,54 @@ function TagLibrary({ tags, language, selected, onChange, columns, onClose }: Pr
     if (typeof offsets[event.key] !== 'number') return
     event.preventDefault()
     const next = Math.max(0, Math.min(last, current + offsets[event.key]))
-    list.current?.scrollIntoView({
-      index: Math.floor(next / columns),
-      done: () => container.current?.querySelector<HTMLButtonElement>('[data-checkin-index="' + next + '"]')?.focus(),
-    })
+    // Move within measured rows directly. Home and End can target an unmounted row.
+    const focusTag = () => {
+      const button = grid.querySelector<HTMLButtonElement>('[data-checkin-index="' + next + '"]')
+      if (!button || !scroller) return false
+      button.focus({ preventScroll: true })
+      const rect = button.getBoundingClientRect()
+      const top = controls.current?.getBoundingClientRect().bottom ?? 0
+      if (rect.top < top || rect.bottom > scroller.getBoundingClientRect().bottom) {
+        button.scrollIntoView({ block: 'center', inline: 'nearest' })
+      }
+      return true
+    }
+    if (!focusTag()) list.current?.scrollIntoView({ index: Math.floor(next / columns), done: focusTag })
   }
 
-  return <Sheet isOpen className="cv-panel-sheet cv-checkin-library" title={t('checkins.tags')} onClose={onClose}
-    headerActions={<button type="button" className="cv-panel-header-action" onClick={() => onChange(draft)}>
-      {t('app.confirm')}
-    </button>}>
-    <ViewTabs<'all' | 'selected'> variant="segmented" label={t('checkins.tags')} activeId={filter} onSelect={setFilter}
-      items={[
-        { id: 'all', label: t('places.all'), count: tags.length },
-        { id: 'selected', label: t('chat_actions.selected', { count: draft.length }), disabled: !draft.length },
-      ]} />
-    <div className="cv-checkin-catalog" ref={container} onKeyDown={navigate}>
-      <Virtuoso key={filter} ref={list} totalCount={Math.ceil(catalog.length / columns)} overscan={160}
+  return <section className="cv-checkin-picker" aria-label={t('checkins.tags')} ref={root}>
+    <h3 className="cv-checkin-heading">{t('checkins.activity_title')}</h3>
+    <div className="cv-checkin-controls" ref={controls}>
+      <SearchField value={query} onChange={value => { setQuery(value); setCategory('all') }} label={t('checkins.search_tags')} />
+      {!query.trim() && tabs.length > 1 && <ViewTabs<CheckInCategory> variant="segmented" label={t('checkins.tags')}
+        items={tabs} activeId={category} onSelect={setCategory} />}
+      {/* A fixed height keeps the next tag under the finger when the selection changes. */}
+      <div className="cv-checkin-selection" aria-live="polite">
+        {selected.length ? [...selected].reverse().map(name => {
+          const tag = byName.get(name)
+          const label = tag ? checkInTagLabel(tag, language) : name
+          return <button key={name} type="button" aria-label={t('checkins.remove_tag', { name: label })} onClick={() => toggle(name)}>
+            <span>{label}</span><X aria-hidden="true" />
+          </button>
+        }) : <p>{t('checkins.multi_select')}</p>}
+      </div>
+    </div>
+    <div className="cv-checkin-catalog" onKeyDown={navigate}>
+      {!catalog.length ? <AnimatedEmptyState compact title={t('checkins.no_tags')} /> : scroller && <Virtuoso
+        key={category} ref={list} customScrollParent={scroller} totalCount={Math.ceil(catalog.length / columns)} increaseViewportBy={240}
         itemContent={row => <div className="cv-checkin-grid" style={{ gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))' }}>
-          {catalog.slice(row * columns, (row + 1) * columns).map((tag, offset) =>
-            <TagButton key={tag.tag} tag={tag} language={language} index={row * columns + offset}
-              pressed={draft.includes(tag.tag)} onClick={() => {
-                const next = toggle(draft, tag.tag)
-                if (!next.length) setFilter('all')
-                setDraft(next)
-              }} />
-          )}
-        </div>} />
+          {catalog.slice(row * columns, (row + 1) * columns).map((tag, offset) => {
+            const pressed = selected.includes(tag.tag)
+            return <button key={tag.tag} type="button" className="cv-checkin-tag-option" aria-pressed={pressed}
+              data-checkin-index={row * columns + offset} onClick={() => toggle(tag.tag)}>
+              <span className="cv-checkin-tag-portrait">
+                <CheckInTagArtwork tag={tag} sizes="64px" />
+                {pressed && <Check aria-hidden="true" />}
+              </span>
+              <span className="cv-checkin-tag-label">{checkInTagLabel(tag, language)}</span>
+            </button>
+          })}
+        </div>} />}
     </div>
-  </Sheet>
-}
-
-export default function CheckInTagPicker({ tags, language, selected, onChange }: Props) {
-  const { t } = useTranslation('common')
-  const grid = useRef<HTMLDivElement>(null)
-  const [columns, setColumns] = useState(3)
-  const [open, setOpen] = useState(false)
-  // Only reorder after confirming the library, so tapping a shortcut never moves it.
-  const [pinned, setPinned] = useState(selected)
-  const byName = new Map(tags.map(tag => [tag.tag, tag]))
-  const shortcuts = [...new Set([...pinned, ...suggestions, ...byName.keys()])]
-    .flatMap(name => byName.get(name) ?? []).slice(0, columns)
-
-  useLayoutEffect(() => {
-    const element = grid.current
-    if (!element) return
-    const measure = () => {
-      if (!element.clientWidth) return
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      setColumns(Math.max(2, Math.min(5, Math.floor(element.clientWidth / (rem * 5.3)))))
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  return <section className="cv-checkin-picker" aria-label={t('checkins.tags')}>
-    <div className="cv-checkin-picker-bar">
-      <h3 aria-live="polite">{t('checkins.tags')}{selected.length > 0 && <span>{selected.length}</span>}</h3>
-      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        {t('places.all')} <ChevronRight aria-hidden="true" />
-      </button>
-    </div>
-    <div className="cv-checkin-grid" ref={grid}>
-      {shortcuts.map(tag => <TagButton key={tag.tag} tag={tag} language={language}
-        pressed={selected.includes(tag.tag)} onClick={() => onChange(toggle(selected, tag.tag))} />)}
-    </div>
-    {open && <TagLibrary tags={tags} language={language} selected={selected} columns={columns}
-      onClose={() => setOpen(false)} onChange={next => {
-        onChange(next)
-        setPinned(next)
-        setOpen(false)
-      }} />}
   </section>
 }

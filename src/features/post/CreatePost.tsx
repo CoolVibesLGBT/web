@@ -35,7 +35,6 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../contexts/ThemeContext';
-import { ToolbarContext } from '../../contexts/ToolbarContext';
 import { api } from '../../services/api';
 import { useApp } from '../../contexts/AppContext';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +48,8 @@ import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 
 import { HashtagPlugin } from '@lexical/react/LexicalHashtagPlugin';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
+import ArticleCheckListPlugin from '../editor/Lexical/plugins/ArticleToolbarPlugin/ArticleCheckListPlugin';
+import { TablePlugin } from '@lexical/react/LexicalTablePlugin';
 import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
 
 import { HashtagNode } from '@lexical/hashtag';
@@ -58,7 +59,8 @@ import { LinkNode, AutoLinkNode } from '@lexical/link';
 import { CodeNode, CodeHighlightNode } from '@lexical/code';
 import { TableNode, TableRowNode, TableCellNode } from '@lexical/table';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
-import ToolbarPlugin from '../editor/Lexical/plugins/ToolbarPlugin';
+import ArticleToolbarPlugin, { ArticleHistory } from '../editor/Lexical/plugins/ArticleToolbarPlugin';
+import ArticleIcon from '../editor/Lexical/plugins/ArticleToolbarPlugin/ArticleIcon';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $generateHtmlFromNodes } from '@lexical/html';
 import { $getRoot, $isElementNode, type LexicalEditor, type EditorState, type LexicalNode, $getSelection, $setSelection, $isRangeSelection, type BaseSelection, INSERT_PARAGRAPH_COMMAND } from 'lexical';
@@ -78,6 +80,7 @@ import AutoLinkPlugin from '../editor/Lexical/plugins/AutoLinkPlugin';
 import { TweetNode } from '../editor/Lexical/nodes/TweetNode';
 import { MetadataNode } from '../editor/Lexical/nodes/MetadataNode';
 import type { ApiPost } from './Post';
+import './article-composer.css';
 
 type NominatimPlace = {
   place_id: number | string;
@@ -137,31 +140,12 @@ const resolveCreatedPost = (response: unknown): ApiPost | undefined => {
   return data.post ?? data.item;
 };
 
-// ToolbarPlugin wrapper component
-const ToolbarPluginWrapper = ({ setEditorInstance }: { setEditorInstance: (editor: LexicalEditor) => void }) => {
+// Toolbars live outside LexicalComposer so that they stay fixed while the document scrolls.
+const EditorInstance = ({ onReady }: { onReady: (editor: LexicalEditor) => void }) => {
   const [editor] = useLexicalComposerContext();
-  const [activeEditor, setActiveEditor] = useState(editor);
-  const [, setIsLinkEditMode] = useState(false);
-
-  // Set editor instance when available
-  React.useEffect(() => {
-    if (editor && setEditorInstance) {
-      setEditorInstance(editor);
-    }
-  }, [editor, setEditorInstance]);
-
-  return (
-    <ToolbarContext>
-      <ToolbarPlugin
-        editor={editor}
-        activeEditor={activeEditor}
-        setActiveEditor={setActiveEditor}
-        setIsLinkEditMode={setIsLinkEditMode}
-      />
-    </ToolbarContext>
-  );
+  useEffect(() => onReady(editor), [editor, onReady]);
+  return null;
 };
-
 
 interface CreatePostProps {
   title?: string;
@@ -205,7 +189,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [selectedVideos, setSelectedVideos] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
-  const [_isExpanded, setIsExpanded] = useState(false);
   const [audience] = useState<'public' | 'community' | 'private'>('public');
   const [polls, setPolls] = useState<PollDraft[]>([]);
   const [isPollActive, setIsPollActive] = useState(false);
@@ -764,7 +747,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
       setSelectedImages([]);
       setSelectedVideos([]);
       setUploadProgress(null);
-      setIsExpanded(false);
       setIsPollActive(false);
       setIsEventActive(false);
       setEventTitle('');
@@ -1553,7 +1535,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
         ul: `list-disc list-inside mb-2 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`,
         listitem: `mb-1 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`,
       },
-      quote: `border-l-4 border-gray-300 dark:border-gray-600 pl-4 py-2 my-2 italic ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`,
+      tableScrollableWrapper: 'cv-article-table-scroll',
       link: `${theme === 'dark' ? 'text-white underline' : 'text-gray-900 underline'}`,
       text: {
         bold: "font-semibold",
@@ -1603,93 +1585,77 @@ const CreatePost: React.FC<CreatePostProps> = ({
     active: isLocationPickerOpen || !!location,
   };
 
+  const tools = [
+      { icon: Image, action: () => fileInputRef.current?.click(), label: tp('toolbar_image', 'Image'), active: false },
+      { icon: Video, action: () => videoInputRef.current?.click(), label: tp('toolbar_video', 'Video'), active: false },
+      {
+        icon: BarChart3, action: () => {
+          addPoll();
+          setIsPollActive(true);
+        }, label: tp('toolbar_poll', 'Poll'), active: isPollActive
+      },
+      {
+        icon: Calendar, action: () => {
+          setIsEventActive(true);
+          setEventIsOnline(true);
+        }, label: tp('toolbar_event', 'Event'), active: isEventActive
+      },
+      ...(!isCheckIn ? [locationTool] : []),
+      {
+        icon: Smile, action: () => {
+          setIsYouTubePickerOpen(false);
+          if (emojiPanelTab === null && editorInstance) editorInstance.getEditorState().read(() => { emojiSelection.current = $getSelection()?.clone() ?? null; });
+          setEmojiPanelTab(emojiPanelTab === null ? 'emoji' : null);
+        }, label: tp('toolbar_emoji', 'Emoji'), active: emojiPanelTab !== null
+      },
+      {
+        icon: Clapperboard, action: () => {
+          setEmojiPanelTab(null);
+          setIsYouTubePickerOpen(!isYouTubePickerOpen);
+        }, label: t('create_post.toolbar_video_search'), active: isYouTubePickerOpen
+      },
+  ].filter(item => (!isCheckIn || item.icon !== Calendar) && (item.icon !== Clapperboard || !!YOUTUBE_API_KEY));
+  // Forms that already have a title and a close action embed the editor without its own navigation.
+  const isEmbedded = !isCheckIn && !canClose && !isFullScreen;
+  const cannotSubmit = isSubmitting || (isCheckIn ? !location : !hasEditorContent && selectedImages.length === 0 && selectedVideos.length === 0 && polls.length === 0 && !isEventActive);
+  const audienceOption = audienceOptions.find(option => option.value === audience);
+  const uploadStatus = uploadProgress === null ? null : uploadProgress < 100
+    ? tp('uploading', 'Uploading {{progress}}%', { progress: uploadProgress })
+    : tp('uploaded', 'Uploaded');
+
   return (
-    <div style={{
-      zIndex: 100,
-    }} className={`${isCheckIn ? "cv-create-post-integrated" : ""} ${isFullScreen ? "fixed left-0 right-0 bottom-0 top-[65px] md:top-0 w-full z-[999] flex flex-col overflow-hidden" : ""} ${theme === 'dark' ? "cv-card-surface-solid" : "bg-white"}`}>
-
-
-
-      {/* Ultra-Professional Create Post Component */}
-      <motion.div
-        className={`w-full ${isFullScreen ? 'flex-1 flex flex-col min-h-0' : 'flex flex-col'} transition-all duration-500 `}>
-        <div className={`w-full ${isFullScreen ? 'flex flex-col flex-1 min-h-0 overflow-y-auto scrollbar-hide' : ''}`}>
-          {/* Compact Professional Header */}
-          <div className={isCheckIn ? "cv-checkin-content" : `${isFullScreen ? 'px-3 sm:px-6 py-2' : 'px-3 sm:px-4 py-2 sm:py-3'} border-b flex-shrink-0 ${theme === 'dark' ? 'border-white/10' : 'border-gray-200/30'
-            }`}>
-
-            {!isCheckIn && <div className="cv-create-post-heading flex items-center justify-between">
-              {/* Left: Title Only */}
-              <div className="flex items-center flex-1 min-w-0">
-                <h2 className={`text-sm sm:text-base font-semibold tracking-tight truncate ${theme === 'dark' ? 'text-white' : 'text-gray-900'
-                  }`}>
-                  {resolvedTitle}
-                </h2>
-              </div>
-
-              {/* Right: Action Buttons */}
-              <div className="flex items-center space-x-1.5 sm:space-x-2">
-                {/* Audience Selector - Compact */}
-                <motion.button
-                  className={`flex items-center space-x-1 sm:space-x-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg border transition-all duration-200 ${theme === 'dark'
-                    ? 'bg-gray-900/50 border-gray-900 text-gray-300 hover:bg-gray-900/70 hover:text-white active:bg-gray-900/70'
-                    : 'bg-gray-50/60 border-gray-200/60 text-gray-600 hover:bg-gray-100/80 hover:text-gray-800 active:bg-gray-100/80'
-                    }`}
-                  onClick={() => setIsExpanded(true)}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  {audienceOptions.find(opt => opt.value === audience)?.icon &&
-                    React.createElement(audienceOptions.find(opt => opt.value === audience)!.icon, { className: "w-3 h-3 sm:w-3.5 sm:h-3.5" })
-                  }
-                  <span className="text-[0.765rem] sm:text-xs font-medium">{audienceOptions.find(opt => opt.value === audience)?.label}</span>
-                </motion.button>
-
-                {/* Full Screen Toggle Button - Compact */}
-                {allowFullScreenToggle && (
-                  <motion.button
-                    onClick={toggleFullScreen}
-                    className={`flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg transition-all duration-200 ${isFullScreen
-                      ? theme === 'dark'
-                        ? 'bg-gray-900/60 text-white border border-gray-900 active:bg-gray-900/70'
-                        : 'bg-black/8 text-black border border-black/15 active:bg-black/15'
-                      : theme === 'dark'
-                        ? 'text-gray-400 hover:text-white hover:bg-gray-900/50 active:bg-gray-900/50'
-                        : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100/60 active:bg-gray-100/60'
-                    }`}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    title={isFullScreen ? tp('fullscreen_exit', 'Exit full screen') : tp('fullscreen_enter', 'Enter full screen')}
-                  >
-                    {isFullScreen ? (
-                      <Minimize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    ) : (
-                      <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    )}
-                  </motion.button>
-                )}
-
-                {/* Close Button - Compact */}
-                {canClose && onClose && (
-                  <motion.button
-                    type="button"
-                    onClick={onClose}
-                    className={`cv-modal-close transition-all duration-200 ${theme === 'dark'
-                      ? 'text-gray-400 hover:text-white hover:bg-gray-900/50 active:bg-gray-900/50'
-                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100/60 active:bg-gray-100/60'
-                    }`}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    title={tp('close', 'Close')}
-                    aria-label={tp('close', 'Close')}
-                  >
-                    <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  </motion.button>
-                )}
-              </div>
-            </div>}
+    <div className={isCheckIn ? 'cv-create-post-integrated' : `cv-article${isEmbedded ? ' is-embedded' : ''}${isFullScreen ? ' is-fullscreen' : ''}`}>
+      {!isCheckIn && (
+        <header className="cv-article-header">
+          <div className="cv-article-leading">
+            {canClose && onClose && (
+              <button type="button" className="cv-article-round" onClick={onClose} disabled={isSubmitting}
+                title={tp('close', 'Close')} aria-label={tp('close', 'Close')}>
+                <ArticleIcon name="close" />
+              </button>
+            )}
+          </div>
+          <div className="cv-article-title">
+            <h2>{resolvedTitle}</h2>
+            {audienceOption && <p title={audienceOption.description}>
+              <audienceOption.icon aria-hidden="true" />{audienceOption.label}
+            </p>}
+          </div>
+          <div className="cv-article-trailing">
+            {editorInstance && <ArticleHistory editor={editorInstance} disabled={isSubmitting} />}
+            {allowFullScreenToggle && (
+              <button type="button" className="cv-article-round" onClick={toggleFullScreen}
+                title={isFullScreen ? tp('fullscreen_exit', 'Exit full screen') : tp('fullscreen_enter', 'Enter full screen')}
+                aria-label={isFullScreen ? tp('fullscreen_exit', 'Exit full screen') : tp('fullscreen_enter', 'Enter full screen')}>
+                {isFullScreen ? <Minimize2 className="lucide" aria-hidden="true" /> : <Maximize2 className="lucide" aria-hidden="true" />}
+              </button>
+            )}
+          </div>
+        </header>
+      )}
 
             {isCheckIn && (
+              <div className="cv-checkin-choices">
               <div className="cv-checkin-place">
                 <button type="button" className="cv-checkin-location" aria-haspopup="dialog"
                   aria-expanded={isLocationPickerOpen} onClick={locationTool.action}>
@@ -1711,12 +1677,21 @@ const CreatePost: React.FC<CreatePostProps> = ({
                 </button>
                 {location && <button type="button" className="cv-icon-button" aria-label={t('profile.clear_location')}
                   onClick={() => setLocation(null)}><X aria-hidden="true" /></button>}
+                {!location && <button type="button" className="cv-checkin-here" disabled={isGettingLocation} onClick={getCurrentLocation}>
+                  {isGettingLocation ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <Navigation aria-hidden="true" />}
+                  <span>{t(isGettingLocation ? 'create_post.location_getting' : 'create_post.location_current')}</span>
+                </button>}
+              </div>
+              {composerAttachment}
               </div>
             )}
-            {composerAttachment}
+
+            <div className="cv-composer-scroll" onClick={event => {
+              if (event.target === event.currentTarget) editorInstance?.focus();
+            }}>
 
             {/* Main Content Area */}
-            <div className={isCheckIn ? 'cv-checkin-caption' : 'py-2 w-full max-w-full flex-shrink-0 !z-0'}>
+            <div className={isCheckIn ? 'cv-checkin-caption' : 'cv-article-document'}>
            
    
                     <div className="w-full max-w-full">
@@ -1724,7 +1699,10 @@ const CreatePost: React.FC<CreatePostProps> = ({
                         <div className="relative">
                           <HashtagPlugin />
           <EmojisPlugin />
+                          <EditorInstance onReady={setEditorInstance} />
                           <ListPlugin />
+                          <ArticleCheckListPlugin />
+                          <TablePlugin hasCellMerge={false} hasCellBackgroundColor={false} hasHorizontalScroll />
                           <LinkPlugin />
                           <AutoLinkPlugin />
                           <ImagesPlugin captionsEnabled={false} />
@@ -1732,11 +1710,11 @@ const CreatePost: React.FC<CreatePostProps> = ({
                           <StickerPlugin />
                           <NewMentionsPlugin />
 
-                          <div hidden={isCheckIn && !showFormatting} className={isCheckIn ? 'cv-checkin-formatting' : '-mx-2 mt-1'}>
-                            <ToolbarPluginWrapper setEditorInstance={setEditorInstance} />
-                          </div>
+                          {isCheckIn && <div hidden={!showFormatting} className="cv-checkin-formatting">
+                            {editorInstance && <ArticleToolbarPlugin editor={editorInstance} disabled={isSubmitting} formatOnly />}
+                          </div>}
 
-                          <div className={isCheckIn ? 'cv-checkin-text' : compact ? 'relative' : undefined}>
+                          <div className={isCheckIn ? 'cv-checkin-text' : 'relative'}>
                           {isCheckIn && <button type="button" className="cv-icon-button cv-checkin-format" title={t('checkins.format_text')}
                             aria-label={t('checkins.format_text')} aria-expanded={showFormatting}
                             onMouseDown={event => event.preventDefault()} onClick={() => setShowFormatting(open => !open)}>
@@ -1747,18 +1725,17 @@ const CreatePost: React.FC<CreatePostProps> = ({
                             contentEditable={
                               <ContentEditable
                                 className="editor-input lexical-editor py-4 px-0"
-                                aria-label={isCheckIn ? resolvedPlaceholder : undefined}
+                                aria-label={resolvedPlaceholder}
                                 style={{
-                                  minHeight: isFullScreen ? '50dvh' : isCheckIn ? 'var(--checkin-caption-height, 64px)' : compact ? '64px' : '140px',
-                                  maxHeight: compact && !isFullScreen ? '120px' : '100%',
+                                  minHeight: isCheckIn ? 'var(--checkin-caption-height, 44px)' : undefined,
+                                  maxHeight: compact && !isFullScreen ? '120px' : undefined,
                                   overflowY: compact && !isFullScreen ? 'auto' : undefined,
-                                  wordWrap: 'break-word',
                                   overflowWrap: 'break-word'
                                 }}
                               />
                             }
                             placeholder={
-                              <div className="pt-[24px] rounded-sm z-0 p-0 editor-placeholder w-full h-full text-start flex justify-start items-start">
+                              <div className="editor-placeholder">
                                 {resolvedPlaceholder}
                               </div>
                             }
@@ -1777,7 +1754,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
            
             </div>
 
-            <div className={`w-full scrollbar-hide`}>
+            <div className="cv-composer-extras">
               <AnimatePresence>
                 {(selectedImages.length > 0 || selectedVideos.length > 0 || (!isCheckIn && (location || isLocationPickerOpen)) || polls.length > 0 || isEventActive || emojiPanelTab !== null || isYouTubePickerOpen) && (
                   <motion.div
@@ -3077,105 +3054,42 @@ const CreatePost: React.FC<CreatePostProps> = ({
             </div>
           </div>
 
-          {submissionFailed && <p role="alert" className="cv-field-error px-3">{t('chat_actions.action_failed')}</p>}
-          <div className={isCheckIn ? 'cv-checkin-actions' : 'w-full flex items-center py-2 px-2'}>
-            <div className={isCheckIn ? 'cv-checkin-tools' : 'flex-1 overflow-y-hidden overflow-x-auto scrollbar-hide'}>
+          {submissionFailed && <p role="alert" className="cv-field-error cv-composer-error">{t('chat_actions.action_failed')}</p>}
+          <input ref={fileInputRef} type="file" multiple accept="image/*" className="hidden" onChange={handleImageUpload} />
+          <input ref={videoInputRef} type="file" multiple accept="video/*" className="hidden" onChange={handleVideoUpload} />
+          {uploadStatus && <div className="cv-composer-progress" role="status">
+            <span>{uploadStatus}</span>
+            <progress max={100} value={uploadProgress ?? 0} aria-label={uploadStatus} />
+          </div>}
+          {!isCheckIn && <div className="cv-article-bar">
+            {editorInstance && <ArticleToolbarPlugin editor={editorInstance} disabled={isSubmitting}
+              attachments={tools.filter(tool => tool.icon !== Smile).map(({ icon: Icon, label, action, active }) => ({
+                id: label, label, icon: <Icon />, checked: active || undefined, onSelect: action,
+              }))}
+              emoji={{ label: tp('toolbar_emoji', 'Emoji'), active: emojiPanelTab !== null, onClick: tools.find(tool => tool.icon === Smile)!.action }} />}
+            <button type="button" className="cv-article-send" onClick={handleSubmit} disabled={cannotSubmit}
+              aria-label={isSubmitting ? tp('submitting', 'Please wait') : resolvedButtonText} title={resolvedButtonText}>
+              {isSubmitting ? <Loader2 className="lucide motion-safe:animate-spin" aria-hidden="true" />
+                : isEmbedded ? <span>{resolvedButtonText}</span> : <ArticleIcon name="send" />}
+            </button>
+          </div>}
+          {isCheckIn && <div className="cv-checkin-actions">
+            <div className="cv-checkin-tools">
               <div className="flex items-center gap-1 sm:gap-1.5 px-1">
-                {[
-                  { icon: Image, action: () => fileInputRef.current?.click(), label: tp('toolbar_image', 'Image'), active: false },
-                  { icon: Video, action: () => videoInputRef.current?.click(), label: tp('toolbar_video', 'Video'), active: false },
-                  {
-                    icon: BarChart3, action: () => {
-                      addPoll();
-                      setIsPollActive(true);
-                    }, label: tp('toolbar_poll', 'Poll'), active: isPollActive
-                  },
-                  {
-                    icon: Calendar, action: () => {
-                      setIsEventActive(true);
-                      setEventIsOnline(true);
-                    }, label: tp('toolbar_event', 'Event'), active: isEventActive
-                  },
-                  ...(!isCheckIn ? [locationTool] : []),
-                  {
-                    icon: Smile, action: () => {
-                      setIsYouTubePickerOpen(false);
-                      if (emojiPanelTab === null && editorInstance) editorInstance.getEditorState().read(() => { emojiSelection.current = $getSelection()?.clone() ?? null; });
-                      setEmojiPanelTab(emojiPanelTab === null ? 'emoji' : null);
-                    }, label: tp('toolbar_emoji', 'Emoji'), active: emojiPanelTab !== null
-                  },
-                  {
-                    icon: Clapperboard, action: () => {
-                      setEmojiPanelTab(null);
-                      setIsYouTubePickerOpen(!isYouTubePickerOpen);
-                    }, label: t('create_post.toolbar_video_search'), active: isYouTubePickerOpen
-                  },
-                ].filter(item => (!isCheckIn || item.icon !== Calendar) && (item.icon !== Clapperboard || !!YOUTUBE_API_KEY)).map(({ icon, action, label, active }) => (
-                  <motion.button
-                    key={label}
-                    type="button"
-                    aria-label={label}
-                    aria-expanded={icon === MapPin ? isLocationPickerOpen : undefined}
-                    onClick={action}
-                    title={label}
-                    aria-pressed={isCheckIn && [Smile, BarChart3, Clapperboard].includes(icon) ? active : undefined}
-                    className={isCheckIn ? 'cv-icon-button' : `w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0 ${active
-                      ? theme === 'dark' ? 'bg-white text-black' : 'bg-black text-white'
-                      : theme === 'dark' ? 'text-white/60 hover:text-white hover:bg-white/10' : 'text-gray-500 hover:text-gray-900 hover:bg-black/5'
-                      }`}
-                    whileHover={isCheckIn ? undefined : { scale: 1.1 }}
-                    whileTap={isCheckIn ? undefined : { scale: 0.9 }}
-                  >
-                    {typeof icon === 'string' ? (
-                      <span className={`text-sm font-bold ${active ? '' : 'opacity-80'}`}>{icon}</span>
-                    ) : (
-                      React.createElement(icon, { className: "w-5 h-5 sm:w-5 sm:h-5" })
-                    )}
-                  </motion.button>
+                {tools.map(({ icon, action, label, active }) => (
+                  <button key={label} type="button" className="cv-icon-button" aria-label={label} title={label} onClick={action}
+                    aria-pressed={[Smile, BarChart3, Clapperboard].includes(icon) ? active : undefined}>
+                    {React.createElement(icon, { 'aria-hidden': true })}
+                  </button>
                 ))}
-                <input ref={fileInputRef} type="file" multiple accept="image/*" className="hidden" onChange={handleImageUpload} />
-                <input ref={videoInputRef} type="file" multiple accept="video/*" className="hidden" onChange={handleVideoUpload} />
               </div>
             </div>
- 
-            <div className={isCheckIn ? 'cv-checkin-publish' : 'flex flex-col items-end gap-2 sm:gap-3 pl-2 sm:pl-3 flex-shrink-0'}>
-              <motion.button
-                type="button"
-                onClick={handleSubmit}
-                disabled={isSubmitting || (isCheckIn ? !location : !hasEditorContent && selectedImages.length === 0 && selectedVideos.length === 0 && polls.length === 0 && !isEventActive)}
-                className={isCheckIn ? 'cv-btn cv-btn-primary cv-checkin-submit' : `px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 disabled:cursor-not-allowed ${theme === 'dark'
-                  ? 'bg-white text-black disabled:bg-gray-800 disabled:text-gray-500'
-                  : 'bg-black text-white disabled:bg-gray-200 disabled:text-gray-500'
-                  }`}
-                whileHover={isCheckIn ? undefined : { scale: 1.05 }}
-                whileTap={isCheckIn ? undefined : { scale: 0.95 }}
-              >
-                {isSubmitting ? (
-                  <span className="inline-flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    {tp('submitting', 'Please wait')}
-                  </span>
-                ) : resolvedButtonText}
-              </motion.button>
-              {uploadProgress !== null && (
-                <div className="w-32 sm:w-44">
-                  <div className={`h-2 rounded-full ${theme === 'dark' ? 'bg-white/10' : 'bg-black/10'}`}>
-                    <div
-                      className={`h-2 rounded-full transition-all duration-200 ${theme === 'dark' ? 'bg-white' : 'bg-black'}`}
-                      style={{ width: `${uploadProgress}%` }}
-                    />
-                  </div>
-                  <div className={`mt-1 text-[0.765rem] font-semibold ${theme === 'dark' ? 'text-white/60' : 'text-black/60'}`}>
-                    {uploadProgress < 100
-                      ? tp('uploading', 'Uploading {{progress}}%', { progress: uploadProgress })
-                      : tp('uploaded', 'Uploaded')}
-                  </div>
-                </div>
-              )}
+            <div className="cv-checkin-publish">
+              <button type="button" onClick={handleSubmit} disabled={cannotSubmit} className="cv-btn cv-btn-primary cv-checkin-submit">
+                {isSubmitting ? <><Loader2 className="motion-safe:animate-spin" aria-hidden="true" />{tp('submitting', 'Please wait')}</> : resolvedButtonText}
+              </button>
             </div>
-          </div>
-        </div>
-      </motion.div>
+          </div>}
       {isCheckIn && isLocationPickerOpen && (
         <Sheet isOpen className="cv-panel-sheet cv-checkin-location-sheet" title={locationTool.label} onClose={() => setIsLocationPickerOpen(false)}>
           <div className="cv-form-field">

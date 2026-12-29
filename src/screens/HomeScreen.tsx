@@ -223,7 +223,7 @@ const HomeScreen: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="cv-modal-glass-backdrop fixed inset-0 z-[900] flex items-start justify-center overflow-y-auto p-3 md:items-center md:p-6"
+            className="cv-modal-glass-backdrop cv-composer-backdrop fixed inset-0 z-[900] flex justify-center"
             onClick={() => setIsCreatePostOpen(false)}
           >
             <motion.div
@@ -231,10 +231,10 @@ const HomeScreen: React.FC = () => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 18 }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className={`cv-modal-glass-panel mt-16 flex max-h-[calc(100vh-6rem)] w-full max-w-2xl flex-col overflow-y-auto rounded-[20px] border no-scrollbar md:mt-0 ${theme === 'dark'
-                ? 'text-white'
-                : 'text-slate-950'
-                }`}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('create_post.title')}
+              className="cv-modal-glass-panel cv-composer-dialog flex flex-col"
               onClick={(event) => event.stopPropagation()}
             >
               <CreatePost

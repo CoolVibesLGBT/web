@@ -2,7 +2,7 @@ import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
 import { Sheet } from '@/components/ui/Interface';
 import { useState, useEffect, useCallback, useMemo, startTransition } from 'react';
-import { MapPinPlus, Globe, RefreshCw } from 'lucide-react';
+import { ChevronRight, MapPinPlus, Globe, RefreshCw } from 'lucide-react';
 import CheckInTagPicker from '@/features/checkin/CheckInTagPicker';
 import { useNavigate, useLocation } from '@/router';
 import { useTranslation } from 'react-i18next';
@@ -224,6 +224,11 @@ function AccountCheckIns() {
 
                 {!isMapView && (
                     <div className="pointer-events-auto mx-auto w-full max-w-2xl px-0 pt-2 md:px-1" aria-busy={loading || isLoadingMore}>
+                        <button type="button" className="cv-checkin-prompt" onClick={handleOpenCreate} aria-haspopup="dialog">
+                            <span className="cv-checkin-prompt-icon"><MapPinPlus aria-hidden="true" /></span>
+                            <span>{t('checkins.activity_title')}</span>
+                            <ChevronRight aria-hidden="true" />
+                        </button>
                         {loading && [0, 1, 2].map(i => <PostSkeleton key={i} theme={dark ? 'dark' : 'light'} />)}
                         {!loading && !error && !posts.length && <AnimatedEmptyState title={t('checkins.empty')} />}
                         {scrollParent && posts.length > 0 && (
@@ -259,7 +264,7 @@ function AccountCheckIns() {
                         postKind="checkin"
                         extras={{ tags: selectedTags }}
                         buttonText={t('create_post.submit')}
-                        placeholder={t('messages.caption')}
+                        placeholder={t('checkins.note')}
                         allowFullScreenToggle={false}
                         compact
                         composerAttachment={checkinTags.length > 0 && (

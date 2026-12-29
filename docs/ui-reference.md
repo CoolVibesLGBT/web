@@ -102,3 +102,11 @@ Source attribution: `licenses/THIRD-PARTY-NOTICES.txt`, `LICENSE-telegram.txt`, 
 Use `AnimatedEmptyState` for loaded empty collections with the original message TGS assets; use compact mode in pickers and embedded panels. People cards use `UserCardView` and an available-width grid; list mode shows all four actions. Cool feed/detail share `Post`, real API actions and responsive controls; feed cards have square outer corners and no outer border. Profile engagement identity and Back/navigation stay sticky, and Settings shares `NavigationBar`/`SearchField`. Global focus rings are removed per user preference; focus and keyboard behavior remain native. Automatic splash/loading overlays and forced startup delays are removed; `RouteLoader` stays inline. The explicit `/splash` preview is retained.
 
 Additional repeatable suites: `node scripts/check-ui.mjs discovery posts empty-states`. Evidence: `discovery-checks.json`, `post-parity-checks.json`, `empty-state-checks.json` and `auth-artwork-checks.json`. See `interface-inventory.json` for per-source components, corrections and fixture/source-only status. These artifacts do not establish full visual completion of unvisited routes.
+
+## Article editor and check-in (2026-12-30)
+
+The post, reply and classified composers follow the mobile `ArticleEditor`: a round close button, centered title, undo/redo capsule, one unframed writing surface and a persistent tool bar with a round send action. `ArticleToolbarPlugin` uses the existing Lexical nodes and commands. It shows insertion tools at the caret and text tools for a selection. Alignment, size, letter case, highlight and colors stay in its More menu. `ProfileBio` still uses the earlier `ToolbarPlugin`.
+
+Check-in follows the mobile `CheckInPicker`: location, activity heading, search, `ViewTabs` categories, removable selections and one virtual tag grid. The note, attachments and submit action stay fixed below. Categories live in `checkinTags.ts` because the API does not supply them; keep them in step with mobile `checkin_data.dart`.
+
+Run `yarn check:ui article checkin`. Without a local API, set `CHECKIN_CATALOG` to a JSON export of the tag seed and `CHECKIN_ARTWORK` to `core/static/checkin`. These are DOM fixtures, not a real-device or live-post check.

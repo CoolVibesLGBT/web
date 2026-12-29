@@ -4,45 +4,45 @@
 .cv-checkin-post-tag > .cv-checkin-artwork { width: 5.5rem; height: 5.5rem; }
 .cv-checkin-post-tag > span { font-size: .8125rem; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
 
-.cv-checkin-picker { min-width: 0; }
-.cv-checkin-picker-bar, .cv-checkin-picker-bar h3, .cv-checkin-picker-bar button { display: flex; align-items: center; }
-.cv-checkin-picker-bar { justify-content: space-between; gap: .5rem; padding-inline-start: .35rem; }
-.cv-checkin-picker-bar h3 { gap: .4rem; font-size: .941rem; font-weight: 600; color: var(--cv-neutral-1); }
-.cv-checkin-picker-bar h3 span { font-size: .765rem; border-radius: 1rem; padding: .06rem .42rem; color: var(--color-brand); background: var(--cv-list-pressed); }
-.cv-checkin-picker-bar button { min-width: 44px; min-height: 44px; padding-inline: .47rem 0; gap: .12rem; font-weight: 500; font-size: .882rem; color: var(--color-brand); }
-.cv-checkin-picker-bar button svg { width: 1rem; height: 1rem; }
-.cv-checkin-picker-bar button:dir(rtl) svg, .cv-checkin-location:dir(rtl) > svg { transform: scaleX(-1); }
-.cv-checkin-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .235rem; }
+/* Mobile picker layout: heading, pinned search and categories, then one virtual tag grid. */
+.cv-checkin-heading { padding: 1rem .25rem .25rem; color: var(--cv-neutral-1); font-size: 1.235rem; line-height: 1.3; font-weight: 700; }
+.cv-checkin-controls { position: sticky; top: 0; z-index: 2; display: grid; gap: .35rem; min-width: 0; padding-top: .35rem; background: var(--cv-popup-background); }
+.cv-checkin-controls > * { min-width: 0; }
+.cv-checkin-controls .cv-search-field { border-color: transparent; background: var(--cv-composer-fill); }
+.cv-checkin-controls .cv-adaptive-tabs { padding: 0; background: transparent; }
+.cv-checkin-controls .cv-adaptive-tab { flex: 0 0 auto; border-radius: 22px; }
+.cv-checkin-controls .cv-adaptive-tab[aria-selected='true'] { background: var(--cv-neutral-1); color: var(--cv-popup-background); box-shadow: none; }
+.cv-checkin-controls .cv-adaptive-more { border: 0; border-radius: 22px; }
+.cv-checkin-selection { display: flex; align-items: center; gap: .35rem; height: max(44px, 2.8rem); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.cv-checkin-selection::-webkit-scrollbar { display: none; }
+.cv-checkin-selection p { padding-inline: .25rem; color: var(--cv-neutral-2); font-size: .8125rem; line-height: 1.35; }
+.cv-checkin-selection button { display: flex; align-items: center; flex: none; gap: .35rem; min-height: 44px; padding: 0; color: var(--cv-neutral-1); font-size: .824rem; font-weight: 600; white-space: nowrap; }
+.cv-checkin-selection button > span { padding-inline-start: .75rem; }
+.cv-checkin-selection button > svg { width: .941rem; height: .941rem; margin-inline-end: .65rem; }
+.cv-checkin-selection button { border-radius: 22px; background: color-mix(in srgb, var(--color-brand) 14%, transparent); background-clip: content-box; padding-block: 5px; }
+.cv-checkin-grid { display: grid; gap: .25rem; padding-block: .12rem; }
 .cv-checkin-tag-option {
-  display: flex; flex-direction: column; align-items: center; gap: .35rem;
-  min-width: 0; width: 100%; padding: .47rem .12rem;
-  border-radius: var(--tg-radius-control); color: var(--cv-neutral-1);
+  display: flex; flex-direction: column; align-items: center; gap: .41rem;
+  min-width: 0; width: 100%; padding: .41rem .35rem .53rem;
+  border-radius: 18px; color: var(--cv-neutral-1);
 }
-.cv-checkin-tag-portrait {
-  position: relative; display: grid; place-items: center; width: min(3.76rem, 88%); aspect-ratio: 1;
-  border-radius: 50%; background: var(--cv-popup-surface);
-}
-.cv-checkin-tag-portrait > .cv-checkin-artwork { width: 90%; height: 90%; }
+.cv-checkin-tag-portrait { position: relative; display: grid; place-items: center; width: min(3.76rem, 88%); aspect-ratio: 1; }
+.cv-checkin-tag-portrait > .cv-checkin-artwork { width: 100%; height: 100%; }
 .cv-checkin-tag-portrait > svg:not(.cv-checkin-artwork) {
-  position: absolute; inset-inline-end: -.06rem; bottom: 0; padding: .17rem; width: 1.12rem; height: 1.12rem;
+  position: absolute; inset-inline-end: -.35rem; top: -.12rem; padding: .2rem; width: 1.3rem; height: 1.3rem;
   border-radius: 50%; background: var(--color-brand); color: white; stroke-width: 3;
 }
-.cv-checkin-tag-label { display: block; width: 100%; font-size: .8125rem; line-height: 1.28; font-weight: 500; overflow-wrap: anywhere; text-align: center; text-wrap: balance; }
-.cv-checkin-tag-option[aria-pressed='true'] { background: var(--cv-list-pressed); color: var(--color-brand); }
-.cv-checkin-tag-option:focus-visible, .cv-checkin-tag-option:active { background: var(--cv-list-hover); }
+.cv-checkin-tag-label { display: block; width: 100%; min-height: 2lh; font-size: .824rem; line-height: 1.28; font-weight: 500; overflow-wrap: anywhere; text-align: center; text-wrap: balance; }
+.cv-checkin-tag-option[aria-pressed='true'] { background: color-mix(in srgb, var(--color-brand) 14%, transparent); }
+.cv-checkin-tag-option:is(:focus-visible, :active) { background: var(--cv-list-hover); }
 .cv-checkin-tag-option:focus-visible .cv-checkin-tag-label { text-decoration: underline; text-underline-offset: .15em; }
-.cv-checkin-catalog { flex: 1; min-height: 0; }
-.cv-checkin-catalog .cv-checkin-grid { padding-block: .18rem; }
-.cv-checkin-catalog > div { overscroll-behavior: contain; }
+.cv-checkin-catalog { padding-block: .25rem .75rem; }
+/* Virtual padding must change in the same frame as the mounted rows. */
+.cv-checkin-catalog [data-testid="virtuoso-item-list"] { transition-property: none; }
 @media (hover: hover) {
   .cv-checkin-tag-option[aria-pressed='false']:hover { background: var(--cv-list-hover); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .cv-checkin-tag-portrait { transition: transform .15s ease; }
   .cv-checkin-tag-option:active .cv-checkin-tag-portrait { transform: scale(.94); }
-}
-/* Keep the catalog button and selection count available when the keyboard leaves little space. */
-:root[data-keyboard-open] .cv-checkin-picker > .cv-checkin-grid { display: none; }
-@media (max-height: 440px) {
-  .cv-checkin-picker > .cv-checkin-grid { display: none; }
 }
