@@ -54,7 +54,8 @@ try {
   slowAuth=true;await page.goto('http://localhost:5173/settings');
   const loader=page.locator('.cv-route-loading');await loader.waitFor();assert.equal(await loader.evaluate(e=>getComputedStyle(e).position),'relative');assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.locator('.cv-pride-hero-bg').count(),0,'No automatic splash/loading modal');await page.waitForFunction(()=>document.querySelectorAll('.cv-route-loading').length===0);slowAuth=false;
 
-  const settings=page.locator('.cv-settings-top');await settings.getByRole('heading',{name:tr.app.nav.settings,exact:true}).waitFor();
+  await page.locator('.cv-app-header').getByText(tr.app.nav.settings,{exact:true}).waitFor();
+  const settings=page.locator('.cv-settings-top');
   const search=settings.locator('input');await search.fill('zzzz-no-setting-zzzz');
   await stickerReady(page.locator('body'),tr.search.no_results);
   assert.equal(await search.evaluate(e=>getComputedStyle(e).outlineStyle),'none');

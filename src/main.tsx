@@ -1,6 +1,10 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import AppRoot from '@/entry/AppRoot'
+// Let Vite resolve each package's font and image URLs before Tailwind
+// processes the project stylesheet.
+import 'leaflet/dist/leaflet.css'
+import 'katex/dist/katex.css'
 import '@/index.css'
 import '@/styles/interface.css'
 import '@/styles/telegram-fonts.css'

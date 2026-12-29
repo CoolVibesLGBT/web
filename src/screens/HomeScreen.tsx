@@ -92,17 +92,11 @@ const HomeScreen: React.FC = () => {
   }, [activeTab, setShowBottomBar]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const handleCreatePost = () => {
-      setActiveTab('flows');
-      setShowBottomBar(true);
-      setIsCreatePostOpen(true);
-    };
-
-    window.addEventListener('cv:create-post', handleCreatePost);
-    return () => window.removeEventListener('cv:create-post', handleCreatePost);
-  }, [setShowBottomBar]);
+    if (new URLSearchParams(location.search).get('compose') !== 'post') return;
+    setActiveTab('flows');
+    setIsCreatePostOpen(true);
+    navigate('/', { replace: true });
+  }, [location.search, navigate]);
 
   // Handle post click - update URL
   const handlePostClick = useCallback((postId: string, username: string) => {
@@ -244,11 +238,8 @@ const HomeScreen: React.FC = () => {
               onClick={(event) => event.stopPropagation()}
             >
               <CreatePost
-                title="Create Post"
-                buttonText="Post"
                 fullScreen={false}
                 allowFullScreenToggle={false}
-                placeholder="Every vibe tells a story. What's yours? 🌈"
                 canClose={true}
                 onClose={() => setIsCreatePostOpen(false)}
                 onPostCreated={refreshFeedAfterPostCreated}

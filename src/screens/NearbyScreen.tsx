@@ -1,6 +1,8 @@
+import { Virtuoso } from 'react-virtuoso';
+import { nearbyPage, nearbyRows, type NearbyCenter, type NearbyPerson } from '@/features/discovery/nearbyData';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
-import { useState, useEffect, useRef, useCallback, useMemo, startTransition, type CSSProperties } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, startTransition } from 'react';
 import { Grid, List, Square, RefreshCw, X, Map as MapIcon, Bubbles } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import { useSettings } from '../contexts/SettingsContext';
@@ -22,15 +24,6 @@ import { isFeatureEnabled } from '@/config/featureFlags';
 
 type MapComponentType = typeof import('../features/map/Map').default;
 
-type NearbyRenderItem =
-  | { kind: 'user'; id: string; user: any }
-  | { kind: 'ad'; id: string };
-
-type NearbyCursor = {
-  next?: string | number | null;
-  distance?: string | number | null;
-} | null;
-
 type NearbyViewMode = 'bubble' | 'grid' | 'list' | 'card' | 'map';
 
 const DEFAULT_NEARBY_LIMIT = 50;
@@ -40,85 +33,6 @@ const NEARBY_VIEW_MODES: NearbyViewMode[] = ['bubble', 'grid', 'list', 'card', '
 const isNearbyViewMode = (value: unknown): value is NearbyViewMode => (
   typeof value === 'string' && (NEARBY_VIEW_MODES as string[]).includes(value)
 );
-
-const nearbyGridItemStyle: CSSProperties = {
-  contentVisibility: 'auto',
-  contain: 'layout paint style',
-  containIntrinsicSize: '260px 360px',
-};
-
-const nearbyListItemStyle: CSSProperties = {
-  contentVisibility: 'auto',
-  contain: 'layout paint style',
-  containIntrinsicSize: '72px',
-};
-
-const nearbyCardItemStyle: CSSProperties = {
-  contentVisibility: 'auto',
-  contain: 'layout paint style',
-  containIntrinsicSize: '320px 520px',
-};
-
-const isValidNearbyCursorValue = (value: unknown): value is string | number => (
-  value !== null &&
-  value !== undefined &&
-  value !== '' &&
-  value !== '0' &&
-  value !== 'null' &&
-  value !== 'undefined'
-);
-
-const normalizeNearbyCursor = (response: unknown): NearbyCursor => {
-  const payload = response as any;
-  const rawCursor =
-    payload?.cursor ??
-    payload?.data?.cursor ??
-    payload?.data?.data?.cursor ??
-    null;
-
-  const fallbackDistance =
-    payload?.distance ??
-    payload?.data?.distance ??
-    payload?.data?.data?.distance ??
-    null;
-
-  if (rawCursor && typeof rawCursor === 'object' && !Array.isArray(rawCursor)) {
-    const nextValue =
-      rawCursor.next ??
-      rawCursor.next_cursor ??
-      rawCursor.nextCursor ??
-      rawCursor.cursor ??
-      rawCursor.value ??
-      null;
-
-    return isValidNearbyCursorValue(nextValue)
-      ? {
-        next: nextValue,
-        distance: rawCursor.distance ?? fallbackDistance ?? null,
-      }
-      : null;
-  }
-
-  const nextValue =
-    rawCursor ??
-    payload?.next_cursor ??
-    payload?.nextCursor ??
-    payload?.next ??
-    payload?.data?.next_cursor ??
-    payload?.data?.nextCursor ??
-    payload?.data?.next ??
-    payload?.data?.data?.next_cursor ??
-    payload?.data?.data?.nextCursor ??
-    payload?.data?.data?.next ??
-    null;
-
-  return isValidNearbyCursorValue(nextValue)
-    ? {
-      next: nextValue,
-      distance: fallbackDistance,
-    }
-    : null;
-};
 
 const NearbyScreen: React.FC = () => {
   const { theme } = useTheme();
@@ -131,8 +45,10 @@ const NearbyScreen: React.FC = () => {
     if (typeof window === 'undefined') {
       return 'grid';
     }
-    const savedMode = window.localStorage.getItem(NEARBY_VIEW_MODE_STORAGE_KEY);
-    return isNearbyViewMode(savedMode) ? savedMode : 'grid';
+    try {
+      const savedMode = window.localStorage.getItem(NEARBY_VIEW_MODE_STORAGE_KEY);
+      return isNearbyViewMode(savedMode) ? savedMode : 'grid';
+    } catch { return 'grid' }
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hasRequestedNearby, setHasRequestedNearby] = useState(false);
@@ -142,12 +58,15 @@ const NearbyScreen: React.FC = () => {
   const [MapComponent, setMapComponent] = useState<MapComponentType | null>(null);
   const [premiumBlockedMode, setPremiumBlockedMode] = useState<'bubble' | null>(null);
 
-  const isRequestPendingRef = useRef(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const nearbyUsersRef = useRef<any[]>([]);
-  const lastLoadMoreCursorRef = useRef<string | number | null>(null);
-
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const request = useRef<AbortController | null>(null);
+  const blocked = useRef(new Set<string>());
+  const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
+  const [columns, setColumns] = useState(1);
+  const [selectedUser, setSelectedUser] = useState<NearbyPerson | null>(null);
+  const [mapError, setMapError] = useState(false);
+  const [mapRetry, setMapRetry] = useState(0);
+  const center = useRef<NearbyCenter | null>(null);
+  const lastAttempt = useRef<'refresh' | 'more' | 'map'>('refresh');
 
   const [state, setState] = useAtom(globalState);
   const adsInNearbyEnabled = useMemo(() => isFeatureEnabled('ads_in_nearby'), []);
@@ -156,293 +75,106 @@ const NearbyScreen: React.FC = () => {
     startTransition(() => setNearbyViewMode(nextMode));
     persistGlobalViewMode(nextMode);
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem(NEARBY_VIEW_MODE_STORAGE_KEY, nextMode);
+      try { window.localStorage.setItem(NEARBY_VIEW_MODE_STORAGE_KEY, nextMode); } catch { /* Session-only view preference. */ }
     }
   }, [persistGlobalViewMode]);
 
-  const nearbyRenderItems = useMemo<NearbyRenderItem[]>(() => {
-    const users = state.nearbyUsers ?? [];
-    const rows: NearbyRenderItem[] = [];
-
-    users.forEach((user: any, index: number) => {
-      rows.push({
-        kind: 'user',
-        id: String(user?.id ?? user?.public_id ?? user?.username ?? `user-${index}`),
-        user,
-      });
-
-      if (adsInNearbyEnabled && (index + 1) % 8 === 0) {
-        rows.push({
-          kind: 'ad',
-          id: `ad-${index + 1}`,
-        });
-      }
-    });
-
-    return rows;
-  }, [adsInNearbyEnabled, state.nearbyUsers]);
+  const rows = useMemo(() => nearbyRows(state.nearbyUsers, viewMode === 'list' ? 1 : columns, adsInNearbyEnabled),
+    [adsInNearbyEnabled, columns, state.nearbyUsers, viewMode]);
+  useEffect(() => {
+    if (!scrollParent || viewMode === 'list') return;
+    const measure = () => {
+      const unit = parseFloat(getComputedStyle(document.documentElement).fontSize) || 17;
+      const available = Math.max(0, Math.min(scrollParent.clientWidth, 80 * unit) - 3 * unit);
+      const cardWidth = viewMode === 'card' ? 19.25 : 15;
+      setColumns(Math.max(1, Math.floor((available + unit) / (cardWidth * unit))));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(scrollParent);
+    return () => observer.disconnect();
+  }, [scrollParent, viewMode]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (viewMode !== 'map' || MapComponent) return;
     let active = true;
-    import('../features/map/Map')
-      .then((mod) => {
-        if (active) setMapComponent(() => mod.default);
-      })
-      .catch((error) => {
-        console.error('Failed to load map module', error);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    setMapError(false);
+    import('../features/map/Map').then(mod => {
+      if (active) setMapComponent(() => mod.default);
+    }).catch(() => { if (active) setMapError(true); });
+    return () => { active = false; };
+  }, [viewMode, MapComponent, mapRetry]);
 
-  // Use a ref for cursor to avoid recreating fetchNearbyUsers on every cursor change
   const cursorRef = useRef(state.nearByCursor);
-  const hasMoreRef = useRef(true);
-
-  useEffect(() => {
-    cursorRef.current = state.nearByCursor;
-    // If cursor is null after we've fetched at least once, there's no more data
-  }, [state.nearByCursor]);
-
-  useEffect(() => {
-    nearbyUsersRef.current = state.nearbyUsers ?? [];
-  }, [state.nearbyUsers]);
-
-  // Fetch nearby users from API
-  const fetchNearbyUsers = useCallback(async (refreshing: boolean = false, lat?: number, lng?: number) => {
-    if (isRequestPendingRef.current) return;
-    if (!refreshing && lat === undefined && lng === undefined && !hasMoreRef.current) return;
-
-    const isLoadMore = !refreshing && lat === undefined && lng === undefined;
-    let shouldAutoContinue = false;
-
+  const usersRef = useRef(state.nearbyUsers);
+  const fetchNearbyUsers = useCallback(async (mode: 'refresh' | 'more' | 'map', anchor?: NearbyCenter) => {
+    const more = mode === 'more';
+    if (more && (request.current || !cursorRef.current)) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    lastAttempt.current = mode;
+    if (mode === 'refresh') center.current = null;
+    if (anchor) center.current = anchor;
+    const cursor = more ? cursorRef.current : null;
+    setHasRequestedNearby(true);
+    setLoadingMore(more);
+    setLoadingUsers(!more);
+    setError(null);
     try {
-      setHasRequestedNearby(true);
-      if (isLoadMore) {
-        setLoadingMore(true);
-      } else {
-        setLoadingUsers(true);
-      }
-      isRequestPendingRef.current = true;
-      setError(null);
-
-      const currentCursor = cursorRef.current;
-
-      // Build filter payload
-      // Haritayı yeni bir alana sürüklemek (lat/lng verilmesi) o bölge için
-      // SIFIRDAN bir sayfalama/cursor isteği gerektirir — ama görünürdeki
-      // marker listesini SİLMEMELİ: kullanıcı İstanbul'dan Yalova'ya
-      // sürükleyince İstanbul'daki marker'lar "Yalova'ya taşınmış" gibi
-      // görünmemeli, sadece yeni bölgedeki kullanıcılar mevcut listeye
-      // eklenmeli. Listeyi tamamen sıfırlamak yalnızca açık bir
-      // refresh'te (refreshing=true) olmalı.
-      const shouldResetPagination = refreshing || (lat !== undefined && lng !== undefined);
-      const shouldResetList = refreshing;
-      const requestCursor = shouldResetPagination ? null : currentCursor?.next ?? null;
-
-      if (
-        isLoadMore &&
-        isValidNearbyCursorValue(requestCursor) &&
-        lastLoadMoreCursorRef.current !== null &&
-        String(lastLoadMoreCursorRef.current) === String(requestCursor)
-      ) {
-        return;
-      }
-
-      const payload: unknown = {
+      const raw = await api.fetchNearbyUsers({
         limit: DEFAULT_NEARBY_LIMIT,
-        cursor: requestCursor,
-        distance: shouldResetPagination ? null : currentCursor?.distance ?? null,
-        latitude: lat,
-        longitude: lng
-      };
-
-      if (shouldResetPagination) {
-        hasMoreRef.current = true;
-        lastLoadMoreCursorRef.current = null;
-      } else if (isLoadMore && isValidNearbyCursorValue(requestCursor)) {
-        lastLoadMoreCursorRef.current = requestCursor;
-      }
-
-      const response = (await api.fetchNearbyUsers(payload as any)) as any;
-      const responseUsers = Array.isArray(response)
-        ? response
-        : Array.isArray(response?.users)
-          ? response.users
-          : Array.isArray(response?.data?.users)
-            ? response.data.users
-            : Array.isArray(response?.data?.data?.users)
-              ? response.data.data.users
-              : Array.isArray(response?.items)
-                ? response.items
-                : Array.isArray(response?.data?.items)
-                  ? response.data.items
-                  : Array.isArray(response?.data)
-                    ? response.data
-                    : [];
-      const responseCursor = normalizeNearbyCursor(response);
-      const existingUsers = shouldResetList ? [] : nearbyUsersRef.current;
-      const existingIds = new Set(existingUsers.map((user: any) => user.id));
-      const newUsers = responseUsers.filter(
-        (user: any) => !existingIds.has(user.id)
-      );
-      const nextCursorValue = responseCursor?.next ?? null;
-      const cursorAdvanced =
-        !isValidNearbyCursorValue(requestCursor) ||
-        !isValidNearbyCursorValue(nextCursorValue) ||
-        String(nextCursorValue) !== String(requestCursor);
-      const nextHasMore =
-        isValidNearbyCursorValue(nextCursorValue) &&
-        responseUsers.length > 0 &&
-        (shouldResetPagination || newUsers.length > 0) &&
-        cursorAdvanced;
-      const nextCursor = nextHasMore ? responseCursor : null;
-      const nextUsers = shouldResetList ? responseUsers : [...existingUsers, ...newUsers];
-
-      // CRITICAL: Update cursor ref synchronously so the next observer call reads the new cursor
-      cursorRef.current = nextCursor;
-
-      // Update hasMore based on response
-      hasMoreRef.current = nextHasMore;
-      nearbyUsersRef.current = nextUsers;
-      shouldAutoContinue = nextHasMore && nextUsers.length > 0 && (shouldResetList || newUsers.length > 0);
-
-      setState((prevState: any) => ({
-        ...prevState,
-        nearbyUsers: nextUsers,
-        nearByCursor: nextCursor,
-      }));
-
-    } catch (err: unknown) {
-      console.error("Error fetching nearby users:", err);
-      lastLoadMoreCursorRef.current = null;
-      setError((err as any)?.message || "Could not fetch users");
+        cursor: cursor?.next,
+        distance: cursor?.distance,
+        ...center.current,
+      }, controller.signal);
+      if (controller.signal.aborted) return;
+      const page = nearbyPage(raw, mode === 'refresh' ? [] : usersRef.current, cursor, blocked.current);
+      usersRef.current = page.users;
+      cursorRef.current = page.cursor;
+      setState(prev => ({ ...prev, nearbyUsers: page.users, nearByCursor: page.cursor }));
+    } catch {
+      if (!controller.signal.aborted) setError('chat_actions.action_failed');
     } finally {
-      setLoadingUsers(false);
-      setLoadingMore(false);
-      setIsRefreshing(false);
-      isRequestPendingRef.current = false;
-
-      // Auto-continue: if sentinel is still visible and there's more data, fetch again
-      // IntersectionObserver only fires on visibility CHANGES, not when elements stay visible
-      if (shouldAutoContinue && hasMoreRef.current && observerTarget.current && scrollContainerRef.current) {
-        const rect = observerTarget.current.getBoundingClientRect();
-        const rootRect = scrollContainerRef.current.getBoundingClientRect();
-        const isVisible = rect.top < rootRect.bottom + 200 && rect.bottom > rootRect.top;
-        if (isVisible) {
-          setTimeout(() => {
-            if (!isRequestPendingRef.current && hasMoreRef.current) {
-              fetchNearbyUsers();
-            }
-          }, 100);
-        }
+      if (request.current === controller) {
+        request.current = null;
+        setLoadingUsers(false);
+        setLoadingMore(false);
+        setIsRefreshing(false);
       }
     }
   }, [setState]);
 
-
-  const observerTarget = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
-    const target = observerTarget.current;
-    const scrollRoot = scrollContainerRef.current;
-    if (!target || !scrollRoot) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMoreRef.current && !isRequestPendingRef.current) {
-          fetchNearbyUsers();
-        }
-      },
-      {
-        root: scrollRoot,
-        threshold: 0.01,
-        rootMargin: '0px 0px 320px 0px',
-      }
-    );
-
-    observer.observe(target);
-
-    return () => {
-      if (target) observer.unobserve(target);
-      observer.disconnect();
-    };
+    void fetchNearbyUsers('refresh');
+    return () => { request.current?.abort(); request.current = null; };
   }, [fetchNearbyUsers]);
 
   useEffect(() => {
-    const scrollRoot = scrollContainerRef.current;
-    if (!scrollRoot) return;
-
-    const handleScroll = () => {
-      if (!hasMoreRef.current || isRequestPendingRef.current) {
-        return;
-      }
-
-      const remaining = scrollRoot.scrollHeight - scrollRoot.scrollTop - scrollRoot.clientHeight;
-      if (remaining <= 320) {
-        fetchNearbyUsers();
-      }
+    const handleUserBlocked = (event: Event) => {
+      const id = (event as CustomEvent<{ userId: string }>).detail?.userId;
+      if (!id) return;
+      blocked.current.add(id);
+      const users = usersRef.current.filter(person => person.public_id !== id);
+      usersRef.current = users;
+      setState(prev => ({ ...prev, nearbyUsers: users }));
+      setSelectedUser(prev => prev?.public_id === id ? null : prev);
     };
-
-    scrollRoot.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      scrollRoot.removeEventListener('scroll', handleScroll);
-    };
-  }, [fetchNearbyUsers]);
-
-  useEffect(() => {
-    if (state.nearbyUsers.length == 0) {
-      fetchNearbyUsers()
-    }
-
-  }, [state.nearbyUsers.length, fetchNearbyUsers]);
-
-  useEffect(() => {
-    const handleUserBlocked = (e: any) => {
-      const blockedId = e.detail?.userId;
-      if (blockedId) {
-        setState((prevState: any) => ({
-          ...prevState,
-          nearbyUsers: prevState.nearbyUsers.filter((u: any) => u.public_id !== blockedId && u.id !== blockedId)
-        }));
-
-        setSelectedUser((prev: any) => {
-          if (prev && (prev.public_id === blockedId || prev.id === blockedId)) {
-            return null;
-          }
-          return prev;
-        });
-      }
-    };
-
-    window.addEventListener('userBlocked', (handleUserBlocked as any));
-    return () => window.removeEventListener('userBlocked', (handleUserBlocked as any));
+    window.addEventListener('userBlocked', handleUserBlocked);
+    return () => window.removeEventListener('userBlocked', handleUserBlocked);
   }, [setState]);
-
-
 
   const handleRefresh = useCallback(() => {
-    if (isRequestPendingRef.current) return;
-    hasMoreRef.current = true;
-    setHasRequestedNearby(true);
-    setState((prevState: any) => ({
-      ...prevState,
-      nearbyUsers: [],
-      nearByCursor: null,
-    }));
     setIsRefreshing(true);
-    fetchNearbyUsers(true);
-  }, [fetchNearbyUsers, setState]);
+    void fetchNearbyUsers('refresh');
+  }, [fetchNearbyUsers]);
 
-  const handleMarkerClick = useCallback((user: any) => {
-    setSelectedUser(user);
-  }, []);
-
-  const handleMapMoveEnd = useCallback((lat: number, lng: number) => {
-    console.log("Map move end:", lat, lng);
-    fetchNearbyUsers(false, lat, lng);
+  const handleMarkerClick = useCallback((user: NearbyPerson) => setSelectedUser(user), []);
+  const handleMapMoveEnd = useCallback((latitude: number, longitude: number) => {
+    const wrapped = longitude >= -180 && longitude <= 180 ? longitude : ((longitude + 180) % 360 + 360) % 360 - 180;
+    if (!Number.isFinite(latitude) || !Number.isFinite(wrapped) || Math.abs(latitude) > 90) return;
+    if (latitude === center.current?.latitude && wrapped === center.current.longitude) return;
+    void fetchNearbyUsers('map', { latitude, longitude: wrapped });
   }, [fetchNearbyUsers]);
 
   const handleChangeViewMode = useCallback((nextMode: NearbyViewMode) => {
@@ -552,18 +284,21 @@ const NearbyScreen: React.FC = () => {
       );
     }
 
-    if (error) {
+    if (error || (isMapView && mapError)) {
       return (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           className={statusPanelClassName}
         >
-          <p className="text-sm font-semibold text-red-500">{error}</p>
+          <p className="text-sm font-semibold text-red-500" role="alert">{t('chat_actions.action_failed')}</p>
           <button
             type="button"
-            onClick={handleRefresh}
-            className={`mt-5 inline-flex h-10 items-center justify-center rounded-full px-5 text-[0.765rem] font-semibold normal-case tracking-normal transition-all ${theme === 'dark'
+            onClick={() => {
+              if (isMapView && mapError) setMapRetry(retry => retry + 1);
+              else void fetchNearbyUsers(lastAttempt.current);
+            }}
+            className={`mt-5 inline-flex h-11 items-center justify-center rounded-full px-5 text-[0.765rem] font-semibold normal-case tracking-normal transition-all ${theme === 'dark'
               ? 'bg-white text-slate-950 hover:bg-zinc-200'
               : 'bg-slate-950 text-white hover:bg-slate-800'
               }`}
@@ -584,8 +319,11 @@ const NearbyScreen: React.FC = () => {
           <AnimatedEmptyState title={t('nearby.no_matches_found')} />
           <button
             type="button"
-            onClick={handleRefresh}
-            className={`mt-5 inline-flex h-10 items-center justify-center rounded-full px-5 text-[0.765rem] font-semibold normal-case tracking-normal transition-all ${theme === 'dark'
+            onClick={() => {
+              if (isMapView && mapError) setMapRetry(retry => retry + 1);
+              else void fetchNearbyUsers(lastAttempt.current);
+            }}
+            className={`mt-5 inline-flex h-11 items-center justify-center rounded-full px-5 text-[0.765rem] font-semibold normal-case tracking-normal transition-all ${theme === 'dark'
               ? 'bg-white text-slate-950 hover:bg-zinc-200'
               : 'bg-slate-950 text-white hover:bg-slate-800'
               }`}
@@ -618,7 +356,7 @@ const NearbyScreen: React.FC = () => {
 
   return (
     <motion.div
-      ref={scrollContainerRef}
+      ref={setScrollParent}
       className={isImmersiveView ? 'relative h-full w-full overflow-hidden' : 'skyline-page-scroll w-full'}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -664,7 +402,8 @@ const NearbyScreen: React.FC = () => {
                 type="button"
                 onClick={handleRefresh}
                 title={t('nearby.refresh')}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--cv-surface-3)] text-[var(--cv-neutral-1)] transition-all hover:bg-[var(--cv-surface-3-hover)]"
+                aria-label={t('nearby.refresh')} disabled={isRefreshing}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--cv-surface-3)] text-[var(--cv-neutral-1)] transition-all hover:bg-[var(--cv-surface-3-hover)]"
               >
                 <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
               </button>
@@ -672,7 +411,7 @@ const NearbyScreen: React.FC = () => {
           </section>
         </div>
 
-        {isImmersiveView && (showInitialLoadingState || showEmptyState || error) && (
+        {isImmersiveView && (showInitialLoadingState || showEmptyState || error || (isMapView && mapError)) && (
           <div className="pointer-events-auto mx-auto mt-3 w-full max-w-md px-1">
             {renderNearbyStatusPanel()}
           </div>
@@ -684,137 +423,36 @@ const NearbyScreen: React.FC = () => {
             style={{ touchAction: 'pan-y', WebkitOverflowScrolling: 'touch' }}>
 
 
-            {/* Content Wrapper with Non-native Scroll */}
             <div className="w-full min-h-full p-2">
-              {/* Users - Different layouts based on viewMode */}
-              {(showInitialLoadingState || showEmptyState || error) ? (
-                renderNearbyStatusPanel()
-              ) : (
-              <div className='w-full flex-col py-2'>
-                {viewMode === 'grid' && (
-                  <div className="cv-people-grid">
-                    {nearbyRenderItems.map((item, index: number) => (
-                      item.kind === 'ad' ? (
-                        <div
-                          key={`nearby-grid-${item.id}`}
-                          className="cv-people-ad"
-                          style={nearbyGridItemStyle}
-                        >
-                          <FeatureAdCard theme={theme} placement="nearby" />
-                        </div>
-                      ) : (
-                        <div
-                          key={`nearby-grid-${item.id}-${index}`}
-                          style={nearbyGridItemStyle}
-                        >
-                          <UserCard user={item.user} viewMode={'compact'} />
-                        </div>
-                      )
-                    ))}
-                  </div>
-                )}
-
-                {viewMode === 'list' && (
-                  <div className="cv-people-list">
-                    {nearbyRenderItems.map((item, index: number) => (
-                      item.kind === 'ad' ? (
-                        <div
-                          key={`nearby-list-${item.id}`}
-                          style={nearbyListItemStyle}
-                        >
-                          <FeatureAdCard theme={theme} placement="nearby" />
-                        </div>
-                      ) : (
-                        <div
-                          key={`nearby-list-${item.id}-${index}`}
-                          style={nearbyListItemStyle}
-                        >
-                          <UserCard user={item.user} viewMode={'list'} />
-                        </div>
-                      )
-                    ))}
-                  </div>
-                )}
-
-                {viewMode === 'card' && (
-                  <div className="cv-people-grid" data-layout="card">
-                    {nearbyRenderItems.map((item, index: number) => (
-                      item.kind === 'ad' ? (
-                        <div
-                          key={`nearby-card-${item.id}`}
-                          className="cv-people-ad"
-                          style={nearbyCardItemStyle}
-                        >
-                          <FeatureAdCard theme={theme} placement="nearby" />
-                        </div>
-                      ) : (
-                        <div
-                          key={`nearby-card-${item.id}-${index}`}
-                          style={nearbyCardItemStyle}
-                        >
-                          <UserCard user={item.user} viewMode={'card'} />
-                        </div>
-                      )
-                    ))}
-                  </div>
-                )}
-
-                <div ref={observerTarget} className='w-full p-2 flex items-center justify-center min-h-[50px]'>
-                  {/* Sentinel for infinite scroll */}
-                </div>
-
-
-
-                {(loadingMore || loadingUsers) && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`rounded-2xl p-12 md:p-16 text-center ${theme === 'dark' ? 'cv-card-surface-solid border border-white/10' : 'bg-gray-50 border border-gray-200'}`}
-                  >
-                    <div className="max-w-md mx-auto">
-                      <div className={`w-20 h-20 rounded-full mx-auto mb-6 flex items-center justify-center ${theme === 'dark' ? 'bg-white/[0.06]' : 'bg-gray-200'}`}>
-                        <RefreshCw className={`w-10 h-10 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-400'} animate-spin`} />
-                      </div>
-                      <h3 className={`text-xl font-bold mb-2 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-                        {t('nearby.loading_users')}
-                      </h3>
-                      <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
-                        {t('nearby.finding_people')}
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-
-                {/* Error State */}
-                {error && !loadingUsers && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`rounded-2xl p-6 mb-4 border ${theme === 'dark'
-                      ? 'bg-red-900/20 border-red-700 text-red-300'
-                      : 'bg-red-50 border-red-200 text-red-700'
-                      }`}
-                  >
-                    <p className="text-sm font-medium">{error}</p>
-                    <motion.button
-                      onClick={handleRefresh}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      className={`mt-4 px-4 py-2 rounded-xl text-sm font-medium ${theme === 'dark'
-                        ? 'bg-red-900/40 hover:bg-red-900/60'
-                        : 'bg-red-100 hover:bg-red-200'
-                        }`}
-                    >
-                      {t('nearby.try_again')}
-                    </motion.button>
-                  </motion.div>
-                )}
-
-
-              </div>
-            )}
+              {showInitialLoadingState || showEmptyState || (error && !hasNearbyUsers)
+                ? renderNearbyStatusPanel()
+                : <>
+                  {scrollParent && <Virtuoso
+                    key={viewMode + '-' + columns}
+                    customScrollParent={scrollParent}
+                    data={rows}
+                    computeItemKey={(_, row) => row.key}
+                    increaseViewportBy={480}
+                    endReached={() => { if (!error) void fetchNearbyUsers('more'); }}
+                    itemContent={(_, row) => <div className="pb-3">
+                      {row.people.length ? <div
+                        className={viewMode === 'list' ? 'cv-people-list' : 'cv-people-grid'}
+                        data-layout={viewMode}
+                        style={viewMode === 'list' ? undefined : { gridTemplateColumns: 'repeat(' + columns + ', minmax(0,1fr))' }}>
+                        {row.people.map(person => <UserCard key={person.public_id} user={person}
+                          viewMode={viewMode === 'list' ? 'list' : viewMode === 'card' ? 'card' : 'compact'} />)}
+                      </div> : <FeatureAdCard theme={theme} placement="nearby" />}
+                    </div>}
+                  />}
+                  {(loadingMore || loadingUsers) && <p role="status" className="py-4 text-center">{t('nearby.loading_users')}</p>}
+                  {error && renderNearbyStatusPanel()}
+                  {state.nearByCursor && !error && !loadingMore && !loadingUsers &&
+                    <button type="button" className="cv-btn cv-btn-secondary mx-auto min-h-11" onClick={() => fetchNearbyUsers('more')}>
+                      {t('nearby.load_more')}
+                    </button>}
+                </>}
+            </div>
           </div>
-        </div>
         )}
       </div>
 
@@ -861,17 +499,18 @@ const NearbyScreen: React.FC = () => {
               <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800 shrink-0">
                 <div className="flex flex-col">
                   <h2 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : 'text-black'}`}>
-                    {(selectedUser as any).displayname || (selectedUser as any).username}
+                    {selectedUser.displayname || selectedUser.username}
                   </h2>
                   <p className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>
-                    @{(selectedUser as any).username}
+                    @{selectedUser.username}
                   </p>
                 </div>
                 <motion.button
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
                   onClick={() => setSelectedUser(null)}
-                  className={`p-2 rounded-full ${theme === 'dark' ? 'bg-white/5 hover:bg-white/10' : 'bg-gray-100 hover:bg-gray-200'}`}
+                  aria-label={t('app.close')}
+                  className={`grid size-11 place-items-center rounded-full ${theme === 'dark' ? 'bg-white/5 hover:bg-white/10' : 'bg-gray-100 hover:bg-gray-200'}`}
                 >
                   <X className={`w-5 h-5 ${theme === 'dark' ? 'text-white' : 'text-black'}`} />
                 </motion.button>
@@ -885,7 +524,7 @@ const NearbyScreen: React.FC = () => {
                 <ProfileScreen
                   inline={true}
                   isEmbed={true}
-                  username={(selectedUser as any).username}
+                  username={selectedUser.username}
                 />
               </div>
             </motion.div>

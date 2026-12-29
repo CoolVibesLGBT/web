@@ -6,73 +6,32 @@
  *
  */
 
+import { resolveEndpoints } from './platform/endpoints'
 import { getRuntimeServiceURL, getRuntimeSocketURL } from './platform/runtime'
 
 export const applicationName = "coolvibes"
 
-// Google reCAPTCHA Site Key (v2)
-// Replace with your actual reCAPTCHA site key from https://www.google.com/recaptcha/admin
-export const RECAPTCHA_SITE_KEY = "6LecaQIsAAAAAOptodMnAZCOiKSVysrvKnmsXDix"; // Test key for development
-export const YOUTUBE_API_KEY = "AIzaSyBjmmwmtWOaK-SVlBEuUwmn0hox-9SDjcs"
-export const TENOR_API_KEY = "AIzaSyBjmmwmtWOaK-SVlBEuUwmn0hox-9SDjcs";
+// Legacy servers may omit registration_captcha. The public site key can
+// still be provided at build time without exposing the server secret.
+export const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY?.trim() || ''
+export const YOUTUBE_API_KEY = import.meta.env.VITE_YOUTUBE_API_KEY?.trim() || ''
 
-const hostName = typeof window !== 'undefined' ? window.location.hostname : '';
-const port = typeof window !== 'undefined' ? window.location.port : '';
-const runtimeServiceURL = getRuntimeServiceURL()
-const runtimeSocketURL = getRuntimeSocketURL()
-
-const domainToServiceURL: Record<string, [string, string]> = {
-  'coolvibes.gay': ['https://api.coolvibes.gay', 'https://api.coolvibes.gay'],
-  'coolvibes.lgbt': ['https://api.coolvibes.lgbt', 'https://api.coolvibes.lgbt'],
-  'coolvibes.io': ['https://api.coolvibes.io', 'https://api.coolvibes.io'],
-  'coolvibes.app': ['https://api.coolvibes.app', 'https://api.coolvibes.app'],
-};
-
-const domainToSocketURL: Record<string, [string, string]> = {
-  'coolvibes.gay': ['wss://socket.coolvibes.gay', 'wss://socket2.coolvibes.gay'],
-  'coolvibes.lgbt': ['wss://socket.coolvibes.lgbt', 'wss://socket2.coolvibes.lgbt'],
-  'coolvibes.io': ['wss://socket.coolvibes.io', 'wss://socket2.coolvibes.io'],
-  'coolvibes.app': ['wss://socket.coolvibes.app', 'wss://socket2.coolvibes.app'],
-};
-
-const isLocalHost = hostName === 'localhost' || hostName === '127.0.0.1';
-const isDev =
-  isLocalHost &&
-  (port === '5173' || port === '3000' || port === '3001' || port === '');
-const isKnownDomain = Boolean(hostName && domainToServiceURL[hostName]);
-
-const remoteDebug = false
-const defaultServiceURL: [string, string] = remoteDebug
-  ? ['https://api.coolvibes.gay', 'https://api.coolvibes.gay']
-  : ['http://localhost:4001', 'http://localhost:4001'];
-const defaultSocketURL: [string, string] = remoteDebug
-  ? ['wss://socket.coolvibes.gay', 'wss://socket2.coolvibes.gay']
-  : ['ws://localhost:4002', 'ws://localhost:4003'];
-
-const lanServiceURL: [string, string] = hostName
-  ? [`http://${hostName}:4001`, `http://${hostName}:4001`]
-  : defaultServiceURL;
-const lanSocketURL: [string, string] = hostName
-  ? [`ws://${hostName}:4002`, `ws://${hostName}:4003`]
-  : defaultSocketURL;
+const hostname = typeof window !== 'undefined' ? window.location.hostname : ''
+const isDev = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(hostname)
+const endpoints = resolveEndpoints({
+  hostname,
+  production: import.meta.env.PROD,
+  useLocalServer: import.meta.env.VITE_REMOTE_DEBUG === 'false',
+  api: import.meta.env.VITE_API_URL,
+  socket: import.meta.env.VITE_SOCKET_URL,
+  runtimeApi: getRuntimeServiceURL(),
+  runtimeSocket: getRuntimeSocketURL(),
+})
 
 export const defaultServiceServerId = 0
-export const serviceURL = runtimeServiceURL
-  ? runtimeServiceURL
-  : isDev
-  ? defaultServiceURL
-  : isKnownDomain
-    ? domainToServiceURL[hostName]
-    : lanServiceURL;
-
 export const defaultSocketServerId = 0
-export const socketURL = runtimeSocketURL
-  ? runtimeSocketURL
-  : isDev
-  ? defaultSocketURL
-  : isKnownDomain
-    ? domainToSocketURL[hostName]
-    : lanSocketURL;
+export const serviceURL = endpoints.api
+export const socketURL = endpoints.socket
 
 export const DEFAULT_SETTINGS = {
   disableBeforeInput: false,

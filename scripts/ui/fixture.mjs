@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url)).replace(/\/$/,'');
-const browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL || (process.platform==='darwin'?'chrome':undefined)});
+const browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream'],channel:process.env.PLAYWRIGHT_CHANNEL || (process.platform==='darwin'?'chrome':undefined)});
 async function setup(item,{external=false,authenticated=true,privacy='public',premium=false,following=false}={}){
  const context=await browser.newContext({viewport:{width:item.width,height:900},colorScheme:item.theme,reducedMotion:'reduce'});
  await context.route('**/*',route=>{const url=new URL(route.request().url());return url.origin==='http://localhost:5173'?route.continue():route.abort();});
@@ -35,6 +35,7 @@ async function setup(item,{external=false,authenticated=true,privacy='public',pr
   const req=route.request();const body=req.postData()||'';
   const action=new URL(req.url()).searchParams.get('action')??body.match(/name="action"\r\n\r\n([^\r]+)/)?.[1];
   calls.push(action);
+  if(action==='search.trends'&&!authenticated){await route.fulfill({json:{success:true,data:{trends:[{tag:'GuestTrend',count:42}]}}});return;}
   const field=name=>body.match(new RegExp('name="'+name+'"\\r\\n\\r\\n([^\\r]*)'))?.[1]??'';
   if(action==='user.follow.toggle'){
    followState.requests.push(field('followee_id'));

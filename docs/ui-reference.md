@@ -52,7 +52,7 @@ The upstream application is coupled to Telegram authorization, managers and MTPr
 
 ## Repeatable checks
 
-Use Yarn. Start the frontend on `http://localhost:5173` with `yarn dev`, then run:
+Start the frontend on `http://localhost:5173` with `VITE_REMOTE_DEBUG=false yarn dev`. The browser fixtures intercept the local API at `localhost:4001`. The check-in asset check needs a running local API with seeded artwork. Run the checks from another terminal.
 
 ```sh
 yarn check:ui
@@ -62,6 +62,12 @@ node scripts/check-appearance-colors.mjs
 ```
 
 `check:ui` uses `@playwright/test` and Chrome on macOS (or bundled Chromium elsewhere). Install the latter with `yarn playwright install chromium` if necessary; `PLAYWRIGHT_CHANNEL` selects an installed browser channel. These tests use fresh browser contexts and isolated API fixtures. They block external network/API/socket traffic, never use personal browser sessions, never mutate real users and capture no screenshots.
+
+Run `yarn check:ui media-devices` for the media suite alone. Chromium uses synthetic camera and microphone devices. The suite covers voice playback, permission denial, retry, cancellation during capture, and hosting or joining through an isolated RTC client.
+
+Run `yarn check:ui premium` for the Settings entry, unavailable state, plan selection, retry, pending return and membership management. The fixture intercepts both hosted Stripe domains and never submits a payment. The public build flag is `VITE_FF_PREMIUM_MEMBERSHIP`. Enable it only with a configured API. The web workflow runs the contract suite, production build, Premium, tips and wallet fixtures on pushes and pull requests to main.
+
+Run `yarn check:ui tip-dialog wallet-emoji protected-chat-media media-upload` for the wallet, composer and authenticated media checks. Set `CHECK_ALL_LOCALES=1` when running `yarn check:ui wallet-emoji` to repeat the 320 px checks for every language. The tip fixture checks the receipt and the key reused on a retry. It does not charge a card or deposit funds.
 
 | Evidence | Coverage |
 | --- | --- |

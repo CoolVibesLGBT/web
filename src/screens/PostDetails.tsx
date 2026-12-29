@@ -7,7 +7,7 @@ import { PostSkeleton } from '../features/post/Flows';
 import { useSEO } from '../hooks/useSEO';
 import { useTranslation } from 'react-i18next';
 import { SITE_URL } from '@/seo/seoConfig';
-import { htmlToPlainText, serializeJsonLd } from '../helpers/helpers';
+import { getSafeImageURL, htmlToPlainText, serializeJsonLd } from '../helpers/helpers';
 
 type PostDetailsProps = Omit<PostProps, 'post' | 'defaultShowReply' | 'loadChildren'>;
 type PostFetchResponse = ApiPost | { post?: ApiPost; data?: { post?: ApiPost } };
@@ -61,7 +61,7 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
     description: seoDescription,
     canonical: canonicalPath,
     type: 'article',
-    image: post?.media?.[0]?.url,
+    image: getSafeImageURL(post?.attachments?.find(item => item.is_public && item.file?.mime_type?.startsWith('image/')), 'large') ?? undefined,
   });
 
   const postJsonLd = React.useMemo(() => {
@@ -70,9 +70,10 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
     const authorName = post?.author?.displayname || authorUsername || 'User';
     const authorUrl = authorUsername ? `${SITE_URL}/${authorUsername}` : SITE_URL;
     const bodyText = postExcerpt ?? '';
-    const images = Array.isArray(post?.media)
-      ? post.media
-        .map((media) => media?.url)
+    const images = Array.isArray(post?.attachments)
+      ? post.attachments
+        .filter(item => item.is_public && item.file?.mime_type?.startsWith('image/'))
+        .map(item => getSafeImageURL(item, 'large'))
         .filter((url): url is string => Boolean(url))
       : [];
     return {

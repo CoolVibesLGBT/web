@@ -35,7 +35,9 @@ export const CustomMarker = React.memo(({ item, onClick }: CustomMarkerProps) =>
   const handleMarkerClick = useCallback(() => {
     if (!map) return;
     const clampZoom = map.getZoom();// <  AppConfig.maxZoom ? 14 : 14;
-    map.setView(decodeGeoHash(item), clampZoom, { animate: false });
+    const position = decodeGeoHash(item);
+    if (!position) return;
+    map.setView(position, clampZoom, { animate: false });
 
     if (onClick) {
       onClick(item);
@@ -61,13 +63,14 @@ export const CustomMarker = React.memo(({ item, onClick }: CustomMarkerProps) =>
     return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
   };
 
-  if (!isLeafletReady) {
+  const position = decodeGeoHash(item);
+  if (!isLeafletReady || !position) {
     return null;
   }
 
   return (
     <ReactMarker
-      position={decodeGeoHash(item)}
+      position={position}
       // @ts-expect-error - LeafletDivIcon type not compatible with Leaflet Marker icon type
       icon={LeafletDivIcon({
         source: (

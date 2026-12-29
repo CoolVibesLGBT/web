@@ -58,10 +58,11 @@ import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import ToolbarPlugin from '../editor/Lexical/plugins/ToolbarPlugin';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $generateHtmlFromNodes } from '@lexical/html';
-import { $getRoot, $getSelection, $setSelection, $isRangeSelection, type BaseSelection, INSERT_PARAGRAPH_COMMAND } from 'lexical';
+import { $getRoot, $isElementNode, type LexicalEditor, type EditorState, type LexicalNode, $getSelection, $setSelection, $isRangeSelection, type BaseSelection, INSERT_PARAGRAPH_COMMAND } from 'lexical';
 import { MentionNode } from '../editor/Lexical/nodes/MentionNode';
 import NewMentionsPlugin from '../editor/Lexical/plugins/MentionsPlugin';
 import ImagesPlugin from '../editor/Lexical/plugins/ImagesPlugin';
+import { YOUTUBE_API_KEY } from '@/appSettings';
 import YouTubePicker, { type YouTubeVideo } from './YouTubePicker';
 import { ImageNode } from '../editor/Lexical/nodes/ImageNode';
 import { YouTubeNode } from '../editor/Lexical/nodes/YouTubeNode';
@@ -134,7 +135,7 @@ const resolveCreatedPost = (response: unknown): ApiPost | undefined => {
 };
 
 // ToolbarPlugin wrapper component
-const ToolbarPluginWrapper = ({ setEditorInstance }: { setEditorInstance: (editor: unknown) => void }) => {
+const ToolbarPluginWrapper = ({ setEditorInstance }: { setEditorInstance: (editor: LexicalEditor) => void }) => {
   const [editor] = useLexicalComposerContext();
   const [activeEditor, setActiveEditor] = useState(editor);
   const [, setIsLinkEditMode] = useState(false);
@@ -197,7 +198,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const [_postText, _setPostText] = useState('');
   const [editorContent, setEditorContent] = useState('');
   const [hasEditorContent, setHasEditorContent] = useState(false);
-  const [editorInstance, setEditorInstance] = useState<unknown>(null);
+  const [editorInstance, setEditorInstance] = useState<LexicalEditor | null>(null);
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [selectedVideos, setSelectedVideos] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
@@ -221,6 +222,9 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const [eventKindSearchQuery, setEventKindSearchQuery] = useState('');
   const eventKindPickerRef = useRef<HTMLDivElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitting = useRef(false);
+  const [submissionFailed, setSubmissionFailed] = useState(false);
+  const isCheckIn = postKind === 'checkin';
   const [, setCharCount] = useState(0);
   const [location, setLocation] = useState<{ address: string; lat: number; lng: number } | null>(null);
   const [locationQuery, setLocationQuery] = useState('');
@@ -466,8 +470,13 @@ const CreatePost: React.FC<CreatePostProps> = ({
   };
 
   const handleSubmit = async () => {
-    // Check if there's any content to post
-    if (
+    if (submitting.current) return;
+    setSubmissionFailed(false);
+    if (isCheckIn && !location) {
+      setIsLocationPickerOpen(true);
+      return;
+    }
+    if (!isCheckIn &&
       !hasEditorContent &&
       selectedImages.length === 0 &&
       selectedVideos.length === 0 &&
@@ -582,149 +591,145 @@ const CreatePost: React.FC<CreatePostProps> = ({
     } else {
       setUploadProgress(null);
     }
+    submitting.current = true;
     setIsSubmitting(true);
-
-    // Get HTML content, hashtags, and mentions from editor if available
-    let htmlContent = '';
-    let hashtags: string[] = [];
-    let mentions: string[] = [];
-
-    if (editorInstance) {
-      editorInstance.getEditorState().read(() => {
-        const root = $getRoot();
-        htmlContent = $generateHtmlFromNodes(editorInstance, null);
-
-        // Extract hashtags and mentions from the editor
-        const extractHashtags = (node: unknown): string[] => {
-          const tags: string[] = [];
-
-          if (node.getType && node.getType() === 'hashtag') {
-            const textContent = node.getTextContent();
-            if (textContent && textContent.startsWith('#')) {
-              tags.push(textContent);
-            }
-          }
-
-          // Recursively search for hashtags in children
-          if (node.getChildren) {
-            for (const child of node.getChildren()) {
-              tags.push(...extractHashtags(child));
-            }
-          }
-
-          return tags;
-        };
-
-        const extractMentions = (node: unknown): string[] => {
-          const mentions: string[] = [];
-
-          if (node.getType && node.getType() === 'mention') {
-            const mentionName = (node as unknown).__mention || node.getTextContent();
-            if (mentionName) {
-              mentions.push(mentionName);
-            }
-          }
-
-          // Recursively search for mentions in children
-          if (node.getChildren) {
-            for (const child of node.getChildren()) {
-              mentions.push(...extractMentions(child));
-            }
-          }
-
-          return mentions;
-        };
-
-        hashtags = extractHashtags(root);
-        mentions = extractMentions(root);
-      });
-    }
-
-    const contentJSON = editorInstance
-      ? editorInstance.getEditorState().toJSON()
-      : {
-        root: {
-          children: [
-            {
-              children: [],
-              direction: null,
-              format: '',
-              indent: 0,
-              type: 'paragraph',
-              version: 1,
-              textFormat: 0,
-              textStyle: ''
-            }
-          ],
-          direction: null,
-          format: '',
-          indent: 0,
-          type: 'root',
-          version: 1
-        }
-      }
-  const postData: Record<string, unknown> = {
-    content: JSON.stringify(contentJSON),
-    images: selectedImages,
-    videos: selectedVideos,
-    audience: audience,
-    ...(postTitle && postTitle.trim().length > 0 ? { title: postTitle.trim() } : {}),
-    ...(isEventActive ? { kind: 'event' } : postKind ? { kind: postKind } : {}),
-    ...(parentPostId && { parentPostId }),
-      ...(polls.length > 0 && polls.reduce((acc, poll, pollIndex) => {
-        acc[`polls[${pollIndex}].question`] = poll.question;
-        acc[`polls[${pollIndex}].duration`] = poll.duration;
-        acc[`polls[${pollIndex}].kind`] = poll.kind;
-        acc[`polls[${pollIndex}].max_selectable`] = poll.maxSelectable;
-        poll.options.forEach((option, optionIndex) => {
-          acc[`polls[${pollIndex}].options[${optionIndex}]`] = option;
-          const image = poll.optionImages[optionIndex]?.file;
-          if (image) {
-            acc[`polls[${pollIndex}].option_images[${optionIndex}]`] = image;
-          }
-        });
-        return acc;
-      }, {} as Record<string, unknown>)),
-    };
-
-    if (hashtags.length > 0) {
-      postData['hashtags[]'] = hashtags;
-    }
-
-    if (mentions.length > 0) {
-      postData['mentions[]'] = mentions;
-    }
-
-    if (isEventActive) {
-      postData['event[title]'] = eventTitle;
-      postData['event[description]'] = eventDescription;
-      postData['event[kind]'] = eventKind;
-      postData['event[date]'] = eventDate;
-      postData['event[time]'] = eventTime;
-      if (eventCapacity) postData['event[capacity]'] = parseInt(eventCapacity);
-      postData['event[is_paid]'] = eventIsPaid;
-      if (eventPrice) postData['event[price]'] = parseFloat(eventPrice);
-      if (eventCurrency) postData['event[currency]'] = eventCurrency;
-      postData['event[is_online]'] = eventIsOnline;
-      if (eventOnlineURL) postData['event[online_url]'] = eventOnlineURL;
-    }
-
-    if (location) {
-      postData['location[address]'] = location.address;
-      postData['location[lat]'] = location.lat;
-      postData['location[lng]'] = location.lng;
-    }
-
-    if (extras) {
-      postData.extras = extras;
-    }
-
     let didSucceed = false;
     try {
-      // Call API to create post
-      console.log('Posting data:', postData);
+      // Get HTML content, hashtags, and mentions from editor if available
+      let htmlContent = '';
+      let hashtags: string[] = [];
+      let mentions: string[] = [];
 
-      // Call actual API
+      if (editorInstance) {
+        editorInstance.getEditorState().read(() => {
+          const root = $getRoot();
+          htmlContent = $generateHtmlFromNodes(editorInstance, null);
+
+          // Extract hashtags and mentions from the editor
+          const extractHashtags = (node: LexicalNode): string[] => {
+            const tags: string[] = [];
+
+            if (node.getType() === 'hashtag') {
+              const textContent = node.getTextContent();
+              if (textContent && textContent.startsWith('#')) {
+                tags.push(textContent);
+              }
+            }
+
+            // Recursively search for hashtags in children
+            if ($isElementNode(node)) {
+              for (const child of node.getChildren()) {
+                tags.push(...extractHashtags(child));
+              }
+            }
+
+            return tags;
+          };
+
+          const extractMentions = (node: LexicalNode): string[] => {
+            const mentions: string[] = [];
+
+            if (node.getType() === 'mention') {
+              const mentionName = node instanceof MentionNode ? node.__mention : node.getTextContent();
+              if (mentionName) {
+                mentions.push(mentionName);
+              }
+            }
+
+            // Recursively search for mentions in children
+            if ($isElementNode(node)) {
+              for (const child of node.getChildren()) {
+                mentions.push(...extractMentions(child));
+              }
+            }
+
+            return mentions;
+          };
+
+          hashtags = extractHashtags(root);
+          mentions = extractMentions(root);
+        });
+      }
+
+      const contentJSON = editorInstance
+        ? editorInstance.getEditorState().toJSON()
+        : {
+          root: {
+            children: [
+              {
+                children: [],
+                direction: null,
+                format: '',
+                indent: 0,
+                type: 'paragraph',
+                version: 1,
+                textFormat: 0,
+                textStyle: ''
+              }
+            ],
+            direction: null,
+            format: '',
+            indent: 0,
+            type: 'root',
+            version: 1
+          }
+        }
+    const postData: Record<string, unknown> = {
+      content: JSON.stringify(contentJSON),
+      images: selectedImages,
+      videos: selectedVideos,
+      audience: audience,
+      ...(postTitle && postTitle.trim().length > 0 ? { title: postTitle.trim() } : {}),
+      ...(isEventActive ? { kind: 'event' } : postKind ? { kind: postKind } : {}),
+      ...(parentPostId && { parentPostId }),
+        ...(polls.length > 0 && polls.reduce((acc, poll, pollIndex) => {
+          acc[`polls[${pollIndex}].question`] = poll.question;
+          acc[`polls[${pollIndex}].duration`] = poll.duration;
+          acc[`polls[${pollIndex}].kind`] = poll.kind;
+          acc[`polls[${pollIndex}].max_selectable`] = poll.maxSelectable;
+          poll.options.forEach((option, optionIndex) => {
+            acc[`polls[${pollIndex}].options[${optionIndex}]`] = option;
+            const image = poll.optionImages[optionIndex]?.file;
+            if (image) {
+              acc[`polls[${pollIndex}].option_images[${optionIndex}]`] = image;
+            }
+          });
+          return acc;
+        }, {} as Record<string, unknown>)),
+      };
+
+      if (hashtags.length > 0) {
+        postData['hashtags[]'] = hashtags;
+      }
+
+      if (mentions.length > 0) {
+        postData['mentions[]'] = mentions;
+      }
+
+      if (isEventActive) {
+        postData['event[title]'] = eventTitle;
+        postData['event[description]'] = eventDescription;
+        postData['event[kind]'] = eventKind;
+        postData['event[date]'] = eventDate;
+        postData['event[time]'] = eventTime;
+        if (eventCapacity) postData['event[capacity]'] = parseInt(eventCapacity);
+        postData['event[is_paid]'] = eventIsPaid;
+        if (eventPrice) postData['event[price]'] = parseFloat(eventPrice);
+        if (eventCurrency) postData['event[currency]'] = eventCurrency;
+        postData['event[is_online]'] = eventIsOnline;
+        if (eventOnlineURL) postData['event[online_url]'] = eventOnlineURL;
+      }
+
+      if (location) {
+        postData['location[address]'] = location.address;
+        postData['location[lat]'] = location.lat;
+        postData['location[lng]'] = location.lng;
+      }
+
+      if (extras) {
+        postData.extras = extras;
+      }
+
       const createdPostResponse = await api.handleCreatePost(postData, (progressEvent) => {
         if (!hasUploadMedia) return;
         if (!progressEvent || !progressEvent.total || progressEvent.total <= 0) return;
@@ -733,6 +738,9 @@ const CreatePost: React.FC<CreatePostProps> = ({
       });
       const createdPost = resolveCreatedPost(createdPostResponse);
 
+      if (!createdPost || !(createdPost.public_id || createdPost.id)) {
+        throw new Error('Missing post acknowledgement');
+      }
       didSucceed = true;
 
       // Call onReply callback if it's a reply
@@ -783,10 +791,11 @@ const CreatePost: React.FC<CreatePostProps> = ({
           root.clear();
         });
       }
-    } catch (error) {
-      console.error('Error creating post:', error);
+    } catch {
+      if (!didSucceed) setSubmissionFailed(true);
       setUploadProgress(null);
     } finally {
+      submitting.current = false;
       if (hasUploadMedia) {
         if (didSucceed) {
           setUploadProgress(100);
@@ -1224,8 +1233,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
     container.innerHTML = '';
 
     // Remove Leaflet-specific properties
-    if ((container as unknown)._leaflet_id) {
-      delete (container as unknown)._leaflet_id;
+    if ((container as HTMLElement & { _leaflet_id?: number })._leaflet_id) {
+      delete (container as HTMLElement & { _leaflet_id?: number })._leaflet_id;
     }
 
     try {
@@ -1235,13 +1244,13 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
         // Ensure container has proper dimensions
         const container = mapRef.current;
-        if ((container as unknown)._leaflet_id) {
+        if ((container as HTMLElement & { _leaflet_id?: number })._leaflet_id) {
           try {
             mapInstanceRef.current?.remove();
           } catch (error) {
             console.error('Error removing existing map:', error);
           }
-          delete (container as unknown)._leaflet_id;
+          delete (container as HTMLElement & { _leaflet_id?: number })._leaflet_id;
         }
         const isMobile = window.innerWidth < 640;
         container.style.width = '100%';
@@ -1363,8 +1372,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
     const container = pickerMapRef.current;
     container.innerHTML = '';
 
-    if ((container as unknown)._leaflet_id) {
-      delete (container as unknown)._leaflet_id;
+    if ((container as HTMLElement & { _leaflet_id?: number })._leaflet_id) {
+      delete (container as HTMLElement & { _leaflet_id?: number })._leaflet_id;
     }
 
     try {
@@ -1372,13 +1381,13 @@ const CreatePost: React.FC<CreatePostProps> = ({
         if (cancelled || !pickerMapRef.current || !locationPreview) return;
 
         const container = pickerMapRef.current;
-        if ((container as unknown)._leaflet_id) {
+        if ((container as HTMLElement & { _leaflet_id?: number })._leaflet_id) {
           try {
             pickerMapInstanceRef.current?.remove();
           } catch (error) {
             console.error('Error removing existing picker map:', error);
           }
-          delete (container as unknown)._leaflet_id;
+          delete (container as HTMLElement & { _leaflet_id?: number })._leaflet_id;
         }
         container.style.width = '100%';
         container.style.height = '100%';
@@ -1498,9 +1507,9 @@ const CreatePost: React.FC<CreatePostProps> = ({
     }
 
     // Process all event kinds from context, sorted by display_order
-    return appData.event_kinds
+    return [...appData.event_kinds]
       .sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
-      .map((eventKind: unknown) => {
+      .map((eventKind) => {
         const label = eventKind.name?.[defaultLanguage] || eventKind.name?.en || eventKind.kind;
         const desc = eventKind.description?.[defaultLanguage] || eventKind.description?.en || '';
 
@@ -1560,29 +1569,15 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
 
 
-  const onChange = (editorState: unknown) => {
+  const onChange = (editorState: EditorState) => {
     editorState.read(() => {
       const root = $getRoot();
       const plainText = root.getTextContent();
       const topLevelChildren = root.getChildren();
 
-      const hasMeaningfulNode = topLevelChildren.some((child: unknown) => {
-        const type = typeof child.getType === 'function' ? child.getType() : null;
-
-        if (type && type !== 'paragraph') {
-          return true;
-        }
-
-        if (typeof child.isEmpty === 'function' && !child.isEmpty()) {
-          return true;
-        }
-
-        if (typeof child.getChildrenSize === 'function' && child.getChildrenSize() > 0) {
-          return true;
-        }
-
-        return false;
-      });
+      const hasMeaningfulNode = topLevelChildren.some(child =>
+        child.getType() !== 'paragraph' || ($isElementNode(child) && !child.isEmpty())
+      );
 
       setEditorContent(plainText);
       setHasEditorContent(hasMeaningfulNode || plainText.trim().length > 0);
@@ -3036,6 +3031,12 @@ const CreatePost: React.FC<CreatePostProps> = ({
             </div>
           </div>
 
+          {submissionFailed && <p role="alert" className="cv-field-error px-3">{t('chat_actions.action_failed')}</p>}
+          {isCheckIn && !location && (
+            <button type="button" className="cv-btn cv-btn-secondary min-h-11" onClick={() => setIsLocationPickerOpen(true)}>
+              <MapPin aria-hidden="true" /> {t('checkins.location_required')}
+            </button>
+          )}
           <div className={`w-full flex items-center py-2 px-2`}>
             <div className="flex-1 overflow-y-hidden overflow-x-auto scrollbar-hide">
               <div className="flex items-center gap-1 sm:gap-1.5 px-1">
@@ -3068,12 +3069,12 @@ const CreatePost: React.FC<CreatePostProps> = ({
                       setIsYouTubePickerOpen(!isYouTubePickerOpen);
                     }, label: tp('toolbar_youtube', 'YouTube'), active: isYouTubePickerOpen
                   },
-                ].map(({ icon, action, label, active }) => (
+                ].filter(item => (!isCheckIn || item.icon !== Calendar) && (item.icon !== Youtube || !!YOUTUBE_API_KEY)).map(({ icon, action, label, active }) => (
                   <motion.button
                     key={label}
                     onClick={action}
                     title={label}
-                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0 ${active
+                    className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 flex-shrink-0 ${active
                       ? theme === 'dark' ? 'bg-white text-black' : 'bg-black text-white'
                       : theme === 'dark' ? 'text-white/60 hover:text-white hover:bg-white/10' : 'text-gray-500 hover:text-gray-900 hover:bg-black/5'
                       }`}
@@ -3095,7 +3096,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
             <div className="flex flex-col items-end gap-2 sm:gap-3 pl-2 sm:pl-3 flex-shrink-0">
               <motion.button
                 onClick={handleSubmit}
-                disabled={isSubmitting || (!hasEditorContent && selectedImages.length === 0 && selectedVideos.length === 0 && !isEventActive)} className={`px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 disabled:cursor-not-allowed ${theme === 'dark'
+                disabled={isSubmitting || (isCheckIn ? !location : !hasEditorContent && selectedImages.length === 0 && selectedVideos.length === 0 && polls.length === 0 && !isEventActive)} className={`px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 disabled:cursor-not-allowed ${theme === 'dark'
                   ? 'bg-white text-black disabled:bg-gray-800 disabled:text-gray-500'
                   : 'bg-black text-white disabled:bg-gray-200 disabled:text-gray-500'
                   }`}

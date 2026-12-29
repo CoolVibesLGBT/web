@@ -184,6 +184,7 @@
     "cronotype": "Kronotip",
     "sense_of_humor": "Mizah Anlayışı",
     "send_message": "Mesaj Gönder",
+    "login_to_view_details": "Profilin diğer ayrıntılarını görmek için giriş yap.",
     "privacy_limited_badge": "Gizlilik ayarı nedeniyle sınırlı",
     "privacy_locked_title": "Bu profil koruma altında",
     "privacy_locked_followers": "Bu profilin detayları yalnızca profil sahibinin onayladığı takipçilere açıktır.",
@@ -441,6 +442,10 @@
     "video": "Video"
   },
   "wallet": {
+    "tip": "Bahşiş",
+    "gift": "Hediye",
+    "referral": "Davet ödülü",
+    "transfers_unavailable": "Para yatırma ve çekme işlemleri kullanılamıyor.",
     "unavailable": "Bu hizmet henüz kullanılamıyor.",
     "title": "Cüzdan",
     "overview": "Genel Bakış",
@@ -676,7 +681,7 @@
       "delete_description": "Profilinizi sildiğinizde tüm verileriniz kalıcı olarak kaldırılacaktır.",
       "delete_button": "Hesabı Kalıcı Olarak Sil",
       "delete_confirm_title": "Hesabı Silmek İstediğinize Emin Misiniz?",
-      "delete_confirm_message": "Bu işlem geri alınamaz. Tüm eşleşmeleriniz, mesajlarınız ve profil verileriniz silinecektir."
+      "delete_confirm_message": "Bu işlem geri alınamaz. Tüm eşleşmeleriniz, mesajlarınız ve profil verileriniz silinecektir. Web üzerinden alınan Premium üyelik yenilenmeyecek."
     },
     "general": {
       "title": "Genel",
@@ -922,7 +927,8 @@
     "live_join_highlight_1": "Canlı odalara katılım isteği gönder",
     "live_join_highlight_2": "Mikrofon ve kamera ile yayına katıl",
     "live_join_title": "Canlı yayına katılmak Premium üyelik gerektirir",
-    "manage": "Planı daha sonra yönet",
+    "manage": "Üyeliği yönet",
+    "pending": "Üyeliğin henüz doğrulanmadı. Tekrar kontrol etmek için yenile.",
     "monthly": "Aylık",
     "nearby_description": "Nearby içinde Bubble ve Dome görünümlerini kullanmak için Premium'a geç.",
     "nearby_highlight_1": "Bubble ve Dome görünümlerinin kilidini aç",
@@ -1129,5 +1135,36 @@
       "groups": "Gruplar"
     }
   },
-  "tips": {"title": "Bahşiş gönder", "sent": "Bahşiş gönderildi", "failed": "Bahşiş gönderilemedi. Lütfen tekrar dene.", "insufficient": "Yetersiz bakiye"}
+  "tips": {"title": "Bahşiş gönder", "sent": "Bahşiş gönderildi", "failed": "Bahşiş gönderilemedi. Lütfen tekrar dene.", "insufficient": "Yetersiz bakiye"},
+  "loading": "Yükleniyor…",
+  "checkins": {
+    "all": "Tüm konumlar",
+    "search": "Yer bildirimlerinde ara",
+    "empty": "Yer bildirimi bulunamadı",
+    "location_required": "Yer bildirimi yapmak için bir yer seç.",
+    "search_here": "Bu bölgede ara",
+    "distance": "Mesafe"
+  },
+  "account_controls": {
+    "nearby": "Beni Yakındakiler’de göster",
+    "allow_notifications": "Tarayıcı ayarlarından bildirimlere izin ver."
+  },
+  "matching": {
+    "filters": "Filtreler",
+    "min_age": "En düşük yaş",
+    "max_age": "En yüksek yaş",
+    "max_distance": "En uzak mesafe (km)",
+    "compatibility": "Uyum",
+    "unmatch": "Eşleşmeyi kaldır",
+    "unmatch_prompt": "Eşleşme ve karşılıklı beğeniler kaldırılsın mı?",
+    "failed": "İşlem tamamlanamadı. Tekrar dene."
+  },
+  "safety": {
+    "report": "Şikâyet et",
+    "reason": "Şikâyet nedeni",
+    "details": "Ayrıntılar (isteğe bağlı)",
+    "sent": "Şikâyet gönderildi",
+    "block_prompt": "{{name}} engellensin mi? Artık keşfette birbirinizi göremez ve birbirinize mesaj gönderemezsiniz.",
+    "unblock": "Engeli kaldır"
+  }
 }

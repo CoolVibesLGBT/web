@@ -30,16 +30,21 @@ try {
   const people = Array.from({length:8}, (_,index) => ({...user,id:String(20000+index),public_id:String(20000+index),username:`member${index}`,displayname:index===0?'LongProfileNameWithoutSpacesForWrapping':`Member ${index}`,date_of_birth:'1990-01-01',location:{display:'İstanbul, Türkiye — long location for wrapping'},isOnline:true,avatar:{file:{url:`http://localhost:5173/${index===0?'missing-person-fixture.png':'icons/icon_512x512@2x.png'}`}}}));
   const mutations = [];
   let trendsCalls=0, vibeCalls=0, vibeMode='empty';
+  const vibeImage='http://localhost:5173/vibe-fixture.png';
+  // Retrying failed media requests the original URL without refetching the feed.
+  await page.route(vibeImage,route=>vibeMode==='loaded'
+   ? route.fulfill({path:`${root}/public/icons/icon_512x512@2x.png`,contentType:'image/png'})
+   : route.fulfill({status:503,body:''}));
   await page.route('http://localhost:4001/**', async route => {
    const action = actionOf(route.request());
    if (action === 'user.fetch.nearby.users') return route.fulfill({json:{success:true,data:{users:people,cursor:null}}});
-   if (['user.like.toggle','user.dislike.toggle','user.block.toggle'].includes(action)) {mutations.push(action);return route.fulfill({json:{success:true,data:{}}});}
+   if (['user.like.toggle','user.dislike.toggle','user.block'].includes(action)) {mutations.push(action);return route.fulfill({json:{success:true,data:{status:true}}});}
    if (action === 'search.global') return route.fulfill({json:{success:true,data:{query:'hello',users:people,events:[],places:[],posts:[]}}});
    if (action === 'search.trends') {trendsCalls++;if(trendsCalls>1)await new Promise(resolve=>setTimeout(resolve,300));return route.fulfill({json:{success:true,data:{trends:[{tag:'hello',count:100}],last_update:new Date().toISOString()}}});}
    if (action === 'post.vibes') {
     vibeCalls++;
     if(vibeMode==='error')return route.fulfill({status:503,json:{message:'Fixture unavailable'}});
-    const posts=vibeMode==='empty'?[]:[{public_id:'vibe-fixture',author:user,attachments:[{file:{url:`http://localhost:5173/${vibeMode==='broken'?'broken-vibe-fixture.png':'icons/icon_512x512@2x.png'}`,mime_type:'image/png',name:'Fixture photo'}}]}];
+    const posts=vibeMode==='empty'?[]:[{public_id:'vibe-fixture',author:user,attachments:[{file:{url:vibeImage,mime_type:'image/png',name:'Fixture photo'}}]}];
     return route.fulfill({json:{success:true,data:{posts,cursor:null}}});
    }
    if(action?.startsWith('match.fetch.'))return route.fulfill({json:{success:true,data:{users:[],cursor:null}}});
@@ -51,8 +56,14 @@ try {
    await page.waitForFunction(()=>document.querySelector('[role=tablist]'));
    await page.evaluate(viewMode=>window.dispatchEvent(new CustomEvent('cv:nearby-set-view-mode',{detail:{viewMode}})),view);
    const cards=await cardsFit(page,view==='grid'?'compact':view);
-   if(view==='list')assert.equal(await cards.first().getByRole('button',{name:tr.app.nav.more,exact:true}).count(),0,'List shows all four direct actions');
-   else {
+   if(view==='list') {
+    await cards.first().getByRole('button',{name:tr.app.nav.more,exact:true}).click();
+    const menu=page.locator('dialog[open]');
+    assert(await menu.getByRole('button',{name:tr.safety.report,exact:true}).isVisible());
+    await menu.getByRole('button',{name:tr.discovery.block,exact:true}).click();
+    await menu.getByRole('button',{name:tr.app.cancel,exact:true}).click();
+    assert(!mutations.includes('user.block'),'Cancelling a block does not send a request');
+   } else {
     await cards.first().getByRole('button',{name:tr.app.nav.more,exact:true}).click();
     const menu=page.locator('dialog[open]');
     assert(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Long profile name wraps inside the action sheet');
@@ -104,7 +115,8 @@ try {
   await page.getByRole('heading',{name:tr.discovery.media_error,exact:true}).waitFor();
   await page.waitForFunction(()=>!document.querySelector('[role=status]'));
   vibeMode='loaded';await page.getByRole('button',{name:tr.emoticons.retry,exact:true}).click();
-  await page.waitForFunction(()=>!document.querySelector('[role=status]')&&!document.querySelector('h2')?.textContent.includes('could not'));
+  await page.waitForFunction(url=>Array.from(document.images).some(img=>img.src===url&&img.complete&&img.naturalWidth>0),vibeImage);
+  await page.getByRole('status').waitFor({state:'hidden'});
   assert.equal(await page.getByRole('heading',{name:tr.discovery.media_error,exact:true}).count(),0);
   assert.deepEqual(errors,[]);
   results.push({...item,status:'passed',checks:['grid/list/card target geometry and wrapping','list exposes all four actions; compact/card secondary menu','search input has no focus ring; no sidebar search','fixed refresh geometry during request at desktop','four Match empty states decode original TGS stickers','empty Vibes does not loop; API and media failures recover; valid image loads'],vibeCalls});

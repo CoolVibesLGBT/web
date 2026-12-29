@@ -1,0 +1,25 @@
+.cv-premium-page {
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  color: var(--cv-neutral-1);
+  background: var(--cv-page-bg);
+}
+.cv-premium-page > .cv-navigation-bar { position: relative; }
+.cv-premium-page main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+.cv-premium-intro { text-align: center; }
+.cv-premium-intro > svg { margin: .5rem auto; width: 2.5rem; height: 2.5rem; color: var(--cv-primary); }
+.cv-premium-intro h2 { font-size: 1.25rem; font-weight: 600; line-height: 1.35; }
+.cv-premium-page main > [role] { text-align: center; line-height: 1.5; color: var(--cv-neutral-2); }
+.cv-premium-page [role="alert"] button { margin-top: .75rem; }
+.cv-premium-page .cv-btn { min-height: 44px; height: auto; white-space: normal; padding-block: .625rem; }
+.cv-premium-page .cv-btn svg { flex: none; }
+.cv-premium-page .cv-list-value { white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.cv-plan-check { width: 1.25rem; flex: none; color: var(--cv-primary); }
+.cv-plan-check svg { width: 100%; }

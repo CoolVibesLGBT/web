@@ -1,3 +1,4 @@
+import { validNewPassword } from '@/services/browserSession';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
 import { GroupedSection, ListRow, Sheet } from '@/components/ui/Interface';
@@ -20,7 +21,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Post from '../features/post/Post';
 import Media from '../features/media/Media';
 import { api } from '../services/api';
+import { ActionBar as PersonActions } from '@/features/profile/UserCard/ActionBar';
 import { useTranslation } from 'react-i18next';
+import { getLanguageTag } from '@/i18n/language';
 import AuthWizard from '../features/auth/AuthWizard';
 import { getSafeImageURL, getSafeImageURLEx, htmlToPlainText, serializeJsonLd } from '../helpers/helpers';
 import { SITE_URL } from '@/seo/seoConfig';
@@ -234,16 +237,7 @@ type ProfileEngagementItem = {
   requiresPremium?: boolean;
 };
 
-interface ApiResponse {
-  user?: ProfileUser;
-  target_user?: ProfileUser;
-  followee?: ProfileUser;
-  posts?: unknown[];
-  medias?: unknown[];
-  success?: boolean;
-  message?: string;
-  [key: string]: unknown;
-}
+
 
 
 
@@ -556,7 +550,7 @@ interface LocationPickerProps {
 const BirthdatePicker: React.FC<BirthdatePickerProps> = ({ value, onChange, theme, t }) => {
   const today = React.useMemo(() => new Date(), []);
   const minYear = today.getFullYear() - 80;
-  const maxYear = today.getFullYear() - 18;
+  const maxYear = today.getUTCFullYear() - 18;
 
   const parseDate = React.useCallback(() => {
     if (!value) {
@@ -621,7 +615,7 @@ const BirthdatePicker: React.FC<BirthdatePickerProps> = ({ value, onChange, them
   const canGoPrevMonth =
     currentYear > minYear || (currentYear === minYear && currentMonth > 0);
   const canGoNextMonth =
-    currentYear < maxYear || (currentYear === maxYear && currentMonth < 11);
+    currentYear < maxYear || (currentYear === maxYear && currentMonth < today.getUTCMonth());
 
   const navigateMonth = (direction: 'prev' | 'next') => {
     if (direction === 'prev') {
@@ -688,7 +682,7 @@ const BirthdatePicker: React.FC<BirthdatePickerProps> = ({ value, onChange, them
       const isDisabled =
         currentYear < minYear ||
         currentYear > maxYear ||
-        formatted > formatDate(today.getDate(), today.getMonth() + 1, today.getFullYear());
+        formatted > formatDate(today.getUTCDate(), today.getUTCMonth() + 1, maxYear);
 
       days.push(
         <motion.button
@@ -1290,36 +1284,12 @@ const parsePreferencesFlags = (flags: string | null | undefined): bigint => {
   }
 };
 
-const serializePreferencesFlags = (flags: bigint): string => {
-  if (flags === BigInt(0)) return '0';
-  return flags.toString(16); // Return as hex string without 0x prefix
-};
-
-// Auth responses return selected catalog indexes; older servers used raw hex.
-const selectedPreferenceBits = (flags: bigint): number[] => {
-  const bits: number[] = [];
-  for (let index = 0, remaining = flags; remaining > 0n; index++, remaining >>= 1n) {
-    if (remaining & 1n) bits.push(index);
-  }
-  return bits;
-};
-const hasPreferenceState = (value: { selected_preference_bits?: number[]; preferences_flags?: string }) =>
-  Array.isArray(value.selected_preference_bits) || typeof value.preferences_flags === 'string';
-
 const isBitSet = (flags: bigint, bitIndex: number): boolean => {
   return (flags & (BigInt(1) << BigInt(bitIndex))) !== BigInt(0);
 };
 
 const setBit = (flags: bigint, bitIndex: number): bigint => {
   return flags | (BigInt(1) << BigInt(bitIndex));
-};
-
-const unsetBit = (flags: bigint, bitIndex: number): bigint => {
-  return flags & ~(BigInt(1) << BigInt(bitIndex));
-};
-
-const toggleBit = (flags: bigint, bitIndex: number): bigint => {
-  return isBitSet(flags, bitIndex) ? unsetBit(flags, bitIndex) : setBit(flags, bitIndex);
 };
 
 const normalizeAllowMultiple = (value: unknown): boolean | undefined => {
@@ -1621,9 +1591,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
 
   const handlePasswordSubmit = async () => {
     setPasswordMessage(null);
-    const current = passwordForm.currentPassword.trim();
-    const next = passwordForm.newPassword.trim();
-    const confirm = passwordForm.confirmNewPassword.trim();
+    if (!authUser || isUpdatingPassword) return;
+    const current = passwordForm.currentPassword;
+    const next = passwordForm.newPassword;
+    const confirm = passwordForm.confirmNewPassword;
 
     if (!current || !next || !confirm) {
       setPasswordMessage({
@@ -1633,10 +1604,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
       return;
     }
 
-    if (next.length < 8) {
+    if (!validNewPassword(next)) {
       setPasswordMessage({
         type: 'error',
-        text: t('profile.password_error_length', { defaultValue: 'Your new password must be at least 8 characters long.' }),
+        text: t('auth:password_length'),
       });
       return;
     }
@@ -1659,7 +1630,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
 
     setIsUpdatingPassword(true);
     try {
-      await api.updatePassword({
+      await api.updatePassword(String(authUser.public_id), {
         current_password: current,
         new_password: next,
         new_password_confirmation: confirm,
@@ -1827,6 +1798,9 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
     [isOwnProfile, isAuthenticated, viewedProfilePrivacyLevel, viewerFollowsProfile, isMutualConnection, isFriendConnection]
   );
   const canViewSensitiveProfileSections = privacyAccess.canViewSensitiveProfileSections;
+  // Public summaries don't grant access to albums, activity or relationship lists.
+  const isPublicPreview = !isAuthenticated && user?.privacy_level === PrivacyLevel.Public;
+  const canViewSummary = canViewSensitiveProfileSections || isPublicPreview;
   const privacyGateReason = privacyAccess.gateReason;
   const canViewActivityTabs = isAuthenticated && canViewSensitiveProfileSections;
   const shouldShowPrivacyGate = isAuthenticated && !isOwnProfile && !canViewSensitiveProfileSections;
@@ -1948,7 +1922,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
   }
 
   // Build interestOptions from preferences.interests
-  const { interestOptions, interestCategories, interestAllowMultiple } = React.useMemo(() => {
+  const { interestOptions, interestCategories } = React.useMemo(() => {
     const options: Record<string, Array<{ id: string; name: string; emoji?: string; interest_id: string; bit_index?: number }>> = {};
     const categories: Array<{ id: string; name: string; allow_multiple?: boolean }> = [];
     const allowMultipleMap: Record<string, boolean> = {};
@@ -2084,7 +2058,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
 
   // Build fantasyOptions and fantasyCategories from preferences.fantasies
   // Build fantasyOptions and fantasyCategories from preferences.fantasies
-  const { fantasyOptions, fantasyCategories, fantasyAllowMultiple } = React.useMemo(() => {
+  const { fantasyOptions, fantasyCategories } = React.useMemo(() => {
     const options: Record<string, Array<{ id: string; name: string; description: string; bit_index?: number }>> = {};
     const categories: Array<{ id: string; name: string; allow_multiple?: boolean }> = [];
     const allowMultipleMap: Record<string, boolean> = {};
@@ -2269,621 +2243,48 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
     { field: 'bdsm_roles', label: t('profile.bdsm_roles'), icon: Bubbles },
   ];
 
-  const handleFieldOptionSelect = async (field: string, value: string) => {
-    if (!isOwnProfile || !isAuthenticated || preferenceMutationRef.current) return;
-    // Find the selected option to get both id and name
-    const options = fieldOptions[field] || [];
-    const selectedOption = options.find(opt => opt.id === value);
-    const attributeId = selectedOption ? selectedOption.id : value;
-
-    if (!attributeId) {
-      console.error(`No attribute ID found for field ${field}`);
+  const changePreference = async (
+    option: { id: string; bit_index?: number } | undefined,
+    kind: 'attributes' | 'interests' | 'fantasies',
+    field?: string,
+  ) => {
+    if (!isOwnProfile || !authUser || preferenceMutationRef.current) return;
+    const bit = option?.bit_index;
+    if (!option || bit === undefined || !Number.isSafeInteger(bit) || bit < 0 || bit > 1_000_000) {
+      setError(t('matching.failed'));
       return;
     }
-
+    const owner = String(authUser.public_id);
+    const pending = (busy: boolean) => {
+      if (kind === 'interests') setUpdatingInterests(busy);
+      else if (kind === 'fantasies') setUpdatingFantasies(busy);
+      else if (field) setUpdatingAttributes(previous => ({ ...previous, [field]: busy }));
+    };
     preferenceMutationRef.current = true;
-    // Set loading state for this field
-    setUpdatingAttributes({ ...updatingAttributes, [field]: true });
-
-    // Check if using new preferences structure with bit_index
-    const usePreferencesFlags = selectedOption?.bit_index !== undefined;
-    const allowMultiple = normalizeAllowMultiple(fieldAllowMultiple[field]) ?? false;
-
-    // If using preferences_flags, update it
-    let newPreferencesFlags = preferencesFlags;
-    if (usePreferencesFlags && selectedOption.bit_index !== undefined) {
-      if (allowMultiple) {
-        // Toggle bit for multiple selection
-        newPreferencesFlags = toggleBit(newPreferencesFlags, selectedOption.bit_index);
-      } else {
-        // Single selection: clear all bits for this field first, then set the new one
-        // Find all options for this field and clear their bits
-        options.forEach((opt) => {
-          if (opt.bit_index !== undefined) {
-            newPreferencesFlags = unsetBit(newPreferencesFlags, opt.bit_index);
-          }
-        });
-        // Set the selected bit
-        if (!isBitSet(preferencesFlags, selectedOption.bit_index)) newPreferencesFlags = setBit(newPreferencesFlags, selectedOption.bit_index);
-      }
-    }
-
-    // Check if this is a sexual identity field (gender_identity, sexual_orientation, sex_role)
-    const isSexualIdentityField = ['gender_identity', 'sexual_orientation', 'sex_role'].includes(field);
-
-    // Immediately save to backend
+    pending(true);
+    setError(null);
     try {
-      let response: { user?: ProfileUser; target_user?: ProfileUser; followee?: ProfileUser; posts?: unknown[]; medias?: unknown[];[key: string]: unknown } | undefined;
-
-      if (usePreferencesFlags && selectedOption.bit_index !== undefined) {
-        // Update preferences using updatePreferences API
-        const isEnabled = isBitSet(newPreferencesFlags, selectedOption.bit_index);
-        const userId = (isEditMode && isAuthenticated && authUser) ? authUser.id : user?.id;
-        if (userId) {
-          response = await api.updatePreferences(selectedOption.id, selectedOption.bit_index, isEnabled) as any;
-        }
-      } else if (isSexualIdentityField) {
-        // Use CMD_USER_UPDATE_IDENTIFY for sexual identity fields
-        const bodyKey = field === 'gender_identity' ? 'gender_identity_id'
-          : field === 'sexual_orientation' ? 'sexual_orientation_id'
-            : 'sexual_role_id';
-
-        response = await api.updateIdentify({ [bodyKey]: attributeId }) as any;
-      } else {
-        // Use CMD_USER_UPDATE_ATTRIBUTE for regular attributes
-        response = await api.updateAttribute({ attribute_id: attributeId }) as any;
-      }
-
-      if (usePreferencesFlags && response?.user && !hasPreferenceState(response.user)) {
-        response = { ...response, user: { ...response.user, preferences_flags: serializePreferencesFlags(newPreferencesFlags), selected_preference_bits: selectedPreferenceBits(newPreferencesFlags) } };
-      }
-
-      // Update auth context - always update if authenticated
-      if (isAuthenticated && authUser) {
-        // If response contains updated user, use that
-        if (response?.user) {
-          updateUser(response.user as any);
-          // Also update local user state if viewing own profile
-          if (user && (authUser.id === user.id || authUser.username === user.username)) {
-            setUser(response.user as ProfileUser);
-          }
-        } else if (usePreferencesFlags && selectedOption.bit_index !== undefined) {
-          // Update preferences_flags in user data from response
-          if (response?.user) {
-            updateUser(response.user as any);
-            if (user && (authUser.id === user.id || authUser.username === user.username)) {
-              setUser(response.user as ProfileUser);
-            }
-          } else {
-            // Fallback: update from newPreferencesFlags
-            const flagsString = serializePreferencesFlags(newPreferencesFlags);
-            const updatedUserData = {
-              ...authUser,
-              preferences_flags: flagsString,
-              selected_preference_bits: selectedPreferenceBits(newPreferencesFlags),
-            } as Parameters<typeof updateUser>[0];
-            updateUser(updatedUserData as Parameters<typeof updateUser>[0]);
-            if (user && (authUser.id === user.id || authUser.username === user.username)) {
-              setUser(updatedUserData as ProfileUser);
-            }
-          }
-        } else {
-          // Otherwise, update manually
-          if (isSexualIdentityField) {
-            // Update sexual identity fields as arrays (matching API structure)
-            const attributeData = options.find(opt => opt.id === attributeId);
-            if (attributeData) {
-              const updatedUserData: Parameters<typeof updateUser>[0] = { ...authUser } as Parameters<typeof updateUser>[0];
-
-              if (field === 'gender_identity') {
-                // Store as array to match API structure
-                (updatedUserData as any).gender_identities = [{
-                  id: attributeId,
-                  name: { [defaultLanguage]: attributeData.name } as Record<string, string>,
-                  display_order: attributeData.display_order,
-                }];
-              } else if (field === 'sexual_orientation') {
-                // Store as array to match API structure
-                (updatedUserData as any).sexual_orientations = [{
-                  id: attributeId,
-                  name: { [defaultLanguage]: attributeData.name } as Record<string, string>,
-                  display_order: attributeData.display_order,
-                }];
-              } else if (field === 'sex_role') {
-                // Store as object (not array) - use sexual_role to match API
-                (updatedUserData as any).sexual_role = {
-                  id: attributeId,
-                  name: { [defaultLanguage]: attributeData.name } as Record<string, string>,
-                  display_order: attributeData.display_order,
-                };
-                // Also set sexual_role_id for API compatibility
-                (updatedUserData as any).sexual_role_id = attributeId;
-              }
-
-              updateUser(updatedUserData as any);
-              // Also update local user state if viewing own profile
-              if (user && (authUser.id === user.id || authUser.username === user.username)) {
-                setUser(updatedUserData as any);
-              }
-            }
-          } else {
-            // Update user_attributes for regular attributes
-            const existingAttributes = authUser.user_attributes || [];
-            const otherAttributes = existingAttributes.filter(ua => ua.category_type !== field);
-            const attributeData = options.find(opt => opt.id === attributeId);
-
-            if (attributeData) {
-              const newAttribute = {
-                id: `${attributeId}`,
-                user_id: authUser.id,
-                category_type: field,
-                attribute_id: attributeId,
-                attribute: {
-                  id: attributeId,
-                  category: field,
-                  display_order: attributeData.display_order,
-                  name: { [defaultLanguage]: attributeData.name } as Record<string, string>,
-                },
-              };
-
-              const updatedUserData = {
-                ...authUser,
-                user_attributes: [...otherAttributes, newAttribute],
-              };
-
-              updateUser(updatedUserData as any);
-              // Also update local user state if viewing own profile
-              if (user && (authUser.id === user.id || authUser.username === user.username)) {
-                setUser(updatedUserData as any);
-              }
-            }
-          }
-        }
-      }
-    } catch (err: any) {
-      console.error(`Error updating ${field}:`, err);
-      setError(err.response?.data?.message || `Failed to update ${field}`);
+      const bits = await api.updatePreferences(owner, option.id, bit, !isBitSet(preferencesFlags, bit));
+      // The catalog on the server owns single-choice exclusions. Only
+      // replace this field so a concurrent photo or profile edit survives.
+      const update = { selected_preference_bits: bits };
+      updateUser(update);
+      setUser(previous => previous && String(previous.public_id) === owner ? { ...previous, ...update } : previous);
+      if (field && !fieldAllowMultiple[field]) setSelectedField(null);
+    } catch {
+      setError(t('matching.failed'));
     } finally {
+      pending(false);
       preferenceMutationRef.current = false;
-      // Clear loading state
-      setUpdatingAttributes({ ...updatingAttributes, [field]: false });
-    }
-
-    // Close accordion only if single selection (not multiple)
-    // For multiple selection, keep accordion open so user can select more options
-    if (!allowMultiple) {
-      setSelectedField(null);
     }
   };
 
-
-
-
-
-  const handleInterestItemToggle = async (itemId: string) => {
-    if (!isOwnProfile || !isAuthenticated || preferenceMutationRef.current) return;
-    preferenceMutationRef.current = true;
-    const currentSelected = userSelectedInterestIds || [];
-    const isSelected = currentSelected.includes(itemId);
-
-    setUpdatingInterests(true);
-    setError(null); // Clear previous errors
-
-    // Find the interest item to get bit_index
-    const interestItem = Object.values(interestOptions).flat().find(item => item.id === itemId);
-    const usePreferencesFlags = interestItem?.bit_index !== undefined;
-
-    // Find category to check allow_multiple
-    const categoryId = Object.keys(interestOptions).find((id) =>
-      interestOptions[id]?.some((item) => item.id === itemId)
-    );
-    const category = categoryId ? interestCategories.find((cat) => cat.id === categoryId) : undefined;
-    const allowMultiple = normalizeAllowMultiple(category?.allow_multiple)
-      ?? normalizeAllowMultiple(categoryId ? interestAllowMultiple[categoryId] : undefined)
-      ?? true;
-
-    // Update preferences_flags if using new structure
-    let newPreferencesFlags = preferencesFlags;
-    if (usePreferencesFlags && interestItem?.bit_index !== undefined) {
-      if (allowMultiple) {
-        // Toggle bit for multiple selection
-        newPreferencesFlags = toggleBit(newPreferencesFlags, interestItem.bit_index);
-      } else {
-        // Single selection: clear all bits for this category first, then set the new one
-        if (categoryId && interestOptions[categoryId]) {
-          interestOptions[categoryId].forEach((opt) => {
-            if (opt.bit_index !== undefined) {
-              newPreferencesFlags = unsetBit(newPreferencesFlags, opt.bit_index);
-            }
-          });
-        }
-        // Set the selected bit
-        if (!isSelected) newPreferencesFlags = setBit(newPreferencesFlags, interestItem.bit_index);
-      }
-    }
-
-    // Optimistically update UI
-    const newSelected = isSelected
-      ? currentSelected.filter((id: string) => id !== itemId)
-      : [...currentSelected, itemId];
-
-    // Update local state immediately for better UX (fallback for old structure)
-    if (user && !usePreferencesFlags) {
-      // Update interests - maintain object structure if it exists, otherwise create new format
-      const currentInterests = user.interests || [];
-      let updatedInterests: typeof currentInterests;
-
-      if (isSelected) {
-        // Remove interest
-        updatedInterests = currentInterests.filter((interest: any) => {
-          if (typeof interest === 'object' && interest !== null) {
-            return String(interest.interest_item_id || (interest as any).interest_item?.id || (interest as any).id) !== itemId;
-          }
-          return String(interest) !== itemId;
-        });
-      } else {
-        // Add interest - find the item from appData to create proper structure
-        if (interestItem) {
-          if (category) {
-            const newInterest = {
-              id: `${itemId}`,
-              user_id: user.id,
-              interest_item_id: itemId,
-              interest_item: {
-                id: itemId,
-                interest_id: category.id,
-                name: { [defaultLanguage]: interestItem.name } as Record<string, string>,
-                emoji: interestItem.emoji,
-                interest: {
-                  id: category.id,
-                  name: { [defaultLanguage]: category.name } as Record<string, string>,
-                },
-              },
-            };
-            updatedInterests = [...currentInterests, newInterest as NonNullable<ProfileUser['interests']>[number]];
-          } else {
-            updatedInterests = currentInterests;
-          }
-        } else {
-          updatedInterests = currentInterests;
-        }
-      }
-
-      setUser({
-        ...user,
-        interests: updatedInterests,
-      });
-    }
-
-    try {
-      let response: ApiResponse | undefined;
-      if (usePreferencesFlags && interestItem.bit_index !== undefined) {
-        // Update preferences using updatePreferences API
-        const isEnabled = isBitSet(newPreferencesFlags, interestItem.bit_index);
-        const userId = (isEditMode && isAuthenticated && authUser) ? authUser.id : user?.id;
-        if (userId) {
-          response = (await api.updatePreferences(interestItem.id, interestItem.bit_index, isEnabled)) as ApiResponse;
-        }
-      } else {
-        // Update via API using CMD_USER_UPDATE_INTEREST
-        response = (await api.updateInterest({ interest_id: itemId })) as ApiResponse;
-      }
-
-      if (usePreferencesFlags && response?.user && !hasPreferenceState(response.user)) {
-        response = { ...response, user: { ...response.user, preferences_flags: serializePreferencesFlags(newPreferencesFlags), selected_preference_bits: selectedPreferenceBits(newPreferencesFlags) } };
-      }
-
-      // Update auth context - use response if available, otherwise use local state
-      if (isAuthenticated && authUser) {
-        if (response?.user) {
-          updateUser(response.user);
-          // Update local user state from response
-          if (user && (authUser.id === user.id || authUser.username === user.username)) {
-            setUser(response.user);
-          }
-        } else if (usePreferencesFlags && interestItem.bit_index !== undefined) {
-          // Update preferences_flags in user data from response
-          if (response?.user) {
-            updateUser(response.user);
-            if (user && (authUser.id === user.id || authUser.username === user.username)) {
-              setUser(response.user);
-            }
-          } else {
-            // Fallback: update from newPreferencesFlags
-            const flagsString = serializePreferencesFlags(newPreferencesFlags);
-            const updatedUserData: ProfileUser = {
-              ...authUser,
-              preferences_flags: flagsString,
-              selected_preference_bits: selectedPreferenceBits(newPreferencesFlags),
-            };
-            updateUser(updatedUserData);
-            if (user && (authUser.id === user.id || authUser.username === user.username)) {
-              setUser(updatedUserData);
-            }
-          }
-        } else if (user && (authUser.id === user.id || authUser.username === user.username)) {
-          // Fallback to local state update
-          updateUser({
-            ...authUser,
-            interests: newSelected,
-          });
-        }
-      }
-    } catch (err: unknown) {
-      console.error('Error updating interests:', err);
-
-      // Revert optimistic update on error
-      if (user) {
-        // Revert to previous interests state (before the change)
-        // We need to restore the original interests array
-        // For now, just refresh from authUser if available
-        if (isAuthenticated && authUser && (authUser as ProfileUser).interests) {
-          setUser({
-            ...user,
-            interests: (authUser as ProfileUser).interests,
-          });
-        } else {
-          // Fallback: remove the last added item if we added, or re-add if we removed
-          const currentInterests = user.interests || [];
-          if (isSelected) {
-            // We removed it, so re-add it
-            const interestItem = Object.values(interestOptions).flat().find(item => item.id === itemId);
-            if (interestItem) {
-              const category = interestCategories.find(cat =>
-                interestOptions[cat.id]?.some(item => item.id === itemId)
-              );
-              if (category) {
-                const restoredInterest = {
-                  id: `${itemId}`,
-                  user_id: user.id,
-                  interest_item_id: itemId,
-                  interest_item: {
-                    id: itemId,
-                    interest_id: category.id,
-                    name: { [defaultLanguage]: interestItem.name } as Record<string, string>,
-                    emoji: interestItem.emoji,
-                    interest: {
-                      id: category.id,
-                      name: { [defaultLanguage]: category.name } as Record<string, string>,
-                    },
-                  },
-                };
-                setUser({
-                  ...user,
-                  interests: [...currentInterests, restoredInterest as any],
-                });
-              }
-            }
-          } else {
-            // We added it, so remove it
-            setUser({
-              ...user,
-              interests: currentInterests.filter((interest: any) => {
-                if (typeof interest === 'object' && interest !== null) {
-                  return String(interest.interest_item_id || interest.interest_item?.id || interest.id) !== itemId;
-                }
-                return String(interest) !== itemId;
-              }),
-            });
-          }
-        }
-      }
-
-      // Set error message - will be displayed in the error section (doesn't cause screen to disappear)
-      const errorMessage = (err as any)?.response?.data?.message || (err as any)?.message || 'Failed to update interests';
-      setError(errorMessage);
-    } finally {
-      preferenceMutationRef.current = false;
-      setUpdatingInterests(false);
-    }
-  };
-
-
-
-  const handleFantasyItemToggle = async (fantasyId: string) => {
-    if (!isOwnProfile || !isAuthenticated || preferenceMutationRef.current) return;
-    preferenceMutationRef.current = true;
-    const currentSelected = userSelectedFantasyIds || [];
-    const isSelected = currentSelected.includes(fantasyId);
-
-    setUpdatingFantasies(true);
-    setError(null); // Clear previous errors
-
-    // Find the fantasy item to get bit_index
-    const fantasyItem = Object.values(fantasyOptions).flat().find(item => item.id === fantasyId);
-    const usePreferencesFlags = fantasyItem?.bit_index !== undefined;
-
-    // Find category to check allow_multiple
-    const categoryId = Object.keys(fantasyOptions).find((id) =>
-      fantasyOptions[id]?.some((item) => item.id === fantasyId)
-    );
-    const category = categoryId ? fantasyCategories.find((cat) => cat.id === categoryId) : undefined;
-    const allowMultiple = normalizeAllowMultiple(category?.allow_multiple)
-      ?? normalizeAllowMultiple(categoryId ? fantasyAllowMultiple[categoryId] : undefined)
-      ?? true;
-
-    // Update preferences_flags if using new structure
-    let newPreferencesFlags = preferencesFlags;
-    if (usePreferencesFlags && fantasyItem?.bit_index !== undefined) {
-      if (allowMultiple) {
-        // Toggle bit for multiple selection
-        newPreferencesFlags = toggleBit(newPreferencesFlags, fantasyItem.bit_index);
-      } else {
-        // Single selection: clear all bits for this category first, then set the new one
-        if (categoryId && fantasyOptions[categoryId]) {
-          fantasyOptions[categoryId].forEach((opt) => {
-            if (opt.bit_index !== undefined) {
-              newPreferencesFlags = unsetBit(newPreferencesFlags, opt.bit_index);
-            }
-          });
-        }
-        // Set the selected bit
-        if (!isSelected) newPreferencesFlags = setBit(newPreferencesFlags, fantasyItem.bit_index);
-      }
-    }
-
-    // Optimistically update preferences_flags in user state for immediate UI feedback
-    if (usePreferencesFlags && fantasyItem?.bit_index !== undefined) {
-      const flagsString = serializePreferencesFlags(newPreferencesFlags);
-      const userToUpdate = userToCheck;
-      if (userToUpdate) {
-        const updatedUserData = {
-          ...userToUpdate,
-          preferences_flags: flagsString,
-          selected_preference_bits: selectedPreferenceBits(newPreferencesFlags),
-        };
-
-        // Update auth context if it's the auth user
-        if (isAuthenticated && authUser && (authUser.id === (userToUpdate as any).id || authUser.username === (userToUpdate as any).username)) {
-          updateUser(updatedUserData as any);
-        }
-
-        // Update local user state
-        if (user && (user.id === (userToUpdate as any).id || user.username === (userToUpdate as any).username)) {
-          setUser(updatedUserData as any);
-        }
-      }
-    }
-
-    // Update local state immediately for better UX (fallback for old structure)
-    if (user && !usePreferencesFlags) {
-      const currentFantasies = user.fantasies || [];
-      if (isSelected) {
-        // Remove fantasy
-        setUser({
-          ...user,
-          fantasies: currentFantasies.filter(f => ((f as any).fantasy_id || (f as any).id) !== fantasyId),
-        });
-      } else {
-        // Add fantasy - create UserFantasy object
-        const fantasy = (appData as any)?.fantasies?.find((f: any) => f.id === fantasyId);
-        if (fantasy) {
-          const newFantasy = {
-            id: `${fantasyId}`,
-            user_id: user.id,
-            fantasy_id: fantasyId,
-            fantasy: {
-              id: fantasy.id,
-              slug: fantasy.slug,
-              category: fantasy.category,
-              label: fantasy.label,
-              description: fantasy.description,
-            },
-          };
-          setUser({
-            ...user,
-            fantasies: [...currentFantasies, newFantasy as any],
-          });
-        }
-      }
-    }
-
-    try {
-      let response: { user?: ProfileUser; target_user?: ProfileUser; followee?: ProfileUser; posts?: unknown[]; medias?: unknown[];[key: string]: unknown } | undefined;
-      if (usePreferencesFlags && fantasyItem.bit_index !== undefined) {
-        // Update preferences using updatePreferences API
-        const isEnabled = isBitSet(newPreferencesFlags, fantasyItem.bit_index);
-        const userId = (isEditMode && isAuthenticated && authUser) ? authUser.id : user?.id;
-        if (userId) {
-          response = (await api.updatePreferences(fantasyItem.id, fantasyItem.bit_index, isEnabled)) as any;
-        }
-      } else {
-        // Update via API using CMD_USER_UPDATE_FANTASY
-        response = (await api.updateFantasy({ fantasy_id: fantasyId })) as any;
-      }
-
-      if (usePreferencesFlags && response?.user && !hasPreferenceState(response.user)) {
-        response = { ...response, user: { ...response.user, preferences_flags: serializePreferencesFlags(newPreferencesFlags), selected_preference_bits: selectedPreferenceBits(newPreferencesFlags) } };
-      }
-
-      // Update auth context - use response if available, otherwise use local state
-      if (isAuthenticated && authUser) {
-        if (response?.user) {
-          updateUser(response.user as any);
-          // Update local user state from response
-          if (user && (authUser.id === user.id || authUser.username === user.username)) {
-            setUser(response.user as any);
-          }
-        } else if (usePreferencesFlags && (fantasyItem as any).bit_index !== undefined) {
-          // Response might not have user, but we already updated optimistically
-          // Just ensure preferences_flags is in sync
-          if (response?.user) {
-            updateUser(response.user as any);
-            if (user && (authUser.id === user.id || authUser.username === user.username)) {
-              setUser(response.user as any);
-            }
-          }
-          // If no response.user, optimistic update already handled it above
-        } else if (user && (authUser.id === user.id || authUser.username === user.username)) {
-          // Fallback to local state update
-          updateUser({
-            ...authUser,
-            fantasies: (user as any).fantasies,
-          } as any);
-        }
-      }
-    } catch (err: unknown) {
-      console.error('Error updating fantasies:', err);
-
-      // Revert optimistic update on error
-      if (usePreferencesFlags && fantasyItem?.bit_index !== undefined) {
-        // Revert preferences_flags
-        const userToRevert = userToCheck;
-        if (userToRevert) {
-          const originalFlagsString = (userToRevert as any)?.preferences_flags || '';
-          const revertedUserData = {
-            ...userToRevert,
-            preferences_flags: originalFlagsString,
-          };
-
-          if (isAuthenticated && authUser && (authUser.id === (userToRevert as any).id || authUser.username === (userToRevert as any).username)) {
-            updateUser(revertedUserData as any);
-          }
-
-          if (user && (user.id === (userToRevert as any).id || user.username === (userToRevert as any).username)) {
-            setUser(revertedUserData as any);
-          }
-        }
-      } else if (user) {
-        const currentFantasies = user.fantasies || [];
-        if (isSelected) {
-          // Re-add fantasy if we removed it
-          const fantasy = appData?.fantasies?.find(f => f.id === fantasyId);
-          if (fantasy) {
-            const restoredFantasy = {
-              id: `${fantasyId}`,
-              user_id: user.id,
-              fantasy_id: fantasyId,
-              fantasy: {
-                id: fantasy.id,
-                slug: fantasy.slug as string,
-                category: fantasy.category as any,
-                label: fantasy.label as any,
-                description: fantasy.description as any,
-              },
-            };
-            setUser({
-              ...user,
-              fantasies: [...currentFantasies, restoredFantasy as any],
-            });
-          }
-        } else {
-          // Remove fantasy if we added it
-          setUser({
-            ...user,
-            fantasies: currentFantasies.filter(f => ((f as any).fantasy_id || (f as any).id) !== fantasyId),
-          });
-        }
-      }
-
-      // Set error message - will be displayed in the error section (doesn't cause screen to disappear)
-      const errorMessage = (err as any)?.response?.data?.message || (err as any)?.message || 'Failed to update fantasies';
-      setError(errorMessage);
-    } finally {
-      preferenceMutationRef.current = false;
-      setUpdatingFantasies(false);
-    }
-  };
+  const handleFieldOptionSelect = (field: string, value: string) =>
+    changePreference(fieldOptions[field]?.find(option => option.id === value), 'attributes', field);
+  const handleInterestItemToggle = (id: string) =>
+    changePreference(Object.values(interestOptions).flat().find(item => item.id === id), 'interests');
+  const handleFantasyItemToggle = (id: string) =>
+    changePreference(Object.values(fantasyOptions).flat().find(item => item.id === id), 'fantasies');
 
   // Initialize edit form when edit mode opens (only for non-attribute fields)
   useEffect(() => {
@@ -3511,48 +2912,9 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
     }
   };
 
-  const handleSendMessage = async (profile: any) => {
-    if (!canViewSensitiveProfileSections && !isOwnProfile) {
-      return;
-    }
-    if (!authUser?.id || !profile?.id) {
-      console.error('User or profile ID is missing');
-      return;
-    }
-
-    try {
-      const chatResponse = await api.createChat([profile.id], 'private') as any;
-
-      const chatId = chatResponse?.chat?.id;
-
-      if (chatId) {
-        navigate('/messages', {
-          state: {
-            openChat: chatId,
-            userId: profile.id,
-            publicId: profile.public_id,
-            username: profile.username,
-          },
-        });
-      } else {
-        console.error('Chat creation failed - no chat ID returned');
-      }
-    } catch (error) {
-      console.error('Error creating chat:', error);
-      navigate('/messages', {
-        state: {
-          openChat: profile.username || profile.id,
-          userId: profile.id,
-          publicId: profile.public_id,
-        },
-      });
-    }
-  };
-
   const formatJoinDate = (dateString: string) => {
     const date = new Date(dateString);
-    const locale = defaultLanguage === 'tr' ? 'tr-TR' : 'en-US';
-    return `${t('profile.joined')} ${date.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}`;
+    return `${t('profile.joined')} ${date.toLocaleDateString(getLanguageTag(defaultLanguage), { month: 'long', year: 'numeric' })}`;
   };
 
   if (loading) {
@@ -3602,6 +2964,19 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
       </div>
     );
   }
+
+  const profileLocation = isPublicPreview && typeof user.location === 'object' && user.location
+    ? getLocationDisplay({ display: user.location.display, city: user.location.city, region: user.location.region, country: user.location.country })
+    : canViewSensitiveProfileSections ? getLocationDisplay(user.location) : '';
+
+  const selectProfileTab = (id: string) => {
+    if (!isAuthenticated && id !== 'profile') {
+      setShowAuthWizard(true);
+      return;
+    }
+    setActiveTab(id as typeof activeTab);
+    requestAnimationFrame(() => profileTabsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  };
 
   const followerCountDisplay =
     user.followers_count ??
@@ -3661,6 +3036,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
   ) => type !== 'followers' && type !== 'followings';
 
   const handleEngagementNavigate = (type: 'followers' | 'followings' | 'blocking' | 'blocked_by' | 'like_given' | 'like_received' | 'dislike_given' | 'dislike_received' | 'matched' | 'view_received') => {
+    if (!isAuthenticated) {
+      setShowAuthWizard(true);
+      return;
+    }
     if (!user) {
       return;
     }
@@ -3699,7 +3078,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
       icon: UserPlus,
       onClick: () => handleEngagementNavigate('followings'),
       visible: true,
-      disabled: !canViewSensitiveProfileSections && !isOwnProfile,
+      disabled: !canViewSummary,
     },
     {
       id: 'followers',
@@ -3708,7 +3087,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
       icon: Users,
       onClick: () => handleEngagementNavigate('followers'),
       visible: true,
-      disabled: !canViewSensitiveProfileSections && !isOwnProfile,
+      disabled: !canViewSummary,
     },
     {
       id: 'blocking',
@@ -5518,15 +4897,12 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
                   >
                     {needsFollowDetails ? t('match.loading') : isFollowing ? t('profile.following') : t('profile.follow')}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSendMessage(user)}
-                    disabled={!canViewSensitiveProfileSections}
-                    className={`cv-profile-action${isFollowing ? ' cv-profile-action-primary' : ''}`}
-                  >
-                    <MessageCircleOutline aria-hidden="true" />
-                    <span>{t('profile.send_message', { defaultValue: 'Send Message' })}</span>
-                  </button>
+                  {isPublicPreview ? (
+                    <button type="button" className="cv-profile-action" onClick={() => setShowAuthWizard(true)}>
+                      <MessageCircleOutline aria-hidden="true" />
+                      <span>{t('profile.send_message')}</span>
+                    </button>
+                  ) : <PersonActions mode="profile" user={user} canMessage={canViewSensitiveProfileSections} />}
                 </>
               )}
             >
@@ -5534,24 +4910,24 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
                 <span>{t('chat_actions.action_failed')}</span>
                 {needsFollowDetails && <button type="button" onClick={() => setFollowReadAttempt(attempt => attempt + 1)}>{t('nearby.try_again')}</button>}
               </div>}
-              {canViewSensitiveProfileSections && profileBioText && (
+              {canViewSummary && profileBioText && (
                 <div className="cv-profile-bio">
                   <ProfileBioPreview theme={theme} content={profileBioText} />
                 </div>
               )}
               <div className="cv-profile-metadata">
-                {canViewSensitiveProfileSections && getLocationDisplay(user.location) && (
-                  <div><MapPinOutline aria-hidden="true" /><span>{getLocationDisplay(user.location)}</span></div>
+                {profileLocation && (
+                  <div><MapPinOutline aria-hidden="true" /><span>{profileLocation}</span></div>
                 )}
-                {canViewSensitiveProfileSections && user.website && (
+                {canViewSummary && user.website && /^https?:\/\//i.test(user.website) && (
                   <a href={user.website} target="_blank" rel="noopener noreferrer">
                     <TelegramIcon name="link" /><span>{user.website.replace(/^https?:\/\//, '')}</span>
                   </a>
                 )}
-                {!canViewSensitiveProfileSections && (
+                {!canViewSummary && (
                   <div><TelegramIcon name="lock" /><span>{t('profile.privacy_limited_badge', { defaultValue: 'Limited by privacy settings' })}</span></div>
                 )}
-                <div><CalendarOutline aria-hidden="true" /><span>{formatJoinDate(user.created_at)}</span></div>
+                {user.created_at && <div><CalendarOutline aria-hidden="true" /><span>{formatJoinDate(user.created_at)}</span></div>}
               </div>
               <div className="cv-profile-connections">
                 {visibleEngagementItems.filter(item => item.id === 'followers' || item.id === 'followings').map(item => (
@@ -5565,45 +4941,33 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
             <ProfileSocialTools key={String(user.public_id || user.id)} ownerId={String(user.public_id || user.id)} viewerId={String(authUser?.public_id || authUser?.id || '')} own={!!isOwnProfile} authenticated={isAuthenticated} onLogin={() => setShowAuthWizard(true)} onFriendshipChange={setFriendshipAccepted} />
 
             {/* Tabs - Sticky */}
-            {isAuthenticated && (
+            {(isAuthenticated || isPublicPreview) && (
               <div ref={profileTabsRef} className="cv-profile-tabs">
                 <ViewTabs items={[
                     { id: 'profile', label: t('profile.profile_tab') },
-                    { id: 'photos', label: t('social.photos') },
+                    { id: 'photos', label: t('social.photos'), locked: isPublicPreview },
                     ...(isOwnProfile ? [{ id: 'friends', label: t('social.friends') }] : []),
-                    ...(canViewActivityTabs ? [
-                     { id: 'posts', label: t('profile.posts_tab') },
-                     { id: 'replies', label: t('profile.replies_tab') },
-                     { id: 'media', label: t('profile.media_tab') },
-                     { id: 'likes', label: t('profile.likes_tab') },
+                    ...(canViewActivityTabs || isPublicPreview ? [
+                     { id: 'posts', label: t('profile.posts_tab'), locked: isPublicPreview },
+                     { id: 'replies', label: t('profile.replies_tab'), locked: isPublicPreview },
+                     { id: 'media', label: t('profile.media_tab'), locked: isPublicPreview },
+                     { id: 'likes', label: t('profile.likes_tab'), locked: isPublicPreview },
                     ] : []),
-                  ]} activeId={activeTab} onSelect={id => { setActiveTab(id as typeof activeTab); requestAnimationFrame(() => profileTabsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })); }} label={t('app.nav.profile')} />
+                  ]} activeId={activeTab} onSelect={selectProfileTab} label={t('app.nav.profile')} />
               </div>
             )}
 
             <div className="w-full min-w-0">
               {!isAuthenticated ? (
-                <div className="flex flex-col items-center justify-center py-20 px-4 text-center space-y-6">
-                  <div className={`w-20 h-20 rounded-full flex items-center justify-center border ${theme === 'dark' ? 'bg-white/[0.06] border-white/10' : 'bg-white/70 border-[var(--cv-inner-border)]'}`}>
-                    <Lock className={`w-10 h-10 ${theme === 'dark' ? 'text-zinc-500' : 'text-brand'}`} />
-                  </div>
-                  <div className="max-w-xs mx-auto">
-                    <h3 className={`text-xl font-bold mb-2 ${theme === 'dark' ? 'text-white' : 'text-slate-950'}`}>
-                      {t('profile.private_profile', { defaultValue: 'Private Profile' })}
-                    </h3>
-                    <p className={`text-sm ${theme === 'dark' ? 'text-zinc-400' : 'text-slate-600'}`}>
-                      {t('profile.login_to_view_details', { defaultValue: 'Log in to view full profile details, photos, and more.' })}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setShowAuthWizard(true)}
-                    className={`px-8 py-3 rounded-xl font-bold text-sm transition-all transform active:scale-95 ${theme === 'dark'
-                      ? 'bg-brand text-zinc-950 hover:bg-brand'
-                      : 'bg-brand-hovered text-white hover:bg-brand-hovered'
-                      }`}
-                  >
-                    {t('auth.sign_in')}
-                  </button>
+                <div className="cv-profile-details">
+                  <GroupedSection>
+                    <ListRow
+                      icon={<TelegramIcon name="lock" />}
+                      title={t('auth.sign_in')}
+                      description={isPublicPreview ? t('profile.login_to_view_details') : t('profile.privacy_locked_title')}
+                      onClick={() => setShowAuthWizard(true)}
+                    />
+                  </GroupedSection>
                 </div>
               ) : activeTab === 'photos' ? (
                 <PhotoAlbum key={String(user.public_id || user.id)} ownerId={String(user.public_id || user.id)} own={!!isOwnProfile} embedded onClose={() => setActiveTab('profile')} />

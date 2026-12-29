@@ -2,6 +2,9 @@ export const Actions = {
   // SYSTEM
 
   SYSTEM_INITIAL_SYNC: "system.initial_sync",
+  CMD_PREMIUM_STATUS: "user.premium_status",
+  CMD_PREMIUM_LINK: "user.premium_link",
+  CMD_USER_TRANSACTIONS: "user.transactions",
   CMD_PAYMENT_METHODS: "system.payment_methods",
   CMD_GET_VAPID_PUBLIC_KEY: "system_vapid_get_key",
   CMD_SET_VAPID_SUBSCRIBE: "system_vapid_subscribe",
@@ -72,11 +75,6 @@ export const Actions = {
   CMD_USER_MARK_NOTIFICATIONS_SEEN: "user.notifications.mark.seen",
 
   CMD_UPDATE_USER_PROFILE: "user.update_profile",
-  CMD_USER_UPDATE_IDENTIFY: "user.update_identify",
-  CMD_USER_UPDATE_ATTRIBUTE: "user.update_attribute",
-  CMD_USER_UPDATE_INTEREST: "user.update_interest",
-  CMD_USER_UPDATE_FANTASY: "user.update_fantasy",
-  CMD_USER_UPDATE_PASSWORD: "user.update_password",
 
   CMD_USER_FOLLOW: "user.follow",
   CMD_USER_UNFOLLOW: "user.unfollow",
@@ -122,6 +120,7 @@ export const Actions = {
 
 
   CMD_MATCH_GET_UNSEEN: "match.fetch.unseen", // Görülmemiş eşleşmeler
+  CMD_MATCH_DELETE: "match.delete",
   CMD_MATCH_CREATE: "match.create",// Yeni eşleşme oluşturma (örneğin karşılıklı like)
   CMD_MATCH_FETCH_MATCHED: "match.fetch.matched", // Karşılıklı eşleşmeleri getirme (gerçek matchler)
   CMD_MATCH_FETCH_LIKED: "match.fetch.liked",  // Beğenilen kullanıcıları getirme

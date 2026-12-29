@@ -16,10 +16,12 @@ const LeafletPopup = ({
   onOpenChange,
   ...props
 }: LeafletPopupProps) => {
+  const position = decodeGeoHash(item);
+  if (!position) return null;
   return (
     <Popup
       {...props}
-      position={decodeGeoHash(item)}
+      position={position}
       eventHandlers={{
         remove: () => onOpenChange(false)
       }}

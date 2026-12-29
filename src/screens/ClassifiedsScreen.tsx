@@ -179,7 +179,7 @@ export default function ClassifiedsScreen() {
     return posts.filter((post) => {
       const extras = (post as any)?.extras;
       const title = typeof extras?.title === 'string' ? extras.title : '';
-      const metadata = Array.isArray(extras?.metadata)
+      const metadata: string[] = Array.isArray(extras?.metadata)
         ? extras.metadata.map((item: { key?: string; value?: string }) => `${item.key ?? ''} ${item.value ?? ''}`.trim())
         : [];
       return title.toLowerCase().includes(query) || metadata.some(entry => entry.toLowerCase().includes(query));

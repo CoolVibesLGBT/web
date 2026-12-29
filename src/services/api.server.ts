@@ -4,7 +4,7 @@ import type { ApiRequestContext, ApiRequestOptions } from './api.types'
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof FormData)
 
-const buildAuthHeaders = (authToken?: string | null) =>
+const buildAuthHeaders = (authToken?: string | null): Record<string, string> =>
   authToken ? { Authorization: authToken } : {}
 
 const isFileLike = (value: unknown) => {

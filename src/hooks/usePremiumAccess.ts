@@ -6,13 +6,7 @@ const ACTIVE_SUBSCRIPTION_STATUSES = ['active', 'trialing', 'premium', 'pro']
 
 const includesPremiumKeyword = (value: unknown): boolean => {
   if (typeof value !== 'string') return false
-  const normalized = value.trim().toLowerCase()
-  if (!normalized) return false
-  return (
-    normalized.includes('premium') ||
-    normalized.includes('pro') ||
-    normalized.includes('vip')
-  )
+  return value.toLowerCase().split(/[^a-z]+/).some(word => ['premium', 'pro', 'vip'].includes(word))
 }
 
 const hasActivePremiumSubscription = (user: Record<string, unknown>): boolean => {
@@ -40,8 +34,8 @@ export const usePremiumAccess = () => {
     if (!user || !isAuthenticated) return false
     const raw = user as unknown as Record<string, unknown>
 
+    if (typeof raw.is_premium === 'boolean') return raw.is_premium
     return (
-      raw.is_premium === true ||
       raw.premium === true ||
       raw.premium_active === true ||
       hasActivePremiumSubscription(raw) ||

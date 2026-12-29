@@ -3,7 +3,7 @@ import ViewTabs from '@/components/ui/ViewTabs';
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { useNavigate } from '@/router';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Virtuoso } from 'react-virtuoso';
 import {
   Bell,
   UserPlus,
@@ -19,23 +19,33 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { api } from '../services/api';
-import { useAtom } from 'jotai';
-import { globalState } from '../state/nearby';
 import { useSocket } from '../contexts/SocketContext';
+import { getLanguageTag } from '@/i18n/language';
 import { useAuth } from '../contexts/AuthContext';
 import NotificationItem, { type Notification } from '../features/notifications/NotificationItem';
-import { Actions } from '../services/actions';
 import { useTranslation } from 'react-i18next';
 
 const NotificationsScreen: React.FC = () => {
+  const { user, isAuthenticated } = useAuth();
+  return isAuthenticated ? <Inbox key={user?.public_id ?? user?.id} /> : null;
+};
+
+const Inbox = () => {
   const { theme } = useTheme();
   const navigate = useNavigate();
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const [activeTab, setActiveTab] = useState<'all' | 'messages' | 'matches' | 'likes' | 'follows' | 'gifts' | 'other'>('all');
-  const [state, setState] = useAtom(globalState);
-  const notifications: Notification[] = (state as any).notifications || [];
   const { socket } = useSocket();
-  const { isAuthenticated, user } = useAuth();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [failedRead, setFailedRead] = useState<string | null>(null);
+  const [markingAll, setMarkingAll] = useState(false);
+  const fetching = useRef(false);
+  const generation = useRef(0);
+  const pendingReads = useRef(new Set<string>());
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
@@ -57,16 +67,13 @@ const NotificationsScreen: React.FC = () => {
     }
   };
 
-  const messageCount = notifications.filter(n => n.type === 'chat_message' || n.type === 'message_read').length;
+  const messageCount = notifications.filter(n => ['chat_message', 'message_read', 'chat_group_added'].includes(n.type)).length;
   const matchCount = notifications.filter(n => n.type === 'new_match' || n.type === 'match_unmatch').length;
   const likeCount = notifications.filter(n => n.type === 'like' || n.type === 'super_like').length;
   const followCount = notifications.filter(n => n.type === 'follow' || n.type === 'unfollow').length;
-  const giftCount = notifications.filter(n => n.type === 'gift').length;
+  const giftCount = notifications.filter(n => ['gift', 'broadcast_gift'].includes(n.type)).length;
   const unreadCount = notifications.filter(n => !n.is_read).length;
-  const notificationNextCursor = (state as any).notificationNextCursor;
-  const otherCount = notifications.filter(n =>
-    ['profile_visit', 'friend_request', 'event_reminder', 'system_alert', 'referral'].includes(n.type)
-  ).length;
+  const otherCount = notifications.length - messageCount - matchCount - likeCount - followCount - giftCount;
 
   const notificationTabs = useMemo(() => ([
     { id: 'all', label: t('notifications.all'), count: notifications.length, icon: Bell },
@@ -81,7 +88,7 @@ const NotificationsScreen: React.FC = () => {
   const filteredNotifications = activeTab === 'all'
     ? notifications
     : activeTab === 'messages'
-      ? notifications.filter(n => n.type === 'chat_message' || n.type === 'message_read')
+      ? notifications.filter(n => ['chat_message', 'message_read', 'chat_group_added'].includes(n.type))
       : activeTab === 'matches'
         ? notifications.filter(n => n.type === 'new_match' || n.type === 'match_unmatch')
         : activeTab === 'likes'
@@ -89,122 +96,126 @@ const NotificationsScreen: React.FC = () => {
           : activeTab === 'follows'
             ? notifications.filter(n => n.type === 'follow' || n.type === 'unfollow')
             : activeTab === 'gifts'
-              ? notifications.filter(n => n.type === 'gift')
+              ? notifications.filter(n => ['gift', 'broadcast_gift'].includes(n.type))
               : notifications.filter(n =>
-                ['profile_visit', 'friend_request', 'event_reminder', 'system_alert', 'referral'].includes(n.type)
+                !['chat_message', 'message_read', 'chat_group_added', 'new_match', 'match_unmatch', 'like', 'super_like', 'follow', 'unfollow', 'gift', 'broadcast_gift'].includes(n.type)
               );
 
+  const locale = getLanguageTag(i18n.language);
+  const relative = useMemo(() => new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' }), [locale]);
   const formatTime = (createdAt: string) => {
-    const now = new Date();
     const created = new Date(createdAt);
-    const diffMs = now.getTime() - created.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return t('notifications.just_now');
-    if (diffMins < 60) return t('notifications.mins_ago', { count: diffMins });
-    if (diffHours < 24) return t('notifications.hours_ago', { count: diffHours });
-    if (diffDays < 7) return t('notifications.day_ago', { count: diffDays });
-    return created.toLocaleDateString();
+    if (!Number.isFinite(created.getTime())) return '';
+    const minutes = Math.max(0, Math.floor((Date.now() - created.getTime()) / 60000));
+    if (!minutes) return relative.format(0, 'second');
+    if (minutes < 60) return relative.format(-minutes, 'minute');
+    if (minutes < 1440) return relative.format(-Math.floor(minutes / 60), 'hour');
+    if (minutes < 10080) return relative.format(-Math.floor(minutes / 1440), 'day');
+    return created.toLocaleDateString(locale);
   };
+
+  const fetchNotifications = useCallback(async (cursor: string | null = null) => {
+    if (cursor && fetching.current) return;
+    const request = ++generation.current;
+    fetching.current = true;
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const res = await api.checkNewNotifications(30, cursor);
+      if (request !== generation.current) return;
+      if (!Array.isArray(res?.notifications)) throw new Error('Missing inbox');
+      const nextCursor = res.cursor?.next ?? res.next_cursor ?? null;
+      setNext(nextCursor && nextCursor !== cursor ? nextCursor : null);
+      setNotifications(previous => {
+        const known = new Map(previous.map(item => [item.id, item]));
+        const merged = cursor ? known : new Map<string, Notification>();
+        for (const item of res.notifications) {
+          if (!item.id) continue;
+          const read = known.get(item.id)?.is_read || item.is_read;
+          merged.set(item.id, read === item.is_read ? item : { ...item, is_read: read });
+        }
+        return [...merged.values()];
+      });
+    } catch {
+      if (request === generation.current) setLoadFailed(true);
+    } finally {
+      if (request === generation.current) {
+        fetching.current = false;
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchNotifications();
+    return () => { generation.current++; };
+  }, [fetchNotifications]);
 
   useEffect(() => {
     if (!socket) return;
-    const onConnect = () => {
-      if (user?.public_id) {
-        const savedToken = localStorage.getItem("authToken");
-        if (savedToken) socket.emit('auth', savedToken);
-      }
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void fetchNotifications(), 250);
     };
-    onConnect();
-    socket.on('connect', onConnect);
+    socket.on('notification', refresh);
+    socket.on('connect', refresh);
     return () => {
-      socket.off('connect', onConnect);
+      clearTimeout(timer);
+      socket.off('notification', refresh);
+      socket.off('connect', refresh);
     };
-  }, [socket, isAuthenticated, user?.public_id]);
+  }, [socket, fetchNotifications]);
 
-  const fetchNotifications = useCallback(async (cursor: unknown = null, reset: boolean = false) => {
-    const res = (await api.checkNewNotifications(20, cursor)) as any;
-    setState((prev: any) => ({
-      ...prev,
-      notifications: reset ? (res.notifications ?? []) : [...(prev.notifications ?? []), ...(res.notifications ?? [])],
-      notificationNextCursor: res.next_cursor,
-      notificationPrevCursor: res.prev_cursor
-    }));
-  }, [setState]);
-
-  useEffect(() => {
-    fetchNotifications(null, true);
+  const markRead = useCallback(async (id?: string) => {
+    const pending = pendingReads.current;
+    if (pending.has('*') || (id && pending.has(id))) return;
+    pending.add(id ?? '*');
+    if (!id) setMarkingAll(true);
+    setFailedRead(null);
+    try {
+      await api.markNotificationsRead(id ? { notification_id: id } : { all: true });
+      if (id) {
+        setNotifications(previous => previous.map(item => item.id === id ? { ...item, is_read: true } : item));
+      } else {
+        // A concurrent incoming notification may still be unread.
+        await fetchNotifications();
+      }
+    } catch {
+      setFailedRead(id ?? '*');
+    } finally {
+      pending.delete(id ?? '*');
+      if (!id) setMarkingAll(false);
+    }
   }, [fetchNotifications]);
 
-  const markAsRead = useCallback(async (notificationId: string) => {
-    if (isAuthenticated && socket) {
-      const savedToken = localStorage.getItem("authToken");
-      socket.emit("notifications", JSON.stringify({
-        action: Actions.CMD_USER_MARK_NOTIFICATIONS_SEEN,
-        token: savedToken,
-        notification_id: notificationId
-      }));
-    }
-    setState((prev: any) => ({
-      ...prev,
-      notifications: prev.notifications?.map((n: any) => n.id === notificationId ? { ...n, is_read: true } : n) || []
-    }));
-  }, [isAuthenticated, setState, socket]);
-
-  const markAllAsRead = useCallback(() => {
-    notifications
-      .filter(notification => !notification.is_read)
-      .forEach(notification => {
-        void markAsRead(notification.id);
-      });
-  }, [markAsRead, notifications]);
-
-  const observerTarget = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const target = observerTarget.current;
-    if (!target) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && notificationNextCursor) {
-          fetchNotifications(notificationNextCursor);
-        }
-      },
-      { threshold: 0.1, rootMargin: '100px' }
-    );
-    observer.observe(target);
-    return () => {
-      if (target) observer.unobserve(target);
-    };
-  }, [notificationNextCursor, fetchNotifications]);
-
   const handleNotificationClick = (notification: Notification) => {
-    if (notification.type === 'chat_message') navigate('/messages');
-    else if (notification.type === 'new_match' || notification.type === 'match_unmatch') navigate('/match');
+    if (!notification.is_read) void markRead(notification.id);
+    const target = notification.payload?.data;
+    if (['chat_message', 'message_read', 'chat_group_added'].includes(notification.type)) {
+      navigate('/messages', { state: { openChat: target?.chat_id } });
+    } else if (target?.post_id) {
+      navigate(`/status/${encodeURIComponent(String(target.post_id))}`);
+    } else if (notification.type === 'new_match' || notification.type === 'match_unmatch') navigate('/match');
     else if (notification.type === 'referral') navigate('/referrals');
-    else if (notification.sender?.username) navigate(`/${notification.sender.username}`);
+    else if (notification.sender?.username) navigate(`/${encodeURIComponent(notification.sender.username)}`);
   };
 
   const divider = <div className="h-px w-full bg-[var(--cv-inner-border)]" />;
-  const emptyTitle = t(`notifications.no_${activeTab}`, {
-    defaultValue: activeTab === 'all' ? t('notifications.no_notifications') : t('notifications.no_other'),
-  });
-  const emptyMessage = t(`notifications.empty_message_${activeTab}`, {
-    defaultValue: t('notifications.empty_message_all'),
-  });
+  const hasCategoryCopy = i18n.exists(`common:notifications.no_${activeTab}`, { fallbackLng: false });
+  const emptyTitle = hasCategoryCopy ? t(`notifications.no_${activeTab}`) : t('notifications.no_notifications');
+  const emptyMessage = hasCategoryCopy ? t(`notifications.empty_message_${activeTab}`) : t('notifications.empty_message_all');
 
   return (
-    <div className="skyline-page-scroll w-full bg-[var(--cv-page-bg)] text-[var(--cv-neutral-1)]">
+    <div ref={setScrollParent} className="skyline-page-scroll w-full bg-[var(--cv-page-bg)] text-[var(--cv-neutral-1)]">
       <div className="cv-page-toolbar">
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={markAllAsRead}
-            disabled={unreadCount === 0}
+            onClick={() => void markRead()}
+            disabled={markingAll || loading || (unreadCount === 0 && !next)}
             aria-label={t('notifications.mark_all_read')}
-            className="flex h-10 items-center gap-1.5 rounded-[16px] bg-[var(--cv-neutral-1)] px-3.5 text-[0.765rem] font-semibold text-[var(--cv-page-bg)] transition-all hover:bg-[var(--cv-neutral-1-hover)] active:scale-[0.98] disabled:cursor-default disabled:opacity-40"
+            className="flex min-h-11 items-center gap-1.5 rounded-[16px] bg-[var(--cv-neutral-1)] px-3.5 text-[0.765rem] font-semibold text-[var(--cv-page-bg)] transition-all hover:bg-[var(--cv-neutral-1-hover)] active:scale-[0.98] disabled:cursor-default disabled:opacity-40"
           >
             <CheckCheck className="h-4 w-4 shrink-0" />
             <span className="hidden sm:inline">{t('notifications.mark_all_read')}</span>
@@ -214,7 +225,7 @@ const NotificationsScreen: React.FC = () => {
             onClick={() => navigate('/settings')}
             aria-label={t('notifications.settings')}
             title={t('notifications.settings')}
-            className="flex h-10 w-10 items-center justify-center rounded-[16px] bg-[var(--cv-surface-3)] text-[var(--cv-neutral-1)] transition-all hover:bg-[var(--cv-surface-3-hover)]"
+            className="flex h-11 w-11 items-center justify-center rounded-[16px] bg-[var(--cv-surface-3)] text-[var(--cv-neutral-1)] transition-all hover:bg-[var(--cv-surface-3-hover)]"
           >
             <Settings className="h-4 w-4" />
           </button>
@@ -222,7 +233,7 @@ const NotificationsScreen: React.FC = () => {
       </div>
       <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-5 px-4 pb-10 pt-4 md:px-6">
         {/* Summary */}
-        <section className="overflow-hidden rounded-[12px] border border-[var(--cv-card-border)] bg-[var(--cv-card-bg-solid)]">
+        <section className="overflow-hidden rounded-[12px] bg-[var(--cv-card-bg-solid)]">
           <div className="flex items-center justify-between gap-4 p-4">
             <p className="text-[0.882rem] font-medium leading-tight">{t('notifications.all')}</p>
             <p className="text-[1.0rem] font-bold leading-none">{notifications.length}</p>
@@ -237,36 +248,51 @@ const NotificationsScreen: React.FC = () => {
         {/* Filter chips */}
         <ViewTabs items={notificationTabs.map(({ icon: Icon, ...item }) => ({ ...item, icon: <Icon /> }))} activeId={activeTab} onSelect={id => setActiveTab(id as typeof activeTab)} label={t('notifications.title')} />
 
-        <main className="min-h-0">
-          <AnimatePresence mode="wait">
-            {filteredNotifications.length === 0 ? (
-              <AnimatedEmptyState title={emptyTitle} description={emptyMessage} />
-            ) : (
-              <motion.div
-                key={activeTab}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="overflow-hidden rounded-[12px] border border-[var(--cv-card-border)] bg-[var(--cv-card-bg-solid)]"
-              >
-                {filteredNotifications.map((notification, index) => (
-                  <React.Fragment key={notification.id}>
-                    <NotificationItem
-                      notification={notification}
-                      markAsRead={markAsRead}
-                      onClick={() => handleNotificationClick(notification)}
-                      theme={theme}
-                      getNotificationIcon={getNotificationIcon}
-                      formatTime={formatTime}
-                      index={index}
-                    />
-                    {index < filteredNotifications.length - 1 && divider}
-                  </React.Fragment>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <div ref={observerTarget} className="h-16 w-full" />
+        <main className="min-h-0" aria-busy={loading || markingAll}>
+          {(loadFailed || failedRead) && (
+            <div role="alert" className="flex items-center justify-between gap-3">
+              {t('chat_actions.action_failed')}
+              <button type="button" className="min-h-11 px-3 font-semibold"
+                onClick={() => {
+                  if (failedRead) void markRead(failedRead === '*' ? undefined : failedRead);
+                  else void fetchNotifications(next);
+                }}>
+                {t('nearby.try_again')}
+              </button>
+            </div>
+          )}
+          {filteredNotifications.length === 0 && !loading && !loadFailed && !next &&
+            <AnimatedEmptyState title={emptyTitle} description={emptyMessage} />}
+          {scrollParent && filteredNotifications.length > 0 && (
+            <Virtuoso
+              key={activeTab}
+              className="overflow-hidden rounded-[12px] bg-[var(--cv-card-bg-solid)]"
+              customScrollParent={scrollParent}
+              data={filteredNotifications}
+              computeItemKey={(_, item) => item.id}
+              endReached={() => {
+                if (next && !loading && !loadFailed) void fetchNotifications(next);
+              }}
+              itemContent={(index, notification) => (
+                <>
+                  <NotificationItem
+                    notification={notification}
+                    onClick={() => handleNotificationClick(notification)}
+                    theme={theme}
+                    getNotificationIcon={getNotificationIcon}
+                    formatTime={formatTime}
+                    index={index}
+                  />
+                  {index < filteredNotifications.length - 1 && divider}
+                </>
+              )}
+            />
+          )}
+          {loading && <p role="status" className="p-4 text-center">{t('loading')}</p>}
+          {next && !loading && !loadFailed && (
+            <button type="button" className="min-h-11 w-full px-3 font-semibold"
+              onClick={() => void fetchNotifications(next)}>{t('nearby.load_more')}</button>
+          )}
         </main>
       </div>
     </div>

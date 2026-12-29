@@ -6,7 +6,7 @@ import { PostMediaContext } from './PostMediaContext';
 import ViewOnceDust from '@/features/chat/ViewOnceDust';
 import React, { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageCircle, Share, Bookmark, MapPin, Calendar, X, CircleCheck, CheckSquare, ListOrdered, Scale, BarChart3, Loader2, ExternalLink, Sparkles, Globe, Users, HandCoins, Heart, HeartOff, Banana, MoreVertical, Trash2, Flag, Eye } from 'lucide-react';
+import { MessageCircle, Share, Bookmark, MapPin, Calendar, X, CircleCheck, CheckSquare, ListOrdered, Scale, BarChart3, Loader2, ExternalLink, Sparkles, Globe, Users, HandCoins, Heart, HeartOff, Banana, MoreVertical, Trash2, Eye } from 'lucide-react';
 import CheckInTagArtwork from '@/features/checkin/CheckInTagArtwork';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -62,6 +62,7 @@ interface ApiPost {
   id: string;
   public_id: string;
   author_id: string;
+  audience?: string;
   type?: string;
   post_kind?: string;
   extras?: unknown;
@@ -80,7 +81,8 @@ interface ApiPost {
     username: string;
     displayname: string;
     email: string;
-    date_of_birth: string;
+    age?: number;
+    date_of_birth?: string;
     gender: string;
     sexual_orientation: {
       id: string;
@@ -925,8 +927,8 @@ const Post: React.FC<PostProps> = ({
     container.innerHTML = '';
 
     // Remove Leaflet-specific properties
-    if ((container as unknown)._leaflet_id) {
-      delete (container as unknown)._leaflet_id;
+    if ((container as HTMLElement & { _leaflet_id?: number })._leaflet_id) {
+      delete (container as HTMLElement & { _leaflet_id?: number })._leaflet_id;
     }
 
     try {
@@ -1052,8 +1054,8 @@ const Post: React.FC<PostProps> = ({
     container.innerHTML = '';
 
     // Remove Leaflet-specific properties
-    if ((container as unknown)._leaflet_id) {
-      delete (container as unknown)._leaflet_id;
+    if ((container as HTMLElement & { _leaflet_id?: number })._leaflet_id) {
+      delete (container as HTMLElement & { _leaflet_id?: number })._leaflet_id;
     }
 
     try {
@@ -1196,7 +1198,7 @@ const Post: React.FC<PostProps> = ({
   };
 
   const authorAvatarUrl = useMemo(() => {
-    const avatar = (post.author as unknown)?.avatar;
+    const avatar = post.author?.avatar;
     return getSafeImageURLEx(post?.author?.public_id, avatar, 'thumbnail')
   }, [post.author]);
 
@@ -1222,7 +1224,7 @@ const Post: React.FC<PostProps> = ({
   // Calculate total votes for a specific poll
   const getTotalVotes = (poll: NonNullable<typeof post.poll>[0]) => {
     if (!poll || !poll.choices || !Array.isArray(poll.choices)) return 0;
-    return poll.choices.reduce((total: number, choice: unknown) => total + (choice.vote_count || 0), 0);
+    return poll.choices.reduce((total: number, choice) => total + (choice.vote_count || 0), 0);
   };
 
   // Calculate percentage for poll choice
@@ -1480,7 +1482,7 @@ const Post: React.FC<PostProps> = ({
         onUpdatePost?.(updatedPost);
 
         const stillProcessing = Array.isArray(updatedPost.attachments) &&
-          updatedPost.attachments.some((attachment) => isAttachmentProcessing(attachment));
+          updatedPost.attachments.some((attachment: ApiAttachment) => isAttachmentProcessing(attachment));
 
         if (stillProcessing) {
           scheduleRefresh(2500);
@@ -1746,6 +1748,7 @@ const Post: React.FC<PostProps> = ({
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (menuRef.current?.querySelector('dialog[open]')) return;
         if (isMenuOpen) {
           setIsMenuOpen(false);
         }
@@ -2149,29 +2152,10 @@ const Post: React.FC<PostProps> = ({
                       </span>
                     </button>
                   )}
-                  <ReportButton
-                    type="post"
-                    id={post.public_id}
-                    onModalClose={() => setIsMenuOpen(false)}
-                    onReportSuccess={() => {
-                      setIsMenuOpen(false);
-                    }}
-                    trigger={
-                      <div
-                        data-no-post-click="true"
-                        onClick={(e) => e.stopPropagation()}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onPointerDown={(e) => e.stopPropagation()}
-                        className={`w-full px-4 py-3 flex items-center gap-3 text-start transition-colors duration-200 cursor-pointer ${user && user.id === post.author_id ? 'rounded-b-xl' : 'rounded-xl'
-                          } ${theme === 'dark'
-                            ? 'hover:bg-gray-800 text-gray-300 hover:text-white'
-                            : 'hover:bg-gray-50 text-gray-700 hover:text-gray-900'
-                          }`}>
-                        <Flag className="w-4 h-4" />
-                        <span className="text-sm font-medium">Report</span>
-                      </div>
-                    }
-                  />
+                  {user && String(user.public_id ?? user.id) !== String(post.author?.public_id ?? post.author?.id ?? post.author_id) &&
+                    <ReportButton type="post" id={post.public_id}
+                      onModalClose={() => setIsMenuOpen(false)}
+                      className="flex min-h-11 w-full items-center gap-3 rounded-xl px-4 py-3 text-start text-sm font-medium hover:bg-[var(--cv-list-hover)]" />}
                 </motion.div>
               )}
             </div>
@@ -2952,7 +2936,7 @@ const Post: React.FC<PostProps> = ({
                   const eventKind = post.event.kind || post.event.type;
                   if (!eventKind || !appData?.event_kinds) return null;
 
-                  const eventKindData = appData.event_kinds.find((ek: unknown) => ek.kind === eventKind);
+                  const eventKindData = appData.event_kinds.find(ek => ek.kind === eventKind);
                   const kindLabel = eventKindData
                     ? (eventKindData.name?.[defaultLanguage] || eventKindData.name?.en || eventKindData.kind)
                     : eventKind;
@@ -3479,6 +3463,8 @@ const Post: React.FC<PostProps> = ({
                 {post.engagements?.counts?.comment_count || 0}
               </span>
             </motion.button>
+            {user && String(user.public_id) !== String(post.author?.public_id ?? post.author_id) &&
+              (!post.audience || post.audience === 'public') && (
             <div
               data-no-post-click="true"
               onClick={(e) => e.stopPropagation()}
@@ -3486,14 +3472,15 @@ const Post: React.FC<PostProps> = ({
               onPointerDown={(e) => e.stopPropagation()}
             >
               <TipButton
-                recipientId={post.public_id}
+                key={`${user.public_id}:${post.public_id}`}
+                postId={post.public_id}
                 recipientName={post.author.displayname}
                 recipientAvatar={authorAvatarUrl || undefined}
                 recipientUsername={post.author.username}
                 onTipSuccess={handleTipSuccess}
                 trigger={
                   <motion.button
-                    aria-label="Tip"
+                    aria-label={t('tips.title')}
                     onClick={(e) => {
                       e.stopPropagation();
                       e.preventDefault();
@@ -3528,13 +3515,14 @@ const Post: React.FC<PostProps> = ({
                         }`}
                     >
                       {tipCountDisplay > 0 || tipAmountDisplay > 0
-                        ? `$${tipAmountDisplay.toFixed(2)}`
-                        : 'Tip'}
+                        ? tipAmountDisplay.toFixed(2)
+                        : t('wallet.tip')}
                     </span>
                   </motion.button>
                 }
               />
             </div>
+            )}
           </div>
           <motion.button
             data-no-post-click="true"

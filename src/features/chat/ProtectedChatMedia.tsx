@@ -1,3 +1,4 @@
+import { currentCredential } from '@/services/browserSession'
 import { useEffect, useState, type ImgHTMLAttributes, type VideoHTMLAttributes, type ReactNode } from 'react'
 import { serviceURL } from '@/appSettings'
 import VoiceMessagePlayer from './VoiceMessagePlayer'
@@ -21,7 +22,7 @@ function useChatMediaSource(src: string | undefined, audio = false): ChatMediaSo
     if (!src || (!protectedSource && !localAudio)) return
     const controller = new AbortController()
     let objectUrl: string | undefined
-    const token = protectedSource ? localStorage.getItem('authToken') : null
+    const token = protectedSource ? currentCredential().token : null
     const authorization = token ? /^Bearer /i.test(token) ? token : `Bearer ${token}` : ''
     void fetch(src, { headers: authorization ? { Authorization: authorization } : {}, signal: controller.signal, cache: 'no-store' })
       .then(async response => {

@@ -1,93 +1,76 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { io, Socket } from 'socket.io-client';
-import { defaultSocketServerId, socketURL } from '../appSettings';
+import React, { createContext, useContext, useEffect, useState } from 'react'
+import { io, type Socket } from 'socket.io-client'
+import { defaultSocketServerId, socketURL } from '@/appSettings'
+import { api } from '@/services/api'
+import { currentCredential } from '@/services/browserSession'
+import { useAuth } from './AuthContext'
 
 interface SocketContextValue {
-  socket: Socket | null;
-  connected: boolean;
+  socket: Socket | null
+  connected: boolean
 }
 
-const SocketContext = createContext<SocketContextValue | undefined>(undefined);
+const SocketContext = createContext<SocketContextValue | undefined>(undefined)
+const offline: SocketContextValue = { socket: null, connected: false }
 
 export const useSocket = () => {
-  const context = useContext(SocketContext);
-  if (!context) {
-    throw new Error("useSocket must be used within a SocketProvider");
-  }
-  return context;
-};
-
-interface SocketProviderProps {
-  children: React.ReactNode;
+  const context = useContext(SocketContext)
+  if (!context) throw new Error('useSocket must be used within a SocketProvider')
+  return context
 }
 
-export const SocketProvider: React.FC<SocketProviderProps> = ({ children }) => {
-  const [socket, setSocket] = useState<Socket | null>(null);
-  const [connected, setConnected] = useState(false);
+export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { token, user } = useAuth()
+  const [connection, setConnection] = useState<SocketContextValue & { owner: string } | null>(null)
 
   useEffect(() => {
-    const socketIo = io(socketURL[defaultSocketServerId]); // Backend URL
-
-    setSocket(socketIo);
-    socketIo.on('connect', () => {
-      setConnected(true);
-      const savedToken = localStorage.getItem("authToken")
-      if(savedToken){
-        socketIo.emit('auth', savedToken);
-      }
-      console.log('Socket connected:', socketIo.id);
-    });
-
-    socketIo.on('disconnect', () => {
-      setConnected(false);
-      console.log('Socket disconnected');
-    });
-
-    const applyAuthToken = (nextToken: string | null) => {
-      if (!nextToken) {
-        if (socketIo.connected) {
-          socketIo.disconnect();
-        }
-        return;
-      }
-
-      if (!socketIo.connected) {
-        socketIo.connect();
-        return;
-      }
-
-      socketIo.emit('auth', nextToken);
-    };
-
-    const handleAuthTokenChange = (event: Event) => {
-      const detail = (event as CustomEvent)?.detail as { token?: string } | undefined;
-      const token = detail?.token ?? localStorage.getItem('authToken');
-      applyAuthToken(token ?? null);
-    };
-
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === 'authToken') {
-        applyAuthToken(event.newValue);
-      }
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('auth-token-changed', handleAuthTokenChange);
-      window.addEventListener('storage', handleStorage);
+    if (!token) {
+      setConnection(null)
+      return
     }
-
+    const socket = io(socketURL[defaultSocketServerId], { autoConnect: false, auth: { token } })
+    let stopped = false
+    let retry: number | undefined
+    const active = () => !stopped && currentCredential().token === token
+    const status = (connected: boolean) => {
+      if (active()) setConnection({ socket, connected, owner: token })
+    }
+    const acknowledge = (result?: { success?: boolean }) => {
+      if (!active()) return
+      status(result?.success === true)
+      if (retry !== undefined) window.clearTimeout(retry)
+      if (result?.success === true) return
+      // A temporary socket outage must not discard an otherwise valid login.
+      // Only an authenticated API rejection invalidates the credential.
+      void api.getUserInfo().catch(() => {})
+      retry = window.setTimeout(() => {
+        if (active() && socket.connected) socket.emit('auth', token)
+      }, 15_000)
+    }
+    const disconnected = () => {
+      if (retry !== undefined) window.clearTimeout(retry)
+      status(false)
+    }
+    socket.on('auth:ack', acknowledge)
+    socket.on('disconnect', disconnected)
+    status(false)
+    socket.connect()
     return () => {
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('auth-token-changed', handleAuthTokenChange);
-        window.removeEventListener('storage', handleStorage);
-      }
-      socketIo.disconnect();
-    };
-  }, []);
+      stopped = true
+      if (retry !== undefined) window.clearTimeout(retry)
+      socket.off('auth:ack', acknowledge)
+      socket.off('disconnect', disconnected)
+      socket.disconnect()
+    }
+  }, [token])
+
+  const value = React.useMemo(() => connection?.owner === token
+    ? { socket: connection.socket, connected: connection.connected }
+    : offline, [connection, token])
 
   return (
-    <SocketContext.Provider value={{ socket, connected }}>
+    <SocketContext.Provider value={value} key={user?.public_id ?? 'guest'}>
       {children}
     </SocketContext.Provider>
-  );
-};
+  )
+}

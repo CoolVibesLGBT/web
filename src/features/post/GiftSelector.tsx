@@ -7,7 +7,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 interface Gift {
   id: number;
   name: string;
-  icon: React.ReactNode;
+  icon: string;
   price: number;
   color: string;
   rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
@@ -140,7 +140,7 @@ const GiftSelector: React.FC<GiftSelectorProps> = ({ isOpen, onClose, onSelectGi
               <div className="grid grid-cols-4 gap-2">
                 {gifts.map((gift) => (
                   <motion.button
-                    key={gift.id}
+                    key={gift.icon}
                   
                     whileTap={{ scale: 0.92 }}
                     onClick={() => handleGiftSelect(gift)}
@@ -163,7 +163,7 @@ const GiftSelector: React.FC<GiftSelectorProps> = ({ isOpen, onClose, onSelectGi
                         transition={{ duration: 0.6, ease: "easeInOut" }}
                         className="relative"
                       >
-                        <img className='w-12 h-12' src={gift.icon ? gift.icon : giftIcon('/gifts/heart.svg')}/>
+                        <img className='w-12 h-12' alt={gift.name} src={gift.icon || giftIcon('/gifts/heart.svg')}/>
                         {/* Icon Glow */}
                        
                       </motion.div>

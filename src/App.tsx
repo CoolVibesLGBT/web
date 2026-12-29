@@ -36,11 +36,12 @@ const LegalScreen = lazy(() => import('./screens/LegalScreen'));
 
 import SplashScreen from './components/ui/SplashScreen';
 import RouteLoader from './components/ui/RouteLoader';
+import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import { useTheme } from './contexts/ThemeContext';
 import { useAuth } from './contexts/AuthContext';
 import { useSettings } from './contexts/SettingsContext';
 import AuthWizard from './features/auth/AuthWizard';
-import { MapPin, Heart, MessageCircle, User, Users, Sun, Moon, MoreHorizontal, Bell, LogOut, HandFist, Briefcase, Navigation, Settings as SettingsIcon, Globe, Video, Sparkles, Home, Plus, Menu, ArrowLeft } from 'lucide-react';
+import { Wallet, MapPin, Heart, MessageCircle, User, Users, Sun, Moon, MoreHorizontal, Bell, LogOut, HandFist, Briefcase, Navigation, Settings as SettingsIcon, Globe, Video, Sparkles, Home, Plus, Menu, ArrowLeft } from 'lucide-react';
 import { AppHeader, AppTabBar, GroupedSection, ListRow, Sheet } from '@/components/ui/Interface';
 import LanguageSelector from './components/ui/LanguageSelector';
 import { resolvePreferredLanguage } from './i18n';
@@ -80,6 +81,7 @@ const RESERVED_SINGLE_SEGMENT_ROUTES = new Set([
   'home',
   'landing',
   'legal',
+  'contact',
   'brandkit',
   'live',
   'match',
@@ -247,7 +249,7 @@ function AppContent() {
   const rtlLangs = React.useMemo(() => new Set(['ar', 'he', 'fa', 'ur']), []);
 
   const { theme, toggleTheme } = useTheme();
-  const { user, isAuthenticated, isAuthReady, logout } = useAuth();
+  const { user, isAuthenticated, isAuthReady, restoreFailed, retryAuthentication, logout } = useAuth();
   const { showBottomBar, setShowBottomBar } = useSettings();
   const location = useLocation();
   const navigate = useNavigate();
@@ -310,7 +312,6 @@ function AppContent() {
     window.addEventListener('cv:checkin-controls-state', handleCheckInControlsState);
     return () => window.removeEventListener('cv:checkin-controls-state', handleCheckInControlsState);
   }, []);
-  const premiumMembershipEnabled = React.useMemo(() => isFeatureEnabled('premium_membership'), []);
 
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -402,7 +403,17 @@ function AppContent() {
   const routeElement = React.useMemo(() => {
     const path = normalizedPath;
 
-    if (!isAuthReady && path !== '/landing' && path !== '/brandkit' && !path.startsWith('/legal') && path !== '/splash') return <RouteLoader />;
+    if (!isAuthReady && path !== '/landing' && path !== '/contact' && path !== '/brandkit' && !path.startsWith('/legal') && path !== '/splash') {
+      if (!restoreFailed) return <RouteLoader />;
+      return (
+        <div className="flex min-h-dvh items-center justify-center p-4" role="alert">
+          <AnimatedEmptyState title={t('app.screen_error_title')} description={t('post_feed.error_description')}>
+            <button type="button" className="cv-btn cv-btn-primary min-h-11" onClick={retryAuthentication}>{t('nearby.try_again')}</button>
+            <button type="button" className="cv-btn cv-btn-secondary min-h-11" onClick={logout}>{t('app.logout')}</button>
+          </AnimatedEmptyState>
+        </div>
+      );
+    }
 
     // Public routes
     if (path === '/splash') return <SplashScreen autoDismiss={false} animate={true} />;
@@ -424,7 +435,7 @@ function AppContent() {
       return <ProfileEngagementsScreen />;
     }
     if (path === '/brandkit') return <BrandkitScreen />;
-    if (path === '/legal' || path.startsWith('/legal/')) return <LegalScreen />;
+    if (path === '/contact' || path === '/legal' || path.startsWith('/legal/')) return <LegalScreen />;
 
     // Protected routes
     if (path === '/' || path === '/home' || path === '/pride') {
@@ -442,13 +453,6 @@ function AppContent() {
       );
     }
     if (path === '/premium') {
-      if (!premiumMembershipEnabled) {
-        return (
-          <ProtectedRoute>
-            <HomeScreen />
-          </ProtectedRoute>
-        );
-      }
       return (
         <ProtectedRoute>
           <PremiumScreen />
@@ -568,7 +572,7 @@ function AppContent() {
     }
 
     return <HomeScreen />;
-  }, [isAuthReady, isAuthenticated, liveEnabled, normalizedPath, premiumMembershipEnabled]);
+  }, [isAuthReady, isAuthenticated, liveEnabled, normalizedPath, restoreFailed, retryAuthentication, logout, t]);
 
   // Update activeScreen based on current URL
   React.useEffect(() => {
@@ -712,14 +716,13 @@ function AppContent() {
       icon: Bell,
       accent: 'from-emerald-400/80 to-teal-500/80'
     },
-    // TODO: Re-enable wallet when ready
-    // {
-    //   id: 'wallet',
-    //   label: t('wallet.title'),
-    //   path: '/wallet',
-    //   icon: Wallet,
-    //   accent: 'from-cyan-400/80 to-blue-500/80'
-    // },
+    {
+      id: 'wallet',
+      label: t('wallet.title'),
+      path: '/wallet',
+      icon: Wallet,
+      accent: 'from-cyan-400/80 to-blue-500/80'
+    },
     {
       id: 'referrals',
       label: t('app.nav.referrals', { defaultValue: 'Referrals' }),
@@ -745,7 +748,16 @@ function AppContent() {
 
 
 
+  const openAuth = React.useCallback(() => {
+    setIsMobileMenuOpen(false);
+    setIsAuthWizardOpen(true);
+  }, []);
+
   const handleTrendSelect = React.useCallback((trend: NormalizedTrend) => {
+    if (!isAuthenticated) {
+      openAuth();
+      return;
+    }
     if (trend?.url) {
       window.open(trend.url, '_blank', 'noopener,noreferrer');
       return;
@@ -757,33 +769,24 @@ function AppContent() {
     } else {
       navigate('/search');
     }
-  }, [navigate]);
+  }, [isAuthenticated, navigate, openAuth]);
 
-  const navigateByNavId = React.useCallback((id: string) => {
-    if (id === 'pride') {
-      navigate('/');
+  const navigateSidebar = (path: string) => {
+    if (!isAuthenticated && isProtectedRoutePath(path)) {
+      openAuth();
       return;
     }
-    if (id === 'live') {
-      navigate(liveEnabled ? '/live' : '/');
-      return;
-    }
-    if (id === 'profile') {
-      navigate(profilePath);
-      return;
-    }
-    navigate(`/${id}`);
-  }, [liveEnabled, navigate, profilePath]);
+    setIsMobileMenuOpen(false);
+    navigate(path);
+  };
 
   const openProfile = React.useCallback(() => {
     navigate(profilePath);
   }, [navigate, profilePath]);
 
   const openComposer = React.useCallback(() => {
-    navigate('/');
-    window.setTimeout(() => {
-      window.dispatchEvent(new Event('cv:create-post'));
-    }, 0);
+    // The lazy home route may still be loading when the button is pressed.
+    navigate('/?compose=post');
   }, [navigate]);
 
   const dispatchShellEvent = React.useCallback((eventName: string) => {
@@ -794,10 +797,6 @@ function AppContent() {
   }, []);
 
   const closeMobileMenu = React.useCallback(() => {
-    setIsMobileMenuOpen(false);
-  }, []);
-
-  const closeMobileMenus = React.useCallback(() => {
     setIsMobileMenuOpen(false);
   }, []);
 
@@ -818,7 +817,7 @@ function AppContent() {
   }, []);
 
   const isLandingRoute = normalizedPath === '/landing' || (normalizedPath === '/' && !isAuthenticated);
-  const isLegalRoute = normalizedPath === '/legal' || normalizedPath.startsWith('/legal/');
+  const isLegalRoute = normalizedPath === '/contact' || normalizedPath === '/legal' || normalizedPath.startsWith('/legal/');
   const isPublicPage = isLandingRoute || isLegalRoute || normalizedPath === '/brandkit';
   const isPostDetailRoute = /^\/[^/]+\/status\/[^/]+$/.test(normalizedPath) || /^\/status\/[^/]+$/.test(normalizedPath);
   const singleSegment = normalizedPath.match(/^\/([^/]+)$/)?.[1] || null;
@@ -938,8 +937,9 @@ function AppContent() {
     isProtectedRoutePath(normalizedPath)
   );
   const showShellHud = !isPublicPage && !isAuthGateRoute;
-  const showRightRail = isAuthenticated && !isPublicPage && shouldShowRightSidebar;
-  const showLeftRail = isAuthenticated && !isPublicPage && !isAuthGateRoute;
+  const isGuestProfile = isAuthReady && !isAuthenticated && isProfileShellRoute && !isAuthGateRoute;
+  const showLeftRail = showShellHud && (isAuthenticated || isGuestProfile);
+  const showRightRail = showLeftRail && shouldShowRightSidebar;
   // Nearby (bubble/map), Places (map) ve Check-In (map) gibi immersive
   // görünümlerdeyken rail'in GENİŞLİĞİ (dolayısıyla ana içeriğin/üst bardaki
   // tab'ların yatay konumu) sabit kalsın diye aside kaldırılmıyor; sadece
@@ -980,8 +980,13 @@ function AppContent() {
           {isContextBackRoute ? <ArrowLeft aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>}
         actions={<>
-          {isAuthenticated && <button type="button" className="cv-icon-button" onClick={normalizedPath === '/classifieds' ? () => dispatchShellEvent('cv:classifieds-open-create') : openComposer} aria-label={normalizedPath === '/classifieds' ? t('classifieds.new_job_listing') : t('post.create')}><Plus aria-hidden="true" /></button>}
-          <button type="button" className="cv-icon-button" onClick={isAuthenticated ? openProfile : () => setIsAuthWizardOpen(true)} aria-label={isAuthenticated ? t('app.open_profile') : t('app.open_auth')}>
+          {isAuthenticated && <button type="button" className="cv-icon-button" onClick={normalizedPath === '/classifieds' ? () => dispatchShellEvent('cv:classifieds-open-create') : openComposer} aria-label={normalizedPath === '/classifieds' ? t('classifieds.new_job_listing') : t('create_post.title')}><Plus aria-hidden="true" /></button>}
+          {isGuestProfile && <span className="xl:hidden">
+            <button type="button" className="cv-icon-button" onClick={openNavigationMenu} aria-label={t('app.sidebar.primary')} aria-haspopup="dialog" aria-expanded={isMobileMenuOpen}>
+              <Menu aria-hidden="true" />
+            </button>
+          </span>}
+          <button type="button" className="cv-icon-button" onClick={isAuthenticated ? openProfile : openAuth} aria-label={isAuthenticated ? t('app.view_profile') : t('auth.sign_in')}>
             {avatarIconSrc ? <img src={avatarIconSrc} alt="" className="h-8 w-8 rounded-full object-cover" /> : <User aria-hidden="true" />}
           </button>
         </>}
@@ -998,12 +1003,12 @@ function AppContent() {
               <nav aria-label={t('app.sidebar.primary', { defaultValue: 'Discover' })} className="flex h-[calc(100vh-6rem)] w-full flex-col overflow-hidden pb-6 pr-3">
                 <div className="cv-nav-grid min-h-0 flex-1 overflow-y-auto no-scrollbar">
                   {sidebarNavItems.map((item) => {
-                                        const isActive = activeScreen === item.id;
+                    const isActive = activeScreen === item.id;
                     return (
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => navigate(item.path || '/')}
+                        onClick={() => navigateSidebar(item.path)}
                         title={item.label}
                         aria-current={isActive ? 'page' : undefined}
                         className={`cv-nav-tile ${
@@ -1019,6 +1024,7 @@ function AppContent() {
                   })}
                 </div>
 
+                {isAuthenticated ? (
                 <div className="shrink-0 pt-2">
                 <button
                   type="button"
@@ -1104,6 +1110,11 @@ function AppContent() {
                   </button>
                 </div>
                 </div>
+                ) : (
+                  <button type="button" className="cv-btn cv-btn-primary mt-2 min-h-11 w-full shrink-0" onClick={openAuth}>
+                    {t('auth.sign_in')}
+                  </button>
+                )}
               </nav>
               )}
             </aside>
@@ -1140,26 +1151,28 @@ function AppContent() {
 
           {/* Persistent navigation contains destinations; creation stays in the toolbar. */}
           {showDock && <AppTabBar label={t('app.sidebar.primary', { defaultValue: 'Discover' })} items={[
-            { id: 'pride', label: t('app.nav.home'), icon: Home, active: activeScreen === 'pride', onSelect: () => navigateByNavId('pride') },
-            { id: 'nearby', label: t('app.nav.nearby'), icon: MapPin, active: activeScreen === 'nearby', onSelect: () => navigateByNavId('nearby') },
-            { id: 'messages', label: t('app.nav.messages'), icon: MessageCircle, active: activeScreen === 'messages', onSelect: () => navigateByNavId('messages') },
+            { id: 'pride', label: t('app.nav.home'), icon: Home, active: activeScreen === 'pride', onSelect: () => navigate('/') },
+            { id: 'nearby', label: t('app.nav.nearby'), icon: MapPin, active: activeScreen === 'nearby', onSelect: () => navigate('/nearby') },
+            { id: 'messages', label: t('app.nav.messages'), icon: MessageCircle, active: activeScreen === 'messages', onSelect: () => navigate('/messages') },
             { id: 'profile', label: t('app.nav.profile'), icon: User, active: activeScreen === 'profile', onSelect: openProfile },
             { id: 'more', label: t('app.nav.more', { defaultValue: 'More' }), icon: MoreHorizontal, active: isMobileMenuOpen, onSelect: openNavigationMenu },
           ]} />}
 
           <Sheet isOpen={isMobileMenuOpen} onClose={closeMobileMenu} title={t('app.sidebar.primary', { defaultValue: 'Discover' })}>
             <GroupedSection>
-              <ListRow title={displayName} description={`@${username}`} onClick={openProfile} icon={avatarIconSrc ? <img src={avatarIconSrc} alt="" className="h-8 w-8 rounded-full" /> : <User />} />
+              {isAuthenticated
+                ? <ListRow title={displayName} description={`@${username}`} onClick={openProfile} icon={avatarIconSrc ? <img src={avatarIconSrc} alt="" className="h-8 w-8 rounded-full" /> : <User />} />
+                : <ListRow title={t('auth.sign_in')} icon={<User />} onClick={openAuth} />}
             </GroupedSection>
             <nav aria-label={t('app.sidebar.primary')}>
               <GroupedSection>
-                {sidebarNavItems.map(item => <ListRow key={item.id} title={item.label} selected={activeScreen === item.id} icon={<IllustratedIcon name={`nav-${item.id}`} className="h-8 w-8" />} onClick={() => { navigateByNavId(item.id); closeMobileMenus(); }} />)}
+                {sidebarNavItems.map(item => <ListRow key={item.id} title={item.label} selected={activeScreen === item.id} icon={<IllustratedIcon name={`nav-${item.id}`} className="h-8 w-8" />} onClick={() => navigateSidebar(item.path)} />)}
               </GroupedSection>
             </nav>
             <GroupedSection>
               <ListRow title={theme === 'dark' ? t('app.light_mode') : t('app.dark_mode')} icon={theme === 'dark' ? <Sun /> : <Moon />} onClick={toggleTheme} />
               <ListRow title={t('app.language')} value={languageDisplay} icon={<Globe />} onClick={openLanguageSelector} />
-              <ListRow title={t('app.logout')} destructive icon={<LogOut />} onClick={() => requestLogout(closeMobileMenus)} />
+              {isAuthenticated && <ListRow title={t('app.logout')} destructive icon={<LogOut />} onClick={() => requestLogout(closeMobileMenu)} />}
             </GroupedSection>
           </Sheet>
       </div>

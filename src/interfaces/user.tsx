@@ -79,6 +79,11 @@ export interface SexualOrientationTranslation {
 
 // === USER ===
 export interface User {
+  is_premium?: boolean;
+  hide_online_status?: boolean;
+  hide_nearby?: boolean;
+  mute_chat_notifications?: boolean;
+  mute_push_notifications?: boolean;
   id: string;
   public_id: number;
   socket_id?: string;
@@ -89,6 +94,7 @@ export interface User {
   password?: string;
   profile_image_url?: string;
   bio?: string;
+  age?: number;
   date_of_birth?: string;
   gender: GenderIdentity;
   sexual_orientation?: SexualOrientation;

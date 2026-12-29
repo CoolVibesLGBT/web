@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@/router';
 import { api } from '@/services/api';
-import { calculateAge } from '@/helpers/helpers';
+import { profileAge } from '@/helpers/helpers';
 import type { VibeItem as Vibe } from '@/state/vibes';
 import { ActionBar } from './ActionBar';
 
@@ -66,7 +66,7 @@ export function VibeItem({ vibe }: { vibe: Vibe }) {
         }
     };
 
-    const age = vibe.date_of_birth ? calculateAge(vibe.date_of_birth) : null;
+    const age = profileAge(vibe);
     return (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-end justify-between p-4 sm:p-6">
             <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 via-black/40 to-transparent" />

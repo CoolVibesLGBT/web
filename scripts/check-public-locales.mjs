@@ -10,7 +10,7 @@ function leaves(value, prefix = '') {
 }
 const variables = value => [...value.matchAll(/{{\s*(\w+)\s*}}/g)].map(match => match[1]).sort()
 const locales = readdirSync(fileURLToPath(root), { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name)
-for (const namespace of ['landing', 'legal', 'auth']) {
+for (const namespace of ['common', 'landing', 'legal', 'auth']) {
   const reference = leaves(read('en', namespace))
   for (const locale of locales) {
     const translations = leaves(read(locale, namespace))

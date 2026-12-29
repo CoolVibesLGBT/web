@@ -41,6 +41,7 @@ function getVibe(post: ReturnType<typeof getTimelinePosts>[number]): Vibe | null
             mediaType: isVideo ? 'video' : 'image',
             posterUrl: isVideo ? buildSafeURL(serviceUri, variants?.poster?.url) ?? undefined : undefined,
             username: author?.username || '',
+            age: author?.age,
             date_of_birth: author?.date_of_birth,
             avatar: getSafeImageURLEx(author?.public_id, author?.avatar, 'small') ?? undefined,
             author,

@@ -7,6 +7,7 @@ export interface VibeItem {
   mediaType: 'video' | 'image';
   posterUrl?: string;
   username: string;
+  age?: number;
   date_of_birth?: string;
   avatar?: string;
   description?: string;

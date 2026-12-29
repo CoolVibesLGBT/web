@@ -380,6 +380,7 @@ export default function LandingPage() {
           </div>
           <nav aria-label={t('footer_nav')}>
             <a href="https://docs.coolvibes.gay/">{t('documentation')}</a>
+            <Link to="/contact">{t('places.contact', { ns: 'common' })}</Link>
             <Link to="/brandkit">{t('brandkit.title')}</Link>
             <button onClick={() => navigate('/legal/terms')}>
               {t('terms')}

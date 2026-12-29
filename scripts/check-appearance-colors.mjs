@@ -47,7 +47,19 @@ assert.equal(resolveTheme('light', { preset: null, theme: chick.id, wallpaper: c
 console.log(`Appearance color regression passed: ${previews} colored previews, original SVGs, zero sentinels and explicit custom wallpapers`);
 
 // Curated stops are checked against the actual Swift source, not our resolver.
-const reference = fs.readFileSync('/Users/ersanyakit/Downloads/Telegram-iOS-master/submodules/SettingsUI/Sources/Themes/ThemeColorPresets.swift', 'utf8');
+// The repository includes the preset data. Comparing against the original
+// Swift checkout is also supported without assuming a particular home folder.
+let catalogCount = 0;
+for (const [base, presets] of Object.entries(PRESETS)) {
+  for (const preset of presets.filter(p => p.id >= 100)) {
+    const expected = preset.message_colors.map(color => '#' + (color & 0xffffff).toString(16).padStart(6, '0'));
+    assert.deepEqual(Array.from(resolveTheme(base, {preset: preset.id}).sourceMessageColors), expected, base + '/' + preset.id);
+    catalogCount++;
+  }
+}
+assert.ok(catalogCount > 0);
+if (process.env.TELEGRAM_THEME_PRESETS) {
+const reference = fs.readFileSync(process.env.TELEGRAM_THEME_PRESETS, 'utf8');
 const names = {day:'dayClassic',light:'day',night:'night'};
 let count = 0;
 for (const [base, name] of Object.entries(names)) {
@@ -61,6 +73,9 @@ for (const [base, name] of Object.entries(names)) {
   assert.deepEqual(Array.from(value.sourceMessageColors), stops, `${base}/${id}: Swift stops in source order`);
   count++;
  }
+}
+assert.ok(count > 0, 'No iOS presets found in TELEGRAM_THEME_PRESETS');
+console.log(`iOS Swift reference checked against ${count} palettes`);
 }
 for (const base of ['day','light','night','tinted']) {
  for (const preset of PRESETS[base]) {
@@ -78,4 +93,4 @@ const old=readAppearance(JSON.stringify({version:1,themes:{night:{preset:12,mess
 assert.equal(old.themes.night.messages,undefined,'remove incorrect automatic wallpaper override');
 const triple = {accent:'#3e88f7', colors:['#a256bf','#9047ff','#0771ff']};
 assert.equal(readAppearance(JSON.stringify({version:1,themes:{night:{messages:triple}}}),null).themes.night.messages.colors.length,3);
-console.log(`iOS reference checks passed: ${count} curated palettes, regular blue defaults, accent isolation and preference migration`);
+console.log(`Theme checks passed: ${catalogCount} curated palettes, regular blue defaults, accent isolation and preference migration`);

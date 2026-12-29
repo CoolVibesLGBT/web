@@ -7,7 +7,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../services/api';
-import { generateFallbackImage, getSafeImageURLEx } from '../../helpers/helpers';
+import { generateFallbackImage, getSafeImageURLEx, profileAge } from '../../helpers/helpers';
 
 interface PopularUsersPanelProps {
   limit?: number;
@@ -20,6 +20,7 @@ interface PopularUser {
   public_id?: string | number;
   username: string;
   displayname: string;
+  age?: number;
   date_of_birth?: string;
   avatar?: {
     file?: {
@@ -49,21 +50,6 @@ const PopularUsersPanel: React.FC<PopularUsersPanelProps> = ({
   const [users, setUsers] = React.useState<PopularUser[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-
-  const calculateAge = React.useCallback((dateOfBirth?: string): number | null => {
-    if (!dateOfBirth) return null;
-    const birthDate = new Date(dateOfBirth);
-    if (Number.isNaN(birthDate.getTime())) return null;
-
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age -= 1;
-    }
-
-    return age >= 0 ? age : null;
-  }, []);
 
   const fetchPopularUsers = React.useCallback(async () => {
     setIsLoading(true);
@@ -150,7 +136,7 @@ const PopularUsersPanel: React.FC<PopularUsersPanelProps> = ({
     return (
       <div className="flex gap-3 overflow-x-auto no-scrollbar px-4 pb-4 snap-x snap-mandatory">
         {users.map((user, index) => {
-          const age = calculateAge(user.date_of_birth);
+          const age = profileAge(user);
           const followers = user.followers_count ?? user.engagements?.counts?.follower_count;
 
           return (
@@ -261,7 +247,7 @@ const PopularUsersPanel: React.FC<PopularUsersPanelProps> = ({
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 sm:gap-4">
         {users.map((user, index) => {
-          const age = calculateAge(user.date_of_birth);
+          const age = profileAge(user);
           return (
             <motion.button
               key={`${user.id ?? user.public_id ?? user.username ?? 'user'}-${index}`}

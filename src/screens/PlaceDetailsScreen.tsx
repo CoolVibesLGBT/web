@@ -6,7 +6,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import type { Place } from '../types/places';
 import { api } from '../services/api';
-import { generatePlaceImage, getLocalizedContent } from '../helpers/helpers';
+import { generatePlaceImage, getLocalizedContent, getSafeImageURLEx } from '../helpers/helpers';
 import { PostLexicalContent } from '../features/post/Post';
 import { useSEO } from '../hooks/useSEO';
 import { useApp } from '../contexts/AppContext';
@@ -139,7 +139,7 @@ const PlaceDetailsScreen: React.FC = () => {
     : [];
   const authorUsername = place.author?.username || '';
   const authorName = place.author?.displayname || authorUsername || t('places.added_by', { defaultValue: 'Added By User' });
-  const authorAvatarSeed = authorUsername || place.public_id;
+  const authorAvatar = getSafeImageURLEx(place.author?.public_id, place.author?.avatar);
   const actionButtonClass = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-[0.765rem] font-semibold normal-case tracking-normal transition-all active:scale-95 ${isDark
     ? 'bg-white !text-slate-950 hover:bg-zinc-200'
     : 'bg-slate-950 !text-white hover:bg-slate-800'
@@ -323,7 +323,7 @@ const PlaceDetailsScreen: React.FC = () => {
                       {authorUsername ? (
                         <button type="button" onClick={() => navigate(`/${authorUsername}`)} className={rowClass}>
                           <img
-                            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${authorAvatarSeed}`}
+                            src={authorAvatar}
                             alt={authorName}
                             className="h-[36px] w-[36px] shrink-0 rounded-full object-cover"
                           />
@@ -336,7 +336,7 @@ const PlaceDetailsScreen: React.FC = () => {
                       ) : (
                         <div className={rowClass}>
                           <img
-                            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${authorAvatarSeed}`}
+                            src={authorAvatar}
                             alt={authorName}
                             className="h-[36px] w-[36px] shrink-0 rounded-full object-cover"
                           />

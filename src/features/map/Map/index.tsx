@@ -18,10 +18,7 @@ const getMarkerContent = (item: any): GameMarkerContent => ({
 
 const getMarkerId = (item: any): string => String(item?.public_id ?? item?.id ?? item?.username);
 
-const getMarkerCoords = (item: any): [number, number] => {
-  const [lat, lng] = decodeGeoHash(item) as [number, number];
-  return [lat, lng];
-};
+const getMarkerCoords = decodeGeoHash;
 
 const Map = ({ onMarkerClick, onMapMoveEnd, locations }: MapProps) => {
   const [state] = useAtom(globalState);

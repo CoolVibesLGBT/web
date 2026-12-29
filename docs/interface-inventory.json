@@ -1,15 +1,72 @@
 {
+  "guestProfileReview": {
+    "date": "2026-12-29",
+    "routes": ["/:username"],
+    "scope": ["Public summary", "Desktop navigation and trends", "Compact navigation sheet", "Member actions and locked profile tabs", "Restricted profile fallback"],
+    "assets": ["Existing navigation illustrations", "Profile avatar and cover fixtures", "Shared lock and message icons"],
+    "verification": "Chromium DOM and request checks passed at 320, 390, 820 and 1440 px, with a separate 320 px layout check across 23 languages. The local production build rendered public API responses at 320, 390, 1024, 1280 and 1440 px. A simulated sign-in kept the profile route at 1280 px.",
+    "limits": "No production deployment, live sign-in, physical device or screenshot comparison."
+  },
+  "premiumReview": {
+    "date": "2026-12-29",
+    "routes": ["/settings", "/premium", "/premium?checkout=return"],
+    "scope": ["Account deletion notice and dismissal", "Billing disabled", "Keyboard selection", "Retry", "Pending confirmation", "Management portal"],
+    "assets": ["Bundled Lucide icons"],
+    "limits": "Local fixtures only. Provider environment and physical devices remain unverified."
+  },
+  "walletAndComposerReview": {
+    "date": "2026-12-29",
+    "routes": ["/wallet", "/?compose=post", "/?tab=flows"],
+    "scope": [
+      "Wallet failure, retry, balance and transaction history",
+      "Insufficient balance, failed tip, retry with the same key and confirmed receipt",
+      "Open composer from wallet, localized controls and emoji at the caret"
+    ],
+    "assets": ["Existing gift animations", "Platform emoji or packaged emoji artwork"],
+    "verification": "Wallet and composer checks passed in 23 languages at 320 px. Responsive tip fixtures used Turkish, English and Arabic at 320, 390, 820 and 1440 px.",
+    "limits": "No provider checkout, linguistic sign-off or physical device comparison."
+  },
+  "mediaAndAccessReview": {
+    "date": "2026-12-29",
+    "routes": [
+      "/messages",
+      "/?tab=live",
+      "/?tab=vibes",
+      "/match",
+      "/notifications",
+      "/profile",
+      "/:username",
+      "/:username/status/:id"
+    ],
+    "scope": [
+      "Voice recording and playback",
+      "Camera and microphone permissions for hosting and guest requests",
+      "Private photo access",
+      "Wallet transfers",
+      "Realtime notification read state",
+      "Browser notification fallback with a simulated unavailable push provider",
+      "Image retry on the same Vibes media URL",
+      "Tab-specific match empty states"
+    ],
+    "assets": [
+      "Chromium synthetic media tracks",
+      "Existing packaged match stickers",
+      "Authenticated API image variants"
+    ],
+    "verification": "Chromium fixtures used 320, 390, 820 and 1440 pixel widths with Turkish, English and Arabic. A separate browser run used an isolated Go API and Socket.IO for tips, notifications and private album upload, approval and revocation.",
+    "limits": "No external RTC channel, payment provider, device push delivery, physical device or screenshot comparison."
+  },
   "coolFeedGalleryReview": {
     "route": "/?tab=flows",
     "scope": ["Cool feed scrolling and pagination", "Post photo galleries in feed and detail"],
     "assets": ["Existing post previews and full photo variants", "Existing gallery control icons", "SVG edge refraction maps and highlights"],
-    "verification": "Component, SVG markup, compiled stylesheet and interface regression checks passed. The end-to-end browser fixture could not launch."
+    "verification": "Component, SVG markup, compiled stylesheet and interface regression checks passed. The subsequent posts fixture passed the feed and detail gallery checks at four viewport widths."
   },
   "voicePlaybackReview": {
     "route": "/messages",
     "scope": ["Voice recording preview", "Incoming and outgoing single-audio message cards", "Audio in mixed attachments"],
     "assets": ["Existing Lucide play and pause icons", "Waveform derived from recorded or authorized chat audio"],
-    "verification": "Component and markup checks covered waveform behavior, voice card metadata, captions, older audio attachments and hidden messages. The Vite stylesheet and interface regression checks passed. Visual review and live microphone playback remain unverified."
+    "verification": "Component and markup checks covered waveform behavior, voice card metadata, captions, older audio attachments and hidden messages. The Vite stylesheet and interface regression checks passed. Chromium recorded and played a synthetic microphone input. Physical microphone playback and visual review remain unverified."
   },
   "registrationCaptchaReview": {
     "date": "2026-11-03",
@@ -3844,6 +3901,8 @@
     },
     {
       "file": "src/screens/LegalScreen.tsx",
+      "contactRoutes": ["/contact", "/legal/contact"],
+      "contactVerification": "Landing footer, reload and help link checked in Chromium at 320, 390, 768 and 1280px. Email delivery untested.",
       "states": [
         {
           "name": "[languageOpen, setLanguageOpen]",
@@ -4769,20 +4828,17 @@
     {
       "file": "src/screens/PremiumScreen.tsx",
       "states": [
-        {
-          "name": "[billingCycle, setBillingCycle]",
-          "type": "BillingCycle",
-          "initial": "'yearly'"
-        }
+        { "name": "[billingCycle, setBillingCycle]", "type": "BillingCycle", "initial": "'yearly'" },
+        { "name": "[status, setStatus]", "type": "PremiumStatus | null", "initial": "null" },
+        { "name": "[busy, setBusy]", "type": null, "initial": "premiumFeatureEnabled" },
+        { "name": "[failed, setFailed]", "type": null, "initial": "false" }
       ],
       "fields": [],
-      "headings": [
-        103
-      ],
+      "headings": [92],
       "dialogs": [],
-      "sharedComponents": [],
+      "sharedComponents": ["NavigationBar", "GroupedSection", "ListRow"],
       "virtualized": false,
-      "visualVerification": "pending"
+      "visualVerification": "Chromium DOM and layout checks at 320/390/820/1440 px, TR/EN/AR. Hosted pages intercepted. No pixel comparison."
     },
     {
       "file": "src/screens/ProfileBio.tsx",

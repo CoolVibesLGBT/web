@@ -89,7 +89,19 @@ try {
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('cv:checkin-set-view-mode', { detail: { viewMode: 'map' } })));
     await checkInTabs.getByRole('tab', { selected: true, name: copy.nearby.view_map, exact: true }).waitFor();
     await page.locator('.gm-map-root').waitFor();
-    await page.locator('.gm-player-wrap').waitFor();
+    const player = page.locator('.gm-player-wrap');
+    const radius = page.getByRole('combobox', { name: copy.checkins.distance });
+    assert.equal(await radius.inputValue(), '0');
+    assert.equal(await player.count(), 0, 'Opening the map does not share a location');
+    const nearby = page.waitForRequest(request => {
+      const body = request.postData() || '';
+      return body.includes('user.check_in_fetch') && body.includes('name="radius_m"\r\n\r\n5000');
+    });
+    await radius.selectOption('5000');
+    await nearby;
+    await player.waitFor();
+    await radius.selectOption('0');
+    await player.waitFor({ state: 'detached' });
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('cv:checkin-set-view-mode', { detail: { viewMode: 'list' } })));
     await page.locator('.gm-map-root').waitFor({ state: 'hidden' });
     await checkInTabs.getByRole('tab', { selected: true, name: copy.nearby.view_list, exact: true }).waitFor();
@@ -101,7 +113,7 @@ try {
     await page.getByRole('heading', { name: 'Transition Cafe', exact: true }).waitFor();
 
     assert.deepEqual(errors, []);
-    results.push({ ...item, status: 'passed', checks: ['chat search, no-match and clear', 'transition tabs preserve keyboard selection and focus including overflow and RTL', 'Places search, clear and category filter', 'Places deferred markers add/remove under filters and map/grid switching', 'Check-in map and player mount; header event returns to list', 'place detail success and missing-place error settle loading'] });
+    results.push({ ...item, status: 'passed', checks: ['chat search, no-match and clear', 'transition tabs preserve keyboard selection and focus including overflow and RTL', 'Places search, clear and category filter', 'Places deferred markers add/remove under filters and map/grid switching', 'Check-in map, opt-in radius and location reset before returning to the list', 'place detail success and missing-place error settle loading'] });
     console.log(item.width, item.language, 'transitions passed');
     await context.close();
   }

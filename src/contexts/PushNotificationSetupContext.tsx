@@ -1,159 +1,102 @@
-import { useEffect, useRef } from "react";
-import { urlBase64ToUint8Array } from "../helpers/helpers";
-import { canUseBrowserNotifications, canUsePushNotifications, resolvePublicAssetUrl } from "../platform/runtime";
-import { api } from "../services/api";
-import { useAuth } from "./AuthContext";
+import { currentCredential } from '@/services/browserSession'
+import { useEffect, useState } from 'react'
+import { browserPermission, permissionChanged } from '@/services/browserNotifications'
+import { urlBase64ToUint8Array } from '@/helpers/helpers'
+import { canUsePushNotifications, resolvePublicAssetUrl } from '@/platform/runtime'
+import { api } from '@/services/api'
+import { useAuth } from './AuthContext'
 
 export function PushNotificationSetupContext() {
-  const { isAuthenticated } = useAuth();
-  const fallbackInterval = useRef<number | null>(null);
+  const { isAuthenticated, token, user } = useAuth()
+  const accountId = user?.public_id ?? user?.id
+
+  const muted = user?.mute_push_notifications === true
+  const [permission, setPermission] = useState(browserPermission)
+  useEffect(() => {
+    const refresh = () => setPermission(browserPermission())
+    window.addEventListener('focus', refresh)
+    window.addEventListener(permissionChanged, refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener(permissionChanged, refresh)
+    }
+  }, [])
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      if (fallbackInterval.current) {
-        clearInterval(fallbackInterval.current);
-        fallbackInterval.current = null;
-      }
-      return;
-    }
+    if (muted || permission !== 'granted' || !isAuthenticated || !accountId || !canUsePushNotifications() ||
+      !('Notification' in window) || Notification.permission !== 'granted') return
 
-    const ua = navigator.userAgent.toLowerCase();
-    const isOpera = ua.includes("opr") || ua.includes("opera");
-    const isSafari =
-      /^((?!chrome|android|opr).)*safari/i.test(navigator.userAgent);
+    let stopped = false
+    let pending = false
+    let timer: number | undefined
+    const visible = new Set<Notification>()
+    const active = () => !stopped && Notification.permission === 'granted' &&
+      currentCredential().token === token
 
-    if (!canUsePushNotifications()) {
-      return;
-    }
-
-    if (isOpera || isSafari) {
-      console.debug("Opera/Safari detected → Using fallback notifications");
-      enableFallback();
-      return;
-    }
-
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      console.debug("Browser does not support Push → fallback enabled");
-      enableFallback();
-      return;
-    }
-
-    setupPush();
-
-    return () => {
-      if (fallbackInterval.current) {
-        clearInterval(fallbackInterval.current);
-        fallbackInterval.current = null;
-      }
-    };
-  }, [isAuthenticated]);
-
-  async function setupPush() {
-    try {
-      const reg = await navigator.serviceWorker.register(resolvePublicAssetUrl("/service-worker.js"));
-      console.debug("SW registered:", reg.scope);
-
-
-
-
-
-      let permission = Notification.permission;
-      if (permission === "default") permission = await Notification.requestPermission();
-
-      if (permission !== "granted") {
-        console.debug("Push notifications disabled by browser permission");
-        return;
-      }
-
-
-      const existing = await reg.pushManager.getSubscription();
-      const vapidKey = await api.handleGetVapidKey();
-
-      let sub = existing;
-
-      if (!sub) {
-        try {
-          sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(vapidKey.key),
-          });
-        } catch (err) {
-          console.debug("subscribe() failed → fallback", err);
-          enableFallback();
-          return;
-        }
-      }
-
-      const json = sub?.toJSON ? sub.toJSON() : sub;
-
-      await api.handleSetVapidSubscriptions({
-        subscriptions: JSON.stringify(json),
-      });
-
-      console.debug("Push subscription stored");
-
-    } catch (err) {
-      console.error("Push setup error → fallback", err);
-      enableFallback();
-    }
-  }
-
-
-  function enableFallback() {
-    if (fallbackInterval.current) return;
-
-    if (!canUseBrowserNotifications()) {
-      return;
-    }
-
-    if (!("Notification" in window)) {
-      console.debug("This browser does not support desktop notifications");
-      return;
-    }
-
-    if (Notification.permission === "denied") {
-      console.debug("Notification fallback skipped because permission is denied");
-      return;
-    }
-
-    fallbackInterval.current = window.setInterval(async () => {
+    const poll = async () => {
+      if (!active() || pending || !navigator.onLine) return
+      pending = true
       try {
-        const res = await api.checkNewNotifications(1, null);
-
-        if (res?.success && res.notifications && res.notifications.length > 0) {
-          const unread = res.notifications.some((n: any) => n.is_read === false);
-
-          if (unread) {
-            const firstUnread = res.notifications.find((n: any) => n.is_read === false);
-
-            // İzin kontrolü ve isteği
-            if (Notification.permission !== "granted") {
-              const permission = await Notification.requestPermission();
-              if (permission !== "granted") {
-                console.debug("Notification permission not granted");
-                return;
-              }
-            }
-
-            const notif = new Notification(firstUnread.title || "New Notification", {
-              body: firstUnread.payload?.body || firstUnread.message || "You have new notifications",
-              icon: "https://coolvibes.gay/images/brand/dott-v3/icon-128.png"
-            });
-
-            notif.onclick = function (event) {
-              event.preventDefault();
-              window.open(firstUnread.payload?.url || "https://coolvibes.gay", "_blank");
-              notif.close();
-            };
-          }
+        const page = await api.claimBrowserNotification()
+        const item = page.notifications?.[0]
+        if (!active() || !item || item.is_read) return
+        const notice = new Notification(item.title || item.payload?.title || 'CoolVibes', {
+          body: item.payload?.body || item.message || '',
+          icon: resolvePublicAssetUrl('/images/brand/dott-v3/icon-128.png'),
+          tag: item.id
+        })
+        visible.add(notice)
+        notice.onclose = () => { visible.delete(notice) }
+        notice.onclick = () => {
+          notice.close()
+          if (!active()) return
+          window.focus()
+          window.location.assign('/notifications')
         }
-      } catch (err) {
-        console.error("Fallback polling failed", err);
+      } catch {
+        // Offline, unsupported constructor or a permission change. The inbox
+        // remains available and an item is only marked read inside the app.
+      } finally {
+        pending = false
       }
-    }, 15000);
+    }
 
-    console.debug("Fallback polling enabled");
-  }
+    const setup = async () => {
+      if ('serviceWorker' in navigator && 'PushManager' in window) {
+        try {
+          await navigator.serviceWorker.register(resolvePublicAssetUrl('/service-worker.js'))
+          const registration = await navigator.serviceWorker.ready
+          if (!active()) return
+          let subscription = await registration.pushManager.getSubscription()
+          if (!subscription) {
+            const { key } = await api.handleGetVapidKey()
+            if (!active()) return
+            subscription = await registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(key)
+            })
+          }
+          if (!active()) return
+          await api.handleSetVapidSubscriptions({ subscriptions: JSON.stringify(subscription.toJSON()) })
+          return
+        } catch {
+          // Older browsers and unavailable push providers can poll instead.
+        }
+      }
+      if (active()) {
+        void poll()
+        timer = window.setInterval(poll, 15_000)
+      }
+    }
 
-  return null;
+    void setup()
+    return () => {
+      stopped = true
+      if (timer !== undefined) window.clearInterval(timer)
+      for (const notification of visible) notification.close()
+      visible.clear()
+    }
+  }, [accountId, isAuthenticated, token, muted, permission])
+
+  return null
 }

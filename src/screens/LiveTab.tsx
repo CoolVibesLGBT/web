@@ -551,8 +551,12 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
   const [createDescription, setCreateDescription] = useState('');
   const [autoLikeEnabled, setAutoLikeEnabled] = useState(false);
   const [streamClientId, setStreamClientId] = useState('');
-  const [joinMicOn, setJoinMicOn] = useState(true);
-  const [joinCamOn, setJoinCamOn] = useState(true);
+  const [previewStatus, setPreviewStatus] = useState<'idle' | 'pending' | 'unavailable'>('idle');
+  const previewBusy = previewStatus === 'pending' || createFlow === 'creating';
+  const canSubmitPreview = !previewBusy && (hasLocalAudio || hasLocalVideo);
+  const previewError = previewStatus === 'unavailable'
+    ? t('live.viewer.no_media', { defaultValue: 'Kameraya veya mikrofona erişilemedi.' })
+    : null;
   const [isViewerMuted, setIsViewerMuted] = useState(true);
   const [viewerFit, setViewerFit] = useState<'cover' | 'contain'>('contain');
   const [participantNonce, setParticipantNonce] = useState(0);
@@ -565,6 +569,9 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
   const clientRef = useRef<IAgoraRTCClient | null>(null);
   const videoRef = useRef<HTMLDivElement>(null);
   const previewVideoRef = useRef<HTMLDivElement>(null);
+  const mediaSessionRef = useRef(0);
+  const approvalTimerRef = useRef<number | undefined>(undefined);
+  const mediaPreferencesRef = useRef({ audio: true, video: true });
   const viewerContainerRef = useRef<HTMLDivElement>(null);
   const videoTrackRef = useRef<IRemoteVideoTrack | null>(null);
   const audioTrackRef = useRef<IRemoteAudioTrack | null>(null);
@@ -833,6 +840,10 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
   }, [clearAudioRetry, clearRemoteAudio, setPrimaryUid]);
 
   const stopLocalTracks = useCallback(() => {
+    // A browser permission prompt can finish after the user closes the preview.
+    mediaSessionRef.current++;
+    window.clearTimeout(approvalTimerRef.current);
+    setPreviewStatus('idle');
     localAudioTrackRef.current?.stop();
     localAudioTrackRef.current?.close();
     localAudioTrackRef.current = null;
@@ -847,6 +858,7 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
   }, []);
 
   const leaveStream = useCallback(async () => {
+    stopLocalTracks();
     try {
       if (clientRef.current && clientRef.current.connectionState !== 'DISCONNECTED') {
         await clientRef.current.leave();
@@ -856,7 +868,6 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
     } finally {
       stopAutoLike();
       stopTracks();
-      stopLocalTracks();
     }
   }, [stopAutoLike, stopTracks, stopLocalTracks]);
 
@@ -1056,75 +1067,82 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
     }
   }, [selectedCamId, selectedMicId]);
 
-  const ensurePreviewTracks = useCallback(
-    async ({
-      audio,
-      video,
-      forceAudio = false,
-      forceVideo = false,
-      target = 'preview',
-      micId,
-      camId,
-    }: {
-      audio: boolean;
-      video: boolean;
-      forceAudio?: boolean;
-      forceVideo?: boolean;
-      target?: 'preview' | 'pip';
-      micId?: string;
-      camId?: string;
-    }) => {
+  const ensurePreviewTracks = async ({
+    audio, video, micId, camId,
+  }: { audio: boolean; video: boolean; micId?: string; camId?: string }) => {
+    const session = ++mediaSessionRef.current;
+    const isCurrent = () => session === mediaSessionRef.current;
+    setPreviewStatus('pending');
+    if (!audio || micId !== undefined) {
+      localAudioTrackRef.current?.close();
+      localAudioTrackRef.current = null;
+      setHasLocalAudio(false);
+    }
+    if (!video || camId !== undefined) {
+      localVideoTrackRef.current?.stop();
+      localVideoTrackRef.current?.close();
+      localVideoTrackRef.current = null;
+      setHasLocalVideo(false);
+    }
+
+    try {
       const { default: AgoraRTC } = await import('agora-rtc-sdk-ng');
-      let audioTrack = localAudioTrackRef.current;
-      let videoTrack = localVideoTrackRef.current;
-
-      if (!audio || forceAudio) {
-        if (audioTrack) {
-          audioTrack.stop();
-          audioTrack.close();
-          audioTrack = null;
-        }
-      }
-
-      if (!video || forceVideo) {
-        if (videoTrack) {
-          videoTrack.stop();
-          videoTrack.close();
-          videoTrack = null;
-        }
-      }
-
-      if (audio && !audioTrack) {
+      if (!isCurrent()) return;
+      if (audio && !localAudioTrackRef.current) {
         try {
-          audioTrack = await AgoraRTC.createMicrophoneAudioTrack({
-            microphoneId: micId || selectedMicId || undefined,
+          const track = await AgoraRTC.createMicrophoneAudioTrack({
+            microphoneId: (micId ?? selectedMicId) || undefined,
+          });
+          if (!isCurrent()) return track.close();
+          // Store the microphone before waiting for the separate camera prompt.
+          localAudioTrackRef.current = track;
+          setHasLocalAudio(true);
+          track.on('track-ended', () => {
+            if (localAudioTrackRef.current !== track) return;
+            localAudioTrackRef.current = null;
+            track.close();
+            setHasLocalAudio(false);
+            setIsMicEnabled(false);
+            setPreviewStatus(status => status === 'pending' ? status : 'unavailable');
           });
         } catch (error) {
           console.warn('Microphone unavailable', error);
         }
       }
 
-      if (video && !videoTrack) {
+      if (!isCurrent()) return;
+      if (video && !localVideoTrackRef.current) {
         try {
-          videoTrack = await AgoraRTC.createCameraVideoTrack({
-            cameraId: camId || selectedCamId || undefined,
+          const track = await AgoraRTC.createCameraVideoTrack({
+            cameraId: (camId ?? selectedCamId) || undefined,
           });
+          if (!isCurrent()) return track.close();
+          localVideoTrackRef.current = track;
+          setHasLocalVideo(true);
+          track.on('track-ended', () => {
+            if (localVideoTrackRef.current !== track) return;
+            localVideoTrackRef.current = null;
+            track.close();
+            setHasLocalVideo(false);
+            setIsCamEnabled(false);
+            setPreviewStatus(status => status === 'pending' ? status : 'unavailable');
+          });
+          if (previewVideoRef.current) track.play(previewVideoRef.current, { fit: 'contain' });
         } catch (error) {
           console.warn('Camera unavailable', error);
         }
       }
-
-      localAudioTrackRef.current = audioTrack;
-      localVideoTrackRef.current = videoTrack;
-      setHasLocalAudio(Boolean(audioTrack));
-      setHasLocalVideo(Boolean(videoTrack));
-
-      if (target === 'preview' && videoTrack && previewVideoRef.current) {
-        videoTrack.play(previewVideoRef.current, { fit: 'contain' });
+    } catch (error) {
+      console.warn('Live preview unavailable', error);
+    } finally {
+      if (isCurrent()) {
+        const mic = Boolean(localAudioTrackRef.current);
+        const cam = Boolean(localVideoTrackRef.current);
+        mediaPreferencesRef.current = mic || cam ? { audio: mic, video: cam } : { audio: true, video: true };
+        setPreviewStatus((audio && !mic) || (video && !cam) ? 'unavailable' : 'idle');
       }
-    },
-    [selectedCamId, selectedMicId]
-  );
+    }
+  };
 
   useEffect(() => {
     void loadBroadcasts('initial');
@@ -1167,13 +1185,13 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
 
   useEffect(() => {
     if (joinFlow === 'setup' || createFlow === 'setup') {
-      void loadDevices();
+      if (previewStatus !== 'pending') void loadDevices();
       return;
     }
     if (previewVideoRef.current) {
       previewVideoRef.current.innerHTML = '';
     }
-  }, [joinFlow, createFlow, loadDevices]);
+  }, [joinFlow, createFlow, loadDevices, previewStatus]);
 
   useEffect(() => {
     if (joinFlow !== 'setup' && createFlow !== 'setup') return;
@@ -1242,76 +1260,52 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
     setIsCamEnabled(next);
   };
 
-  const startPublishing = async (overrides?: { mic?: boolean; cam?: boolean }): Promise<{ ok: boolean; reason?: string }> => {
-    const hostToken = activeBroadcast?.broadcasterToken ?? activeBroadcast?.viewerToken ?? activeBroadcast?.token;
-    if (!activeBroadcast?.objectId || !hostToken) {
+  const startPublishing = async (broadcast = activeBroadcast): Promise<{ ok: boolean; reason?: string }> => {
+    const hostToken = broadcast?.broadcasterToken ?? broadcast?.viewerToken ?? broadcast?.token;
+    if (!broadcast?.objectId || !hostToken) {
       const reason = t('live.errors.missing_info', { defaultValue: 'Yayın bilgileri eksik.' });
       setViewerError(reason);
       return { ok: false, reason };
     }
     if (isPublishing) return { ok: false };
+    const session = mediaSessionRef.current;
+    const isCurrent = () => session === mediaSessionRef.current;
     setViewerError(null);
     setIsPublishing(true);
     try {
       const client = await ensureClient();
+      if (!isCurrent()) return { ok: false };
       const hostTokenValue = String(hostToken);
       if (client.connectionState !== 'DISCONNECTED' && lastJoinTokenRef.current !== hostTokenValue) {
         await client.leave();
+        if (!isCurrent()) return { ok: false };
       }
+      await client.setClientRole('host');
+      if (!isCurrent()) return { ok: false };
       if (client.connectionState === 'DISCONNECTED') {
-        await client.setClientRole('host');
-        await client.join(AGORA_APP_ID, activeBroadcast.objectId, hostTokenValue, 0);
+        const uid = await client.join(broadcast.agoraAppId ?? AGORA_APP_ID, broadcast.objectId, hostTokenValue, 0);
+        if (!isCurrent()) return { ok: false };
         lastJoinTokenRef.current = hostTokenValue;
-      } else {
-        await client.setClientRole('host');
+        setStreamClientIdSafe(uid);
       }
 
-      const { default: AgoraRTC } = await import('agora-rtc-sdk-ng');
-      const micEnabled = overrides?.mic ?? joinMicOn;
-      const camEnabled = overrides?.cam ?? joinCamOn;
-      let audio: IMicrophoneAudioTrack | null = micEnabled ? localAudioTrackRef.current : null;
-      let video: ICameraVideoTrack | null = camEnabled ? localVideoTrackRef.current : null;
-
-      if (micEnabled && !audio) {
-        try {
-          audio = await AgoraRTC.createMicrophoneAudioTrack({
-            microphoneId: selectedMicId || undefined,
-          });
-        } catch (error) {
-          console.warn('Microphone unavailable', error);
-        }
-      }
-
-      if (camEnabled && !video) {
-        try {
-          video = await AgoraRTC.createCameraVideoTrack({
-            cameraId: selectedCamId || undefined,
-          });
-        } catch (error) {
-          console.warn('Camera unavailable', error);
-        }
-      }
-
-      if (!audio && !video) {
+      // Publish only the tracks the user approved in this preview.
+      const audio = localAudioTrackRef.current;
+      const video = localVideoTrackRef.current;
+      const tracks = [audio, video].filter((track) => track !== null);
+      if (!tracks.length) {
         throw new Error(t('live.viewer.no_media', { defaultValue: 'Kameraya veya mikrofona erişilemedi.' }));
       }
-
-      localAudioTrackRef.current = audio;
-      localVideoTrackRef.current = video;
-      setHasLocalAudio(Boolean(audio));
-      setHasLocalVideo(Boolean(video));
+      await client.publish(tracks);
+      if (!isCurrent()) return { ok: false };
       setIsMicEnabled(Boolean(audio));
       setIsCamEnabled(Boolean(video));
-
-      const tracks = [audio, video].filter(Boolean) as (IMicrophoneAudioTrack | ICameraVideoTrack)[];
-      if (tracks.length) {
-        await client.publish(tracks);
-      }
       setViewerRole('host');
       setViewerStatus('playing');
       void syncRemoteAudio();
       return { ok: true };
     } catch (error) {
+      if (!isCurrent()) return { ok: false };
       console.error('Live publish failed', error);
       const message = String((error as { message?: string })?.message ?? '');
       const permissionDenied = /privilege|permission|unauthorized|not authorized|publish/i.test(message);
@@ -1332,21 +1326,12 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
       return;
     }
     if (viewerRole === 'host') return;
-    const nextMic = joinMicOn || joinCamOn ? joinMicOn : true;
-    const nextCam = joinMicOn || joinCamOn ? joinCamOn : true;
-    setJoinMicOn(nextMic);
-    setJoinCamOn(nextCam);
     setJoinError(null);
     setJoinFlow('setup');
     setCreateFlow('idle');
     setCreateError(null);
     setShowViewerControls(true);
-    await loadDevices();
-    await ensurePreviewTracks({
-      audio: nextMic,
-      video: nextCam,
-      target: 'preview',
-    });
+    await ensurePreviewTracks(mediaPreferencesRef.current);
   };
 
   const cancelJoinRequest = () => {
@@ -1362,20 +1347,11 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
       return;
     }
     if (isViewerOpen) return;
-    const nextMic = joinMicOn || joinCamOn ? joinMicOn : true;
-    const nextCam = joinMicOn || joinCamOn ? joinCamOn : true;
-    setJoinMicOn(nextMic);
-    setJoinCamOn(nextCam);
     setCreateError(null);
     setCreateFlow('setup');
     setJoinFlow('idle');
     setJoinError(null);
-    await loadDevices();
-    await ensurePreviewTracks({
-      audio: nextMic,
-      video: nextCam,
-      target: 'preview',
-    });
+    await ensurePreviewTracks(mediaPreferencesRef.current);
   };
 
   const cancelCreateSetup = () => {
@@ -1385,80 +1361,27 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
     stopLocalTracks();
   };
 
-  const toggleJoinMic = async () => {
-    const next = !joinMicOn;
-    setJoinMicOn(next);
-    if (!next) {
-      if (localAudioTrackRef.current) {
-        localAudioTrackRef.current.stop();
-        localAudioTrackRef.current.close();
-        localAudioTrackRef.current = null;
-        setHasLocalAudio(false);
-      }
-      return;
-    }
-    await ensurePreviewTracks({
-      audio: true,
-      video: joinCamOn,
-      forceAudio: true,
-      target: 'preview',
-    });
+  const toggleJoinMic = () => ensurePreviewTracks({ audio: !hasLocalAudio, video: hasLocalVideo });
+  const toggleJoinCam = () => ensurePreviewTracks({ audio: hasLocalAudio, video: !hasLocalVideo });
+
+  const handleMicChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    const micId = event.target.value;
+    setSelectedMicId(micId);
+    if (hasLocalAudio) void ensurePreviewTracks({ audio: true, video: hasLocalVideo, micId });
   };
 
-  const toggleJoinCam = async () => {
-    const next = !joinCamOn;
-    setJoinCamOn(next);
-    if (!next) {
-      if (localVideoTrackRef.current) {
-        localVideoTrackRef.current.stop();
-        localVideoTrackRef.current.close();
-        localVideoTrackRef.current = null;
-        setHasLocalVideo(false);
-      }
-      if (previewVideoRef.current) {
-        previewVideoRef.current.innerHTML = '';
-      }
-      return;
-    }
-    await ensurePreviewTracks({
-      audio: joinMicOn,
-      video: true,
-      forceVideo: true,
-      target: 'preview',
-    });
-  };
-
-  const handleMicChange = async (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const nextId = event.target.value;
-    setSelectedMicId(nextId);
-    if (joinMicOn) {
-      await ensurePreviewTracks({
-        audio: true,
-        video: joinCamOn,
-        forceAudio: true,
-        target: 'preview',
-        micId: nextId,
-      });
-    }
-  };
-
-  const handleCamChange = async (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const nextId = event.target.value;
-    setSelectedCamId(nextId);
-    if (joinCamOn) {
-      await ensurePreviewTracks({
-        audio: joinMicOn,
-        video: true,
-        forceVideo: true,
-        target: 'preview',
-        camId: nextId,
-      });
-    }
+  const handleCamChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    const camId = event.target.value;
+    setSelectedCamId(camId);
+    if (hasLocalVideo) void ensurePreviewTracks({ audio: hasLocalAudio, video: true, camId });
   };
 
   const checkJoinApproval = async () => {
     if (viewerRole === 'host') return;
+    window.clearTimeout(approvalTimerRef.current);
+    const session = mediaSessionRef.current;
     const result = await startPublishing();
+    if (session !== mediaSessionRef.current) return;
     if (result.ok) {
       setJoinFlow('idle');
       setJoinError(null);
@@ -1471,22 +1394,10 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
   };
 
   const sendJoinRequest = async () => {
-    if (!joinMicOn && !joinCamOn) {
-      setJoinError(t('live.viewer.join_request_need_device', { defaultValue: 'Mikrofon veya kameradan en az biri açık olmalı.' }));
-      return;
-    }
+    if (!canSubmitPreview) return;
+    const session = mediaSessionRef.current;
     setJoinError(null);
     setJoinFlow('requesting');
-    await ensurePreviewTracks({
-      audio: joinMicOn,
-      video: joinCamOn,
-      target: 'preview',
-    });
-    if (!localAudioTrackRef.current && !localVideoTrackRef.current) {
-      setJoinFlow('setup');
-      setJoinError(t('live.viewer.no_media', { defaultValue: 'Kameraya veya mikrofona erişilemedi.' }));
-      return;
-    }
     const broadcastId = activeBroadcast?.objectId ?? '';
     const provider = getBroadcastProvider(activeBroadcast);
     const clientId = streamClientIdRef.current || streamClientId;
@@ -1498,22 +1409,26 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
     try {
       await api.joinBroadcasts({ provider, broadcastId, streamClientId: clientId });
     } catch (error) {
+      if (session !== mediaSessionRef.current) return;
       console.error('Join request failed', error);
       setJoinFlow('setup');
       setJoinError(t('live.viewer.join_request_failed', { defaultValue: 'Katılım isteği gönderilemedi. Lütfen tekrar deneyin.' }));
       return;
     }
+    if (session !== mediaSessionRef.current) return;
     setJoinFlow('waiting');
-    setTimeout(() => {
-      void checkJoinApproval();
+    approvalTimerRef.current = window.setTimeout(() => {
+      if (session === mediaSessionRef.current) void checkJoinApproval();
     }, 900);
   };
 
   const openViewer = useCallback(async (broadcast: BroadcastItem, options?: { skipJoin?: boolean }) => {
     let target = broadcast;
+    const session = mediaSessionRef.current;
     if (isTokenNearExpiry(target)) {
       const updated = await loadBroadcasts('refresh');
       const fresh = updated.find((item) => item.objectId === target.objectId);
+      if (session !== mediaSessionRef.current) return;
       if (fresh) target = fresh;
     }
 
@@ -1535,14 +1450,10 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
     setJoinError(null);
     setCreateFlow('idle');
     setCreateError(null);
-    setJoinMicOn(true);
-    setJoinCamOn(true);
-    stopLocalTracks();
-    setViewerRole('audience');
-    setHasLocalAudio(false);
-    setHasLocalVideo(false);
-    setIsMicEnabled(false);
-    setIsCamEnabled(false);
+    if (!options?.skipJoin) {
+      mediaPreferencesRef.current = { audio: true, video: true };
+      stopLocalTracks();
+    }
 
     const joinToken = target?.viewerToken ?? target?.broadcasterToken ?? target?.token;
     if (!target?.objectId || !joinToken) {
@@ -1564,7 +1475,7 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
 
     if (options?.skipJoin) {
       setViewerStatus('waiting');
-      return;
+      return target;
     }
 
     try {
@@ -1618,14 +1529,14 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
         const updated = await loadBroadcasts('refresh');
         const fresh = updated.find((item) => item.objectId === target.objectId);
         const refreshedToken = fresh?.viewerToken ?? fresh?.broadcasterToken ?? fresh?.token;
-        if (refreshedToken) {
+        if (fresh?.objectId && refreshedToken) {
           try {
             const client = await ensureClient();
             if (client.connectionState !== 'DISCONNECTED') {
               await client.leave();
             }
             await client.setClientRole('audience');
-            const uid = await client.join(AGORA_APP_ID, fresh.objectId!, refreshedToken, 0);
+            const uid = await client.join(AGORA_APP_ID, fresh.objectId, refreshedToken, 0);
             setStreamClientIdSafe(uid);
             setActiveBroadcast(fresh);
             setViewerStatus('waiting');
@@ -1641,24 +1552,10 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
   }, [clearAudioRetry, clearRemoteAudio, ensureClient, loadBroadcasts, playPrimaryVideo, playRemoteAudio, setPrimaryUid, setStreamClientIdSafe, setViewerMutedSafe, stopAutoLike, stopLocalTracks, syncRemoteAudio, t, upsertRemoteUser]);
 
   const handleCreateBroadcast = async () => {
-    if (!joinMicOn && !joinCamOn) {
-      setCreateError(t('live.create.need_device', { defaultValue: 'Yayın açmak için mikrofon veya kamera gerekli.' }));
-      return;
-    }
-    const requestedMic = joinMicOn;
-    const requestedCam = joinCamOn;
+    if (!canSubmitPreview) return;
+    const session = mediaSessionRef.current;
     setCreateError(null);
     setCreateFlow('creating');
-    await ensurePreviewTracks({
-      audio: joinMicOn,
-      video: joinCamOn,
-      target: 'preview',
-    });
-    if (!localAudioTrackRef.current && !localVideoTrackRef.current) {
-      setCreateFlow('setup');
-      setCreateError(t('live.viewer.no_media', { defaultValue: 'Kameraya veya mikrofona erişilemedi.' }));
-      return;
-    }
 
     const preferredProvider = getBroadcastProvider(activeBroadcast || liveItems[0] || null);
     let created = null as BroadcastItem | null;
@@ -1667,8 +1564,10 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
         provider: preferredProvider,
         streamDescription: createDescription
       });
+      if (session !== mediaSessionRef.current) return;
       created = normalizeBroadcast(response);
     } catch (error) {
+      if (session !== mediaSessionRef.current) return;
       console.error('Create broadcast failed', error);
       setCreateFlow('setup');
       setCreateError(t('live.create.failed', { defaultValue: 'Yayın oluşturulamadı. Lütfen tekrar deneyin.' }));
@@ -1692,15 +1591,15 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
       return;
     }
 
-    setCreateFlow('idle');
+    const target = await openViewer(prepared, { skipJoin: true });
+    if (session !== mediaSessionRef.current) return;
     setCreateDescription('');
-    await openViewer(prepared, { skipJoin: true });
-    setJoinMicOn(requestedMic);
-    setJoinCamOn(requestedCam);
-    const publish = await startPublishing({ mic: requestedMic, cam: requestedCam });
-    if (!publish.ok && publish.reason) {
-      setViewerError(publish.reason);
+    if (!target) {
+      stopLocalTracks();
+      return;
     }
+    const publish = await startPublishing(target);
+    if (!publish.ok && session === mediaSessionRef.current) stopLocalTracks();
   };
 
   const closeViewer = async () => {
@@ -1934,7 +1833,7 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
             className={`fixed inset-0 z-[85] flex items-center justify-center p-4 ${theme === 'dark' ? 'bg-black/45' : 'bg-black/20'
               }`}
           >
-            <div className={`w-full max-w-xl rounded-3xl border p-6 shadow-2xl ${theme === 'dark' ? 'cv-card-surface-solid border-white/10 text-white' : 'border-white/70 bg-white text-slate-950'}`}>
+            <div role="dialog" aria-label={t('live.create.title')} className={`w-full max-w-xl max-h-full overflow-y-auto rounded-3xl p-4 sm:p-6 shadow-2xl ${theme === 'dark' ? 'cv-card-surface-solid border-white/10 text-white' : 'border-white/70 bg-white text-slate-950'}`}>
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div>
                   <p className="text-sm font-semibold">
@@ -1945,8 +1844,9 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                   </p>
                 </div>
                 <button
+                  aria-label={t('app.close')}
                   onClick={cancelCreateSetup}
-                  className={`w-9 h-9 rounded-full flex items-center justify-center ${theme === 'dark'
+                  className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center ${theme === 'dark'
                       ? 'bg-white/10 hover:bg-white/20'
                       : 'bg-black/5 hover:bg-black/10'
                     }`}
@@ -1956,7 +1856,7 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
               </div>
 
               <div className="space-y-4">
-                <label className={`text-[0.765rem] flex flex-col gap-1 ${theme === 'dark' ? 'text-white/70' : 'text-gray-500'}`}>
+                <label className={`text-[0.765rem] min-w-0 flex flex-col gap-1 ${theme === 'dark' ? 'text-white/70' : 'text-gray-500'}`}>
                   {t('live.create.description_label', { defaultValue: 'Yayın açıklaması' })}
                   <input
                     value={createDescription}
@@ -1972,13 +1872,13 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                 <div className={`relative aspect-video rounded-2xl overflow-hidden border ${theme === 'dark' ? 'border-white/10 bg-black/60' : 'border-black/10 bg-black/5'
                   }`}>
                   <div ref={previewVideoRef} className="absolute inset-0" />
-                  {!joinCamOn && (
+                  {!hasLocalVideo && previewStatus !== 'pending' && (
                     <div className={`absolute inset-0 flex items-center justify-center text-xs ${theme === 'dark' ? 'text-white/70' : 'text-gray-500'
                       }`}>
                       {t('live.viewer.camera_off', { defaultValue: 'Kamera kapalı' })}
                     </div>
                   )}
-                  {joinCamOn && !hasLocalVideo && (
+                  {previewStatus === 'pending' && !hasLocalVideo && (
                     <div className={`absolute inset-0 flex items-center justify-center text-xs ${theme === 'dark' ? 'text-white/70' : 'text-gray-500'
                       }`}>
                       {t('live.viewer.preview', { defaultValue: 'Önizleme hazırlanıyor...' })}
@@ -1989,7 +1889,8 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={toggleJoinCam}
-                    className={`h-10 rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all ${joinCamOn
+                    disabled={previewBusy}
+                    className={`min-h-11 rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-60 ${hasLocalVideo
                         ? theme === 'dark'
                           ? 'bg-white text-black'
                           : 'bg-black text-white'
@@ -1998,14 +1899,15 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                           : 'bg-black/5 text-gray-600'
                       }`}
                   >
-                    {joinCamOn ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
-                    {joinCamOn
+                    {hasLocalVideo ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
+                    {hasLocalVideo
                       ? t('live.viewer.camera_on', { defaultValue: 'Kamera açık' })
                       : t('live.viewer.camera_off', { defaultValue: 'Kamera kapalı' })}
                   </button>
                   <button
                     onClick={toggleJoinMic}
-                    className={`h-10 rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all ${joinMicOn
+                    disabled={previewBusy}
+                    className={`min-h-11 rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-60 ${hasLocalAudio
                         ? theme === 'dark'
                           ? 'bg-white text-black'
                           : 'bg-black text-white'
@@ -2014,21 +1916,21 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                           : 'bg-black/5 text-gray-600'
                       }`}
                   >
-                    {joinMicOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
-                    {joinMicOn
+                    {hasLocalAudio ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+                    {hasLocalAudio
                       ? t('live.viewer.mic_on', { defaultValue: 'Mikrofon açık' })
                       : t('live.viewer.mic_off', { defaultValue: 'Mikrofon kapalı' })}
                   </button>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className={`text-[0.765rem] flex flex-col gap-1 ${theme === 'dark' ? 'text-white/70' : 'text-gray-500'}`}>
+                  <label className={`text-[0.765rem] min-w-0 flex flex-col gap-1 ${theme === 'dark' ? 'text-white/70' : 'text-gray-500'}`}>
                     {t('live.viewer.device_camera', { defaultValue: 'Kamera' })}
                     <select
                       value={selectedCamId}
                       onChange={handleCamChange}
-                      disabled={!availableCams.length}
-                      className={`h-9 rounded-xl border px-3 text-xs focus:outline-none disabled:opacity-40 ${theme === 'dark'
+                      disabled={previewBusy || !availableCams.length}
+                      className={`min-h-11 min-w-0 rounded-xl border px-3 text-xs focus:outline-none disabled:opacity-40 ${theme === 'dark'
                           ? 'bg-white/5 border-white/10 text-white focus:border-white/40'
                           : 'bg-black/5 border-black/10 text-gray-900 focus:border-black/40'
                         }`}
@@ -2046,13 +1948,13 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                       )}
                     </select>
                   </label>
-                  <label className={`text-[0.765rem] flex flex-col gap-1 ${theme === 'dark' ? 'text-white/70' : 'text-gray-500'}`}>
+                  <label className={`text-[0.765rem] min-w-0 flex flex-col gap-1 ${theme === 'dark' ? 'text-white/70' : 'text-gray-500'}`}>
                     {t('live.viewer.device_microphone', { defaultValue: 'Mikrofon' })}
                     <select
                       value={selectedMicId}
                       onChange={handleMicChange}
-                      disabled={!availableMics.length}
-                      className={`h-9 rounded-xl border px-3 text-xs focus:outline-none disabled:opacity-40 ${theme === 'dark'
+                      disabled={previewBusy || !availableMics.length}
+                      className={`min-h-11 min-w-0 rounded-xl border px-3 text-xs focus:outline-none disabled:opacity-40 ${theme === 'dark'
                           ? 'bg-white/5 border-white/10 text-white focus:border-white/40'
                           : 'bg-black/5 border-black/10 text-gray-900 focus:border-black/40'
                         }`}
@@ -2072,12 +1974,14 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                   </label>
                 </div>
 
-                {createError && <p className="text-xs text-rose-300">{createError}</p>}
+                {(createError || previewError) && (
+                  <p role="alert" className={`text-xs ${theme === 'dark' ? 'text-rose-300' : 'text-rose-700'}`}>{createError || previewError}</p>
+                )}
 
                 <div className="flex flex-col sm:flex-row gap-2">
                   <button
                     onClick={cancelCreateSetup}
-                    className={`h-10 flex-1 rounded-full border text-xs font-semibold transition ${theme === 'dark'
+                    className={`min-h-11 flex-1 rounded-full border text-xs font-semibold transition ${theme === 'dark'
                         ? 'border-white/15 text-white/80 hover:bg-white/10'
                         : 'border-black/10 text-gray-700 hover:bg-black/5'
                       }`}
@@ -2086,8 +1990,8 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                   </button>
                   <button
                     onClick={handleCreateBroadcast}
-                    disabled={createFlow === 'creating'}
-                    className={`h-10 flex-1 rounded-full text-xs font-semibold transition disabled:opacity-60 ${theme === 'dark'
+                    disabled={!canSubmitPreview}
+                    className={`min-h-11 flex-1 rounded-full text-xs font-semibold transition disabled:opacity-60 ${theme === 'dark'
                         ? 'bg-white text-black hover:bg-white/90'
                         : 'bg-black text-white hover:bg-black/90'
                       }`}
@@ -2218,6 +2122,7 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                           {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                         </button>
                         <button
+                          aria-label={t('live.viewer.exit')}
                           onClick={closeViewer}
                           className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
                         >
@@ -2341,7 +2246,7 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                       }`}
                     onClick={(event) => event.stopPropagation()}
                   >
-                    <div className={`w-full max-w-xl rounded-3xl border p-6 shadow-2xl ${theme === 'dark' ? 'cv-card-surface-solid border-white/10 text-white' : 'border-white/70 bg-white text-slate-950'}`}>
+                    <div role="dialog" aria-label={t('live.viewer.join_request_title')} className={`w-full max-w-xl max-h-full overflow-y-auto rounded-3xl p-4 sm:p-6 shadow-2xl ${theme === 'dark' ? 'cv-card-surface-solid border-white/10 text-white' : 'border-white/70 bg-white text-slate-950'}`}>
                       <div className="flex items-start justify-between gap-4 mb-4">
                         <div>
                           <p className="text-sm font-semibold">
@@ -2352,8 +2257,9 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                           </p>
                         </div>
                         <button
+                          aria-label={t('app.close')}
                           onClick={cancelJoinRequest}
-                          className={`w-9 h-9 rounded-full flex items-center justify-center ${theme === 'dark'
+                          className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center ${theme === 'dark'
                               ? 'bg-white/10 hover:bg-white/20'
                               : 'bg-black/5 hover:bg-black/10'
                             }`}
@@ -2367,12 +2273,12 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                           <div className={`relative aspect-video rounded-2xl overflow-hidden border ${theme === 'dark' ? 'border-white/10 bg-black/60' : 'border-black/10 bg-black/5'
                             }`}>
                             <div ref={previewVideoRef} className="absolute inset-0" />
-                            {!joinCamOn && (
+                            {!hasLocalVideo && previewStatus !== 'pending' && (
                               <div className="absolute inset-0 flex items-center justify-center text-xs text-white/70">
                                 {t('live.viewer.camera_off', { defaultValue: 'Kamera kapalı' })}
                               </div>
                             )}
-                            {joinCamOn && !hasLocalVideo && (
+                            {previewStatus === 'pending' && !hasLocalVideo && (
                               <div className="absolute inset-0 flex items-center justify-center text-xs text-white/70">
                                 {t('live.viewer.preview', { defaultValue: 'Önizleme hazırlanıyor...' })}
                               </div>
@@ -2382,34 +2288,36 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                           <div className="grid grid-cols-2 gap-2">
                             <button
                               onClick={toggleJoinCam}
-                              className={`h-10 rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all ${joinCamOn ? 'bg-white text-black' : 'bg-white/10 text-white/70'
+                              disabled={previewBusy}
+                              className={`min-h-11 rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-60 ${hasLocalVideo ? 'bg-white text-black' : 'bg-white/10 text-white/70'
                                 }`}
                             >
-                              {joinCamOn ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
-                              {joinCamOn
+                              {hasLocalVideo ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
+                              {hasLocalVideo
                                 ? t('live.viewer.camera_on', { defaultValue: 'Kamera açık' })
                                 : t('live.viewer.camera_off', { defaultValue: 'Kamera kapalı' })}
                             </button>
                             <button
                               onClick={toggleJoinMic}
-                              className={`h-10 rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all ${joinMicOn ? 'bg-white text-black' : 'bg-white/10 text-white/70'
+                              disabled={previewBusy}
+                              className={`min-h-11 rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-60 ${hasLocalAudio ? 'bg-white text-black' : 'bg-white/10 text-white/70'
                                 }`}
                             >
-                              {joinMicOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
-                              {joinMicOn
+                              {hasLocalAudio ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+                              {hasLocalAudio
                                 ? t('live.viewer.mic_on', { defaultValue: 'Mikrofon açık' })
                                 : t('live.viewer.mic_off', { defaultValue: 'Mikrofon kapalı' })}
                             </button>
                           </div>
 
                           <div className="grid gap-3 sm:grid-cols-2">
-                            <label className="text-[0.765rem] flex flex-col gap-1 text-white/70">
+                            <label className="text-[0.765rem] min-w-0 flex flex-col gap-1 text-white/70">
                               {t('live.viewer.device_camera', { defaultValue: 'Kamera' })}
                               <select
                                 value={selectedCamId}
                                 onChange={handleCamChange}
-                                disabled={!availableCams.length}
-                                className="h-9 rounded-xl border px-3 text-xs focus:outline-none disabled:opacity-40 bg-white/5 border-white/10 text-white focus:border-white/40"
+                                disabled={previewBusy || !availableCams.length}
+                                className="min-h-11 min-w-0 rounded-xl border px-3 text-xs focus:outline-none disabled:opacity-40 bg-white/5 border-white/10 text-white focus:border-white/40"
                               >
                                 {availableCams.length ? (
                                   availableCams.map((cam, idx) => (
@@ -2424,13 +2332,13 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                                 )}
                               </select>
                             </label>
-                            <label className="text-[0.765rem] flex flex-col gap-1 text-white/70">
+                            <label className="text-[0.765rem] min-w-0 flex flex-col gap-1 text-white/70">
                               {t('live.viewer.device_microphone', { defaultValue: 'Mikrofon' })}
                               <select
                                 value={selectedMicId}
                                 onChange={handleMicChange}
-                                disabled={!availableMics.length}
-                                className="h-9 rounded-xl border px-3 text-xs focus:outline-none disabled:opacity-40 bg-white/5 border-white/10 text-white focus:border-white/40"
+                                disabled={previewBusy || !availableMics.length}
+                                className="min-h-11 min-w-0 rounded-xl border px-3 text-xs focus:outline-none disabled:opacity-40 bg-white/5 border-white/10 text-white focus:border-white/40"
                               >
                                 {availableMics.length ? (
                                   availableMics.map((mic, idx) => (
@@ -2447,18 +2355,21 @@ export const LiveTab: React.FC<{ theme: 'dark' | 'light'; headerVariant?: 'tab' 
                             </label>
                           </div>
 
-                          {joinError && <p className="text-xs text-rose-300">{joinError}</p>}
+                          {(joinError || previewError) && (
+                            <p role="alert" className={`text-xs ${theme === 'dark' ? 'text-rose-300' : 'text-rose-700'}`}>{joinError || previewError}</p>
+                          )}
 
                           <div className="flex flex-col sm:flex-row gap-2">
                             <button
                               onClick={cancelJoinRequest}
-                              className="h-10 flex-1 rounded-full border text-xs font-semibold transition border-white/15 text-white/80 hover:bg-white/10"
+                              className="min-h-11 flex-1 rounded-full border text-xs font-semibold transition border-white/15 text-white/80 hover:bg-white/10"
                             >
                               {t('live.viewer.join_request_cancel', { defaultValue: 'Vazgeç' })}
                             </button>
                             <button
                               onClick={sendJoinRequest}
-                              className="h-10 flex-1 rounded-full text-xs font-semibold transition bg-white text-black hover:bg-white/90"
+                              disabled={!canSubmitPreview}
+                              className="min-h-11 flex-1 rounded-full text-xs font-semibold transition bg-white text-black hover:bg-white/90 disabled:opacity-60"
                             >
                               {t('live.viewer.join_request_send', { defaultValue: 'İstek gönder' })}
                             </button>

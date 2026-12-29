@@ -1,5 +1,4 @@
 import React, { useState, useRef, useTransition, useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { ArrowRight, ArrowLeft, User, Heart, Shield, Globe, Check } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -7,7 +6,8 @@ import { useApp } from '../../contexts/AppContext';
 import { api, getCurrentAppDomain } from '../../services/api';
 import { useTranslation } from 'react-i18next';
 import { RECAPTCHA_SITE_KEY } from '../../appSettings';
-import { canUseBrowserNotifications, getRuntimeRegistrationURL, openExternalUrl } from '../../platform/runtime';
+import { validNewPassword } from '@/services/browserSession';
+import { getRuntimeRegistrationURL, openExternalUrl } from '../../platform/runtime';
 import ReCAPTCHA from 'react-google-recaptcha';
 import LanguageSelectorModal, { getLanguageFlagDisplay } from '../../components/ui/LanguageSelector';
 import { DEFAULT_APP_NAME } from '../../constants/constants';
@@ -37,7 +37,8 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
   const [isLanguageSelectorOpen, setIsLanguageSelectorOpen] = useState(false);
   const [languageFlagFailed, setLanguageFlagFailed] = useState(false);
   const externalRegistrationURL = getRuntimeRegistrationURL();
-  const captchaEnabled = isFeatureEnabled('captcha_enabled');
+  const captchaEnabled = data?.registration_captcha?.enabled ?? isFeatureEnabled('captcha_enabled');
+  const siteKey = data?.registration_captcha?.site_key || RECAPTCHA_SITE_KEY;
   const registrationFinalStep = captchaEnabled ? 3 : 2;
 
   useEffect(() => {
@@ -73,47 +74,24 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
     setLanguageFlagFailed(false);
   }, [selectedFlag.emoji, selectedFlag.src]);
 
-  // Track notification permission
-  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | null>(null);
-
-
-  const requestNotificationPermission = async () => {
-    if (!canUseBrowserNotifications()) {
-      return;
-    }
-
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      if (Notification.permission === 'default') {
-        const perm = await Notification.requestPermission();
-        setNotificationPermission(perm);
-        console.log('Permission result:', perm);
-      } else {
-        setNotificationPermission(Notification.permission);
-        console.log('Existing permission:', Notification.permission);
-      }
-    }
-  };
-
+  const [accepted, setAccepted] = useState(false);
+  const submission = useRef(0);
+  const pending = useRef(false);
+  useEffect(() => {
+    setAccepted(false);
+    pending.current = false;
+    return () => { submission.current += 1; };
+  }, [isOpen]);
 
   const [formData, setFormData] = useState<{
-    name: string;
     nickname: string;
     password: string;
     confirmPassword: string;
-    birthDate: string;
-    day: string;
-    month: string;
-    year: string;
     referralCode: string;
   }>({
-    name: '',
     nickname: '',
     password: '',
     confirmPassword: '',
-    birthDate: '',
-    day: '',
-    month: '',
-    year: '',
     referralCode: ''
   });
 
@@ -171,6 +149,8 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
   ];
 
   const handleNext = () => {
+    if (!isOpen || pending.current || !canProceed()) return;
+    const attempt = ++submission.current;
     if (currentStep === 0) {
       if (authMode === 'login') {
         setCurrentStep(1); // login-form
@@ -184,25 +164,39 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
         password: formData.password
       };
 
+      pending.current = true;
       startTransition(async () => {
         try {
           const response = await api.handleLogin(loginData);
+          if (attempt !== submission.current) return;
           login(response.token, response.user);
           onClose();
         } catch (err: any) {
+          if (attempt !== submission.current) return;
           const message = err.response?.data?.message ?? err.response?.message;
           setError(typeof message === 'string' ? message : t('login_error'));
+        } finally {
+          if (attempt === submission.current) pending.current = false;
         }
       });
     } else if (currentStep === 2 && authMode === 'register' && captchaEnabled) {
-      setCurrentStep(3); // captcha step
+      if (!/^[a-zA-Z0-9_-]{10,128}$/.test(siteKey)) {
+        setError(t('captcha_error'));
+        return;
+      }
+      setCurrentStep(3);
     } else if (currentStep === registrationFinalStep && authMode === 'register') {
       if (captchaEnabled && !recaptchaToken) {
         setError(t('captcha_required', { defaultValue: 'Please complete the reCAPTCHA verification' }));
         return;
       }
 
+      if (!accepted || !validNewPassword(formData.password)) {
+        setCurrentStep(2);
+        return;
+      }
       const user = {
+        adult_consent: 'true',
         name: formData.nickname,
         nickname: formData.nickname,
         password: formData.password,
@@ -212,12 +206,15 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
       };
 
       setError('');
+      pending.current = true;
       startTransition(async () => {
         try {
           const response = await api.handleRegister(user);
+          if (attempt !== submission.current) return;
           login(response.token, response.user);
           onClose();
         } catch (err: any) {
+          if (attempt !== submission.current) return;
           const message = err.response?.data?.message ?? err.response?.message;
           setError(typeof message === 'string' ? message : t('register_error'));
           // Reset captcha on error
@@ -225,6 +222,8 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
             recaptchaRef.current.reset();
           }
           setRecaptchaToken(null);
+        } finally {
+          if (attempt === submission.current) pending.current = false;
         }
       });
     }
@@ -267,7 +266,7 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
   const getNicknameError = (nickname: string): string => {
     if (nickname.length === 0) return '';
     if (nickname.length < 3) return t('nickname_too_short', { defaultValue: 'Username must be at least 3 characters.' });
-    if (!NICKNAME_REGEX.test(nickname)) return t('nickname_invalid_chars', { defaultValue: 'Username can only contain letters, numbers, and underscores (_).' });
+    if (nickname.length > 30 || !NICKNAME_REGEX.test(nickname)) return t('nickname_invalid_chars', { defaultValue: 'Username can only contain letters, numbers, and underscores (_).' });
     return '';
   };
 
@@ -309,15 +308,14 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
         return formData.nickname.trim() !== '' && formData.password.trim() !== '';
       case 'nickname': {
         const nicknameValid =
-          formData.nickname.trim().length >= 3 &&
+          formData.nickname.trim().length >= 3 && formData.nickname.trim().length <= 30 &&
           NICKNAME_REGEX.test(formData.nickname.trim());
-        return nicknameValid &&
-          formData.password.trim() !== '' &&
+        return nicknameValid && accepted && validNewPassword(formData.password) &&
           formData.confirmPassword.trim() !== '' &&
           formData.password === formData.confirmPassword;
       }
       case 'captcha':
-        return !!recaptchaToken;
+        return accepted && !!recaptchaToken;
       default:
         return false;
     }
@@ -379,7 +377,7 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
             <FormField label={t('nickname')} error={getNicknameError(formData.nickname)} hint={t('nickname_hint')}>
               <input type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder={t('placeholder_nickname')} value={formData.nickname} onChange={event => handleNicknameChange(event.target.value)} className={inputClass} />
             </FormField>
-            <FormField label={t('password')}>
+            <FormField label={t('password')} hint={t('password_length')} error={formData.password && !validNewPassword(formData.password) ? t('password_length') : undefined}>
               <input type="password" autoComplete="new-password" placeholder={t('placeholder_password')} value={formData.password} onChange={event => updateFormData('password', event.target.value)} className={inputClass} />
             </FormField>
             <FormField label={t('confirm_password')} error={formData.confirmPassword && formData.password !== formData.confirmPassword ? t('passwords_not_match') : undefined}>
@@ -388,29 +386,11 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
             <FormField label={t('referral_code')} hint={t('referral_hint')}>
               <input type="text" placeholder={t('placeholder_referral_code')} value={formData.referralCode} onChange={event => updateFormData('referralCode', event.target.value)} className={inputClass} />
             </FormField>
-          </div>
-        );
-
-      case 'notifications':
-        return (
-          <div className="space-y-4">
-            <div className="text-center">
-              <p className={`${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>{t('current_status')}: {notificationPermission ?? 'unknown'}</p>
-            </div>
-            <motion.button
-              onClick={() => {
-                requestNotificationPermission()
-              }}
-              className={`w-full px-6 py-4 rounded-2xl font-semibold text-lg transition-all duration-200 ${theme === 'dark'
-                ? 'bg-yellow-500 text-black hover:bg-yellow-400'
-                : 'bg-yellow-500 text-black hover:bg-yellow-600'
-                }`}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              {t('enable_notifications')}
-            </motion.button>
-            <p className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-500'}`}>{t('change_later')}</p>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+              <input type="checkbox" className="size-5 shrink-0" checked={accepted} disabled={isPending}
+                onChange={event => setAccepted(event.target.checked)} />
+              <span>{t('adult_consent')}</span>
+            </label>
           </div>
         );
       case 'captcha':
@@ -420,7 +400,7 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
             <div className="flex justify-center">
               <ReCAPTCHA
                 ref={recaptchaRef}
-                sitekey={RECAPTCHA_SITE_KEY}
+                sitekey={siteKey}
                 size="normal"
                 hl={getLanguageTag(i18n.language)}
                 onChange={(token) => {
@@ -458,7 +438,7 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
   const actions = (
     <div className="cv-auth-actions">
       {currentStep > 0 && (
-        <button type="button" onClick={handleBack} aria-label={t('back')} className="cv-auth-back">
+        <button type="button" onClick={handleBack} disabled={isPending} aria-label={t('back')} className="cv-auth-back">
           <ArrowLeft aria-hidden="true" /><span>{t('back')}</span>
         </button>
       )}
@@ -485,7 +465,7 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
           {Array.from({length: getTotalSteps()}, (_, index) => <span key={index} data-complete={index <= getCurrentStepIndex()} />)}
         </div>
       )}
-      <div className="cv-auth-fields" onKeyDown={event => { if (event.key === 'Enter' && (currentStep === 1 || currentStep === 2) && canProceed() && !isPending) { event.preventDefault(); handleNext(); } }}>
+      <div className="cv-auth-fields" onKeyDown={event => { if (!event.nativeEvent.isComposing && event.key === 'Enter' && (currentStep === 1 || currentStep === 2) && canProceed() && !isPending) { event.preventDefault(); handleNext(); } }}>
         {renderFormField()}
       </div>
       {error && <p role="alert" className="cv-auth-error">{error}</p>}

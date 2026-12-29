@@ -1,6 +1,5 @@
 import { defaultServiceServerId, serviceURL } from "../appSettings";
-import { DEFAULT_AVATAR_URL, PLACE_AVATAR_URL } from "../constants/constants";
-import { pickSeededColorsString } from "./colors";
+import { resolvePublicAssetUrl } from "../platform/runtime";
 
 // helpers/safeUrl.ts
 export function buildSafeURL(
@@ -35,94 +34,48 @@ export function buildSafeURL(
   }
   
 
-export function generatePlaceImage(seed : unknown) : string{
-  const safeSeed = String(seed ?? 'guest');
-  const randColor = pickSeededColorsString(safeSeed, 3);
-  return `${PLACE_AVATAR_URL}${encodeURIComponent(safeSeed)}&backgroundColor=${randColor}&backgroundType=gradientLinear,solid`;
+// Missing artwork must not send profile IDs, account names or places to
+// a third-party avatar service. Use assets shipped with this app.
+export function generatePlaceImage(_seed?: unknown): string {
+  return resolvePublicAssetUrl('/images/icons/dott/nav-places.avif');
 }
 
-
-export function generateFallbackImage(seed : unknown) : string{
-  const safeSeed = String(seed ?? 'guest');
-  const randColor = pickSeededColorsString(safeSeed, 3);
-  return `${DEFAULT_AVATAR_URL}${encodeURIComponent(safeSeed)}&backgroundColor=${randColor}&backgroundType=gradientLinear,solid`;
+export function generateFallbackImage(_seed?: unknown): string {
+  return resolvePublicAssetUrl('/images/icons/dott/nav-profile.avif');
 }
 
-export function getSafeImageURL(
-    attachment: unknown,
-    variant: string = "small"
-  ): string | null {
-    const serviceURI = serviceURL[defaultServiceServerId]
+type ImageSource = {
+  url?: unknown;
+  variants?: Partial<Record<'image' | 'video', Record<string, { url?: unknown }>>>;
+};
+
+export function getSafeImageURL(attachment: unknown, variant = 'small'): string | null {
+  if (!attachment || (typeof attachment !== 'object' && typeof attachment !== 'string')) return null;
+  const media = attachment as ImageSource & { file?: ImageSource };
+  const candidates = typeof attachment === 'string' ? [attachment] : [
+    media.file?.variants?.image?.[variant]?.url,
+    media.variants?.image?.[variant]?.url,
+    media.file?.variants?.video?.[variant]?.url,
+    media.variants?.video?.[variant]?.url,
+    media.file?.url,
+    media.url,
+  ];
+  for (const path of candidates) {
+    if (typeof path !== 'string' || !path.trim()) continue;
     try {
-      // Try multiple path structures:
-      // 1. attachment.file.variants.image[variant].url (for nested file structure like avatar/cover)
-      // 2. attachment.variants.image[variant].url (for direct file structure like media)
-      // 3. attachment.file.variants.video[variant].url (for video files)
-      // 4. attachment.variants.video[variant].url (for direct video structure)
-      const path = attachment?.file?.variants?.image?.[variant]?.url ||
-                 attachment?.variants?.image?.[variant]?.url ||
-                 attachment?.file?.variants?.video?.[variant]?.url ||
-                 attachment?.variants?.video?.[variant]?.url ||
-                 attachment?.file?.url ||
-                 attachment?.url;
-      
-      if (!path) return null;
-  
-      // Eğer path mutlak değilse base URL ile birleştir
-      const url = path.startsWith("http") ? new URL(path) : new URL(path, serviceURI);
-  
-      // Sadece http veya https izin ver
-      if (!["https:", "http:"].includes(url.protocol)) {
-        return null;
-      }
-
-      return url.href.toString();
-      
+      const url = new URL(path, serviceURL[defaultServiceServerId]);
+      if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url.href;
     } catch {
-      return null;
+      // A missing or malformed thumbnail can still have a valid original.
     }
-
   }
+  return null;
+}
 
-export function getSafeImageURLEx(
-    publicId : unknown,
-    attachment: unknown,
-    variant: string = "small"
-  ): string | null {
-    const serviceURI = serviceURL[defaultServiceServerId]
-    try {
-      // Try multiple path structures:
-      // 1. attachment.file.variants.image[variant].url (for nested file structure like avatar/cover)
-      // 2. attachment.variants.image[variant].url (for direct file structure like media)
-      // 3. attachment.file.variants.video[variant].url (for video files)
-      // 4. attachment.variants.video[variant].url (for direct video structure)
-      const path = attachment?.file?.variants?.image?.[variant]?.url ||
-                 attachment?.variants?.image?.[variant]?.url ||
-                 attachment?.file?.variants?.video?.[variant]?.url ||
-                 attachment?.variants?.video?.[variant]?.url ||
-                 attachment?.file?.url ||
-                 attachment?.url;
-      
-      if (!path) {
-        return generateFallbackImage(publicId)
-      };
-  
-      // Eğer path mutlak değilse base URL ile birleştir
-      const url = path.startsWith("http") ? new URL(path) : new URL(path, serviceURI);
-  
-      // Sadece http veya https izin ver
-      if (!["https:", "http:"].includes(url.protocol)) {
-           return generateFallbackImage(publicId)
-      }
+export function getSafeImageURLEx(publicId: unknown, attachment: unknown, variant = 'small'): string {
+  return getSafeImageURL(attachment, variant) ?? generateFallbackImage(publicId);
+}
 
-      return url.href.toString();
-      
-    } catch {
-         return generateFallbackImage(publicId)
-    }
-
-  }
-  
   export function getImageURL(attachment: unknown, variant: string = "small"): string | null {
     return getSafeImageURL(attachment, variant);
   }
@@ -145,23 +98,18 @@ export function formatLastSeen(lastOnline: string): string {
   return 'Recently active';
 }
 
-export function calculateAge(dateOfBirth: string): number | string {
-  const birthDate = new Date(dateOfBirth);
-  if (isNaN(birthDate.getTime())) {
-    return '-';
-  }
-
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const monthDiff = today.getMonth() - birthDate.getMonth();
-
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
-  }
-
-  return age;
+// Read the privacy-preserving years field, with a date fallback for older servers.
+export function profileAge(user: { age?: unknown; date_of_birth?: unknown }, today = new Date()): number | null {
+  const supplied = Number(user.age);
+  if (Number.isInteger(supplied) && supplied >= 18) return supplied;
+  if (typeof user.date_of_birth !== 'string') return null;
+  const value = user.date_of_birth.split('T')[0];
+  const birth = new Date(value);
+  if (!Number.isFinite(birth.getTime()) || birth.toISOString().slice(0, 10) !== value) return null;
+  const age = today.getUTCFullYear() - birth.getUTCFullYear() -
+    Number(today.toISOString().slice(5, 10) < value.slice(5, 10));
+  return age >= 18 ? age : null;
 }
-
 
 export function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -178,18 +126,13 @@ export function urlBase64ToUint8Array(base64String: string) {
 
 export const random = (min: number, max: number): number => Math.random() * (max - min) + min;
 
-export const getLocalizedContent = (contentObj: Record<string, unknown> | undefined, languageCode: string): unknown => {
-  if (!contentObj) return "";
-
-  // Önce istenen dilde içerik var mı kontrol et
-  if (contentObj[languageCode]) return contentObj[languageCode];
-
-  // Yoksa ilk bulunan değeri döndür
-  const values = Object.values(contentObj);
-  if (values.length > 0) return values[0];
-
-  return "";
-}
+export const getLocalizedContent = (content: unknown, languageCode: string): string => {
+  if (typeof content === 'string') return content;
+  if (!content || typeof content !== 'object') return '';
+  const localized = content as Record<string, unknown>;
+  const values = [localized[languageCode], localized[languageCode.split('-')[0]], ...Object.values(localized)];
+  return values.find((value): value is string => typeof value === 'string' && value.trim() !== '') ?? '';
+};
 
 const HTML_BLOCK_TAGS = /<\/(?:p|div|li|blockquote|h[1-6]|section|article|header|footer|ul|ol)>/gi;
 const HTML_BREAK_TAGS = /<(?:br|hr)\s*\/?>/gi;

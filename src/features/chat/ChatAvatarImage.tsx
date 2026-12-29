@@ -1,3 +1,4 @@
+import { currentCredential } from '@/services/browserSession'
 import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
 import { serviceURL } from '@/appSettings';
 
@@ -8,7 +9,7 @@ export default function ChatAvatarImage({ src, protectedMedia = false, ...props 
   const placeholderRef = useRef<HTMLSpanElement>(null);
   // Account credentials may only be sent to this application's configured API origins.
   const isApiImage = !!(protectedMedia && src && serviceURL.some(base => {
-    try { return new URL(base).origin === new URL(src, location.origin).origin; } catch { return false; }
+    try { const address = new URL(src, location.origin); return address.pathname.startsWith('/static/uploads/') && new URL(base).origin === address.origin; } catch { return false; }
   }));
   // Native lazy loading only covers the <img>, which has no URL until the authenticated fetch finishes.
   const deferFetch = isApiImage && props.loading === 'lazy' && typeof IntersectionObserver !== 'undefined' && !nearViewport;
@@ -29,9 +30,9 @@ export default function ChatAvatarImage({ src, protectedMedia = false, ...props 
     if (!isApiImage || !src || deferFetch) return;
     const address = new URL(src, location.origin);
     const controller = new AbortController(); let objectUrl: string | undefined;
-    const token = localStorage.getItem('authToken');
+    const token = currentCredential().token;
     const authorization = token ? /^Bearer /i.test(token) ? token : `Bearer ${token}` : '';
-    void fetch(address.href, { headers: authorization ? { Authorization: authorization } : {}, signal: controller.signal }).then(async response => {
+    void fetch(address.href, { headers: authorization ? { Authorization: authorization } : {}, signal: controller.signal, cache: 'no-store' }).then(async response => {
       if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) throw new Error('Image unavailable');
       const blob = await response.blob();
       if (controller.signal.aborted) return;

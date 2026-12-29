@@ -8,6 +8,7 @@ import Switch from '@/components/ui/Switch';
 import { useSocket } from '@/contexts/SocketContext';
 import TelegramIcon from '@/features/chat/TelegramIcon';
 import ChatAvatarImage from '@/features/chat/ChatAvatarImage';
+import { getSafeImageURL } from '@/helpers/helpers';
 import { socialApi, type Photo, type PhotoAccess, type AccessRequest } from './socialApi';
 import ContentPanel from '@/components/ui/ContentPanel';
 import PhotoUploadSheet from './PhotoUploadSheet';
@@ -15,7 +16,8 @@ import LottieAnimation from '@/features/animations/LottieAnimation';
 
 const Grid = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(function Grid(props, ref) { return <div {...props} ref={ref} className="cv-profile-photo-grid" />; });
 const GridItem = (props: HTMLAttributes<HTMLDivElement>) => <div {...props} className="cv-profile-photo-cell" />;
-const photoURL = (photo: Photo) => photo.file.variants?.image?.medium?.url || photo.file.variants?.image?.thumbnail?.url || photo.file.url;
+const photoURL = (photo: Photo) =>
+  getSafeImageURL(photo.file.variants?.image?.medium?.url) ?? getSafeImageURL(photo, 'thumbnail') ?? undefined;
 const gridComponents = { List: Grid, Item: GridItem };
 
 /** A measured, bounded grid: empty albums never reserve a full modal of blank space. */

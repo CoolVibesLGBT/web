@@ -15,6 +15,13 @@ import AuthWizard from '@/features/auth/AuthWizard'
 import './LandingPage.css'
 import './LegalScreen.css'
 
+const contacts = [
+  ['help', 'support@coolvibes.gay'],
+  ['about', 'hello@coolvibes.gay'],
+  ['privacy', 'privacy@coolvibes.gay'],
+  ['accessibility', 'accessibility@coolvibes.gay'],
+] as const
+
 const entries = Object.entries(LEGAL_PAGES) as [
   LegalPage,
   (typeof LEGAL_PAGES)[LegalPage],
@@ -29,7 +36,8 @@ export default function LegalScreen() {
   const rootRef = useRef<HTMLDivElement>(null)
   const [languageOpen, setLanguageOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
-  const requestedPage = location.pathname.match(/^\/legal\/([^/]+)\/?$/)?.[1]
+  const isContact = /^\/(?:legal\/)?contact\/?$/.test(location.pathname)
+  const requestedPage = isContact ? undefined : location.pathname.match(/^\/legal\/([^/]+)\/?$/)?.[1]
   const currentPage =
     requestedPage &&
     Object.prototype.hasOwnProperty.call(LEGAL_PAGES, requestedPage)
@@ -41,13 +49,13 @@ export default function LegalScreen() {
   const title =
     currentPage && page
       ? t(`pages.${currentPage}.title`, { defaultValue: page.title })
-      : t('center_title')
+      : isContact ? t('places.contact', { ns: 'common' }) : t('center_title')
   const description =
     currentPage && page
       ? t(`pages.${currentPage}.description`, {
           defaultValue: page.description,
         })
-      : t('center_description')
+      : isContact ? t('need_help') : t('center_description')
   const notFound = Boolean(requestedPage && !page)
   const titleFor = (key: LegalPage) =>
     t(`pages.${key}.title`, { defaultValue: LEGAL_PAGES[key].title })
@@ -55,7 +63,7 @@ export default function LegalScreen() {
   useSEO({
     title: notFound ? t('not_found') : title,
     description,
-    canonical: currentPage ? `/legal/${currentPage}` : '/legal',
+    canonical: isContact ? '/contact' : currentPage ? `/legal/${currentPage}` : '/legal',
     noindex: notFound,
   })
   useEffect(() => {
@@ -82,14 +90,14 @@ export default function LegalScreen() {
         {landing('skip')}
       </a>
       <PublicHeader onHome={() => navigate('/')} onLogin={join} loginLabel={landing(isAuthenticated ? 'open_app' : 'login')} onLanguage={() => setLanguageOpen(true)} language={language} flag={flag.src} navigation={[
-        { label: t('center_title'), onSelect: () => navigate('/legal') },
+        { label: isContact ? t('places.contact', { ns: 'common' }) : t('center_title'), onSelect: () => navigate('/legal') },
       ]} />
 
       <main id="legal-content" className="cv-legal-main">
         <nav className="cv-legal-breadcrumb" aria-label={t('all_documents')}>
           <Link to="/">{t('home')}</Link>
           <Link to="/legal">{t('center_title')}</Link>
-          {page && (
+          {(page || isContact) && (
             <>
               <span aria-current="page">{title}</span>
             </>
@@ -110,13 +118,28 @@ export default function LegalScreen() {
               <h1>{title}</h1>
               <p>{description}</p>
             </header>
-            <LegalIllustration
-              page={currentPage || 'about'}
-              className="cv-legal-cover"
-              label={t('image_alt', { title })}
-              eager
-            />
-            {page && currentPage ? (
+            {!isContact && (
+              <LegalIllustration
+                page={currentPage || 'about'}
+                className="cv-legal-cover"
+                label={t('image_alt', { title })}
+                eager
+              />
+            )}
+            {isContact ? (
+              <div className="cv-legal-index">
+                {contacts.map(([key, address]) => (
+                  <a className="cv-legal-index-item" key={key} href={`mailto:${address}`}>
+                    <LegalIllustration page={key} className="cv-legal-index-image" />
+                    <div>
+                      <h2>{titleFor(key)}</h2>
+                      <span className="cv-legal-read" dir="ltr">{address}</span>
+                    </div>
+                  </a>
+                ))}
+                <Link className="cv-legal-read" to="/legal/help">{t('help_cta')}</Link>
+              </div>
+            ) : page && currentPage ? (
               <>
                 <nav
                   className="cv-legal-document-nav"
@@ -186,7 +209,7 @@ export default function LegalScreen() {
                   <div className="cv-legal-support">
                     <div>
                       <p>{t('need_help')}</p>
-                      <span>support@coolvibes.gay</span>
+                      <Link className="cv-legal-read" to="/contact">{t('places.contact', { ns: 'common' })}</Link>
                     </div>
                     <Link to="/legal/help">{t('help_cta')}</Link>
                   </div>

@@ -1465,26 +1465,12 @@ const MessagesScreen: React.FC = () => {
       }
     };
 
-    const onConnect = () => {
-      if (user?.public_id) {
-        const savedToken = localStorage.getItem("authToken")
-        if (savedToken) {
-          socket.emit('auth', savedToken);
-        }
-      }
-    };
-
-    onConnect()
-
-
-    socket.on('connect', onConnect);
     // Listen for socket messages
     socket.on('message', handleSocketMessage);
     socket.on('chat', handleSocketMessage);
 
     // Cleanup: remove event listener when component unmounts or dependencies change
     return () => {
-      socket.off('connect', onConnect);
       socket.off('message', handleSocketMessage);
       socket.off('chat', handleSocketMessage);
 

@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "eslint . && vite build",
+    "build": "tsc --noEmit && eslint . && vite build && node scripts/check-built-assets.mjs",
+    "test": "node --test scripts/check-contracts.mjs && node scripts/check-interface-regressions.mjs && node scripts/check-public-locales.mjs && node scripts/check-illustration-assets.mjs && node scripts/check-appearance-colors.mjs && node scripts/check-documentation.mjs",
+    "typecheck": "tsc --noEmit",
     "start": "vite preview",
     "lint": "eslint .",
     "check:ui": "node scripts/check-ui.mjs"

@@ -184,6 +184,7 @@
     "cronotype": "Chronotype",
     "sense_of_humor": "Sense of Humor",
     "send_message": "Send Message",
+    "login_to_view_details": "Sign in to see more of this profile.",
     "privacy_limited_badge": "Limited by privacy settings",
     "privacy_locked_title": "This profile is protected",
     "privacy_locked_followers": "Only followers approved by this user can view full profile details.",
@@ -441,6 +442,10 @@
     "video": "Video"
   },
   "wallet": {
+    "tip": "Tip",
+    "gift": "Gift",
+    "referral": "Referral reward",
+    "transfers_unavailable": "Deposits and withdrawals are unavailable.",
     "unavailable": "This service is not available yet.",
     "title": "Wallet",
     "overview": "Overview",
@@ -676,7 +681,7 @@
       "delete_description": "When you delete your profile, all your data will be permanently removed.",
       "delete_button": "Permanently Delete Account",
       "delete_confirm_title": "Are You Sure You Want to Delete Your Account?",
-      "delete_confirm_message": "This action cannot be undone. All your matches, messages, and profile data will be deleted."
+      "delete_confirm_message": "This action cannot be undone. All your matches, messages, and profile data will be deleted. Any web Premium subscription will stop renewing."
     },
     "general": {
       "title": "General",
@@ -922,7 +927,8 @@
     "live_join_highlight_1": "Request to join live rooms",
     "live_join_highlight_2": "Participate with mic and camera",
     "live_join_title": "Joining live broadcasts requires Premium",
-    "manage": "Manage plan later",
+    "manage": "Manage subscription",
+    "pending": "Your subscription has not been confirmed yet. Refresh to check again.",
     "monthly": "Monthly",
     "nearby_description": "Upgrade to Premium to unlock Bubble and Dome discovery modes in Nearby.",
     "nearby_highlight_1": "Unlock Bubble and Dome views",
@@ -1129,5 +1135,36 @@
       "groups": "Groups"
     }
   },
-  "tips": {"title": "Send Tip", "sent": "Tip sent", "failed": "Unable to send tip. Please try again.", "insufficient": "Insufficient balance"}
+  "tips": {"title": "Send Tip", "sent": "Tip sent", "failed": "Unable to send tip. Please try again.", "insufficient": "Insufficient balance"},
+  "loading": "Loading…",
+  "checkins": {
+    "all": "All locations",
+    "search": "Search check-ins",
+    "empty": "No check-ins found",
+    "location_required": "Choose a place to check in.",
+    "search_here": "Search this area",
+    "distance": "Distance"
+  },
+  "account_controls": {
+    "nearby": "Show me in Nearby",
+    "allow_notifications": "Allow notifications in your browser settings."
+  },
+  "matching": {
+    "filters": "Filters",
+    "min_age": "Minimum age",
+    "max_age": "Maximum age",
+    "max_distance": "Maximum distance (km)",
+    "compatibility": "Compatibility",
+    "unmatch": "Unmatch",
+    "unmatch_prompt": "Remove this match and both likes?",
+    "failed": "Couldn’t complete this action. Try again."
+  },
+  "safety": {
+    "report": "Report",
+    "reason": "Reason",
+    "details": "Details (optional)",
+    "sent": "Report sent",
+    "block_prompt": "Block {{name}}? You will no longer see each other in discovery or receive messages from one another.",
+    "unblock": "Unblock"
+  }
 }

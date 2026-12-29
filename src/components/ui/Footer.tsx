@@ -21,7 +21,7 @@ const Footer: React.FC = () => {
       { name: 'Help Center', href: '#' },
       { name: 'Safety Center', href: '#' },
       { name: 'Community Guidelines', href: '#' },
-      { name: 'Contact Us', href: '#' },
+      { name: t('places.contact', { ns: 'common' }), href: '/contact' },
     ],
     legal: [
       { name: 'Privacy Policy', href: '/legal/privacy' },
@@ -105,7 +105,7 @@ const Footer: React.FC = () => {
                 <Mail className={`w-4 h-4 ${
                   theme === 'dark' ? 'text-gray-400' : 'text-gray-500'
                 }`} />
-                <span className="text-sm">hello@prideconnect.com</span>
+                <a className="text-sm" href="mailto:hello@coolvibes.gay">hello@coolvibes.gay</a>
               </div>
               <div className={`flex items-center space-x-3 ${
                 theme === 'dark' ? 'text-gray-300' : 'text-gray-600'

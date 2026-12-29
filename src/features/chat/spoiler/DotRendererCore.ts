@@ -3,7 +3,7 @@
 // Source credit and license: licenses/THIRD-PARTY-NOTICES.txt.
 import vertexSource from './spoiler_vertex.glsl?raw';
 import fragmentSource from './spoiler_fragment.glsl?raw';
-const IS_MOBILE = matchMedia('(pointer: coarse)').matches;
+const IS_MOBILE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 type MaybePromise<T> = T | Promise<T>;
 const callbackify = <T, R>(value: MaybePromise<T>, callback: (result: T) => R) => Promise.resolve(value).then(callback);
@@ -80,37 +80,39 @@ export function drawClippingCircle(
 export default class DotRendererCore {
 
   public canvas: HTMLCanvasElement | OffscreenCanvas;
-  public inited: boolean;
-  public lastDrawTime: number;
-  public dpr: number;
+  public inited = false;
+  public lastDrawTime = 0;
+  public dpr = 1;
   public config: DotRendererConfig;
+  private generation = 0;
 
   private context: WebGL2RenderingContext;
   private reset = true;
-  private buffer: WebGLBuffer[];
-  private bufferParticlesCount: number;
-  private program: WebGLProgram;
-  private timeHandle: WebGLUniformLocation;
-  private deltaTimeHandle: WebGLUniformLocation;
-  private sizeHandle: WebGLUniformLocation;
-  private resetHandle: WebGLUniformLocation;
-  private radiusHandle: WebGLUniformLocation;
-  private seedHandle: WebGLUniformLocation;
-  private noiseScaleHandle: WebGLUniformLocation;
-  private noiseSpeedHandle: WebGLUniformLocation;
-  private dampingMultHandle: WebGLUniformLocation;
-  private velocityMultHandle: WebGLUniformLocation;
-  private forceMultHandle: WebGLUniformLocation;
-  private longevityHandle: WebGLUniformLocation;
-  private maxVelocityHandle: WebGLUniformLocation;
-  private noiseMovementHandle: WebGLUniformLocation;
-  private colorHandle: WebGLUniformLocation;
+  private buffer: WebGLBuffer[] = [];
+  private bufferParticlesCount = 0;
+  private program: WebGLProgram | null = null;
+  private timeHandle: WebGLUniformLocation | null = null;
+  private deltaTimeHandle: WebGLUniformLocation | null = null;
+  private sizeHandle: WebGLUniformLocation | null = null;
+  private resetHandle: WebGLUniformLocation | null = null;
+  private radiusHandle: WebGLUniformLocation | null = null;
+  private seedHandle: WebGLUniformLocation | null = null;
+  private noiseScaleHandle: WebGLUniformLocation | null = null;
+  private noiseSpeedHandle: WebGLUniformLocation | null = null;
+  private dampingMultHandle: WebGLUniformLocation | null = null;
+  private velocityMultHandle: WebGLUniformLocation | null = null;
+  private forceMultHandle: WebGLUniformLocation | null = null;
+  private longevityHandle: WebGLUniformLocation | null = null;
+  private maxVelocityHandle: WebGLUniformLocation | null = null;
+  private noiseMovementHandle: WebGLUniformLocation | null = null;
+  private colorHandle: WebGLUniformLocation | null = null;
   private time: number;
   private bufferIndex: number;
-  private initPromise: MaybePromise<boolean>;
+  private initPromise?: MaybePromise<boolean>;
 
   constructor(canvas: HTMLCanvasElement | OffscreenCanvas, private shaderURLs: DotRendererShaderURLs) {
     this.canvas = canvas;
+    this.config = buildDotRendererConfig(canvas.width, canvas.height, this.dpr);
     this.time = 0;
     this.bufferIndex = 0;
     this.context = canvas.getContext('webgl2'/* , {preserveDrawingBuffer: true} */) as WebGL2RenderingContext;
@@ -128,7 +130,7 @@ export default class DotRendererCore {
   }
 
   private genBuffer() {
-    if(this.buffer) {
+    if(this.buffer.length) {
       this.context.deleteBuffer(this.buffer[0]);
       this.context.deleteBuffer(this.buffer[1]);
     }
@@ -143,12 +145,15 @@ export default class DotRendererCore {
 
   private compileShader(type: number, url: string) {
     const shader = this.context.createShader(type);
+    if (!shader) throw new Error('WebGL shader allocation failed');
     const shaderTextResult = url === 'vertex' ? vertexSource : fragmentSource;
     return callbackify(shaderTextResult, (shaderText) => {
       this.context.shaderSource(shader, shaderText);
       this.context.compileShader(shader);
       if(!this.context.getShaderParameter(shader, this.context.COMPILE_STATUS)) {
-        throw 'compile shader error:\n' + this.context.getShaderInfoLog(shader);
+        const message = this.context.getShaderInfoLog(shader);
+        this.context.deleteShader(shader);
+        throw new Error('Shader compilation failed: ' + message);
       }
       return shader;
     });
@@ -286,7 +291,12 @@ export default class DotRendererCore {
       return this.initPromise = false;
     }
 
-    const result = callbackify(this.compileShaders(), (shaders) => {
+    const version = this.generation;
+    const result = Promise.resolve().then(() => this.compileShaders()).then(shaders => {
+      if (version !== this.generation) {
+        for (const shader of shaders) this.context.deleteShader(shader);
+        return false;
+      }
       this._init(shaders[0], shaders[1]);
       return true;
     });
@@ -307,12 +317,16 @@ export default class DotRendererCore {
   public destroy() {
     if (!this.context) return;
     this.inited = false;
-    if(this.buffer) {
+    if(this.buffer.length) {
       this.context.deleteBuffer(this.buffer[0]);
       this.context.deleteBuffer(this.buffer[1]);
     }
 
-    this.buffer = null;
+    this.buffer = [];
+    this.bufferIndex = 0;
+    this.reset = true;
+    this.initPromise = undefined;
+    this.generation++;
     this.context.deleteProgram(this.program);
     this.program = null;
   }

@@ -148,7 +148,7 @@ export default function EmoticonPicker({ isOpen, onClose, onSelect, onBackspace,
       }}><Emoji>{emoji}</Emoji></button>)}</div></Popover>}
       <div className="cv-emoticon-toolbar emoji-tabs">
         <button type="button" aria-label={t('messages.search')} onClick={() => search.current?.focus()}><TelegramIcon name="search" /></button>
-        <ViewTabs items={[{ id: 'emoji', label: t('messages.emoji'), icon: <TelegramIcon name="smile" /> }, { id: 'stickers', label: t('emoticons.stickers'), icon: <TelegramIcon name="stickers_face" /> }, { id: 'gifs', label: t('emoticons.gifs'), icon: <TelegramIcon name="gifs" /> }].filter(item => !emojiOnly || item.id === 'emoji')} activeId={tab} onSelect={id => { setTab(id); searchFor(''); }} label={t('emoticons.title')} />
+        <ViewTabs items={[{ id: 'emoji', label: t('messages.emoji'), icon: <TelegramIcon name="smile" /> }, { id: 'stickers', label: t('emoticons.stickers'), icon: <TelegramIcon name="stickers_face" /> }, { id: 'gifs', label: t('emoticons.gifs'), icon: <TelegramIcon name="gifs" /> }].filter(item => !emojiOnly || item.id === 'emoji')} activeId={tab} onSelect={id => { if (id !== 'emoji' && id !== 'stickers' && id !== 'gifs') return; setTab(id); searchFor(''); }} label={t('emoticons.title')} />
         {onBackspace ? <button type="button" aria-label={t('messages.delete_last_character')} disabled={!canBackspace} onClick={onBackspace}><TelegramIcon name="deleteleft" /></button> : <span className="cv-emoticon-toolbar-spacer" />}
       </div>
     </div>;

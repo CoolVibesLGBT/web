@@ -20,7 +20,7 @@ const DEFAULT_FEATURE_FLAGS: FeatureFlagMap = {
 }
 
 const FEATURE_FLAG_ENV_KEYS: Record<FeatureFlagKey, string> = {
-  premium_membership: 'PUBLIC_FF_PREMIUM_MEMBERSHIP',
+  premium_membership: 'VITE_FF_PREMIUM_MEMBERSHIP',
   ads_enabled: 'PUBLIC_FF_ADS',
   ads_in_flows: 'PUBLIC_FF_ADS_FLOWS',
   ads_in_nearby: 'PUBLIC_FF_ADS_NEARBY',

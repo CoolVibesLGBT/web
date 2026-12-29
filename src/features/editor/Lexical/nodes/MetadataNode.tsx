@@ -1,6 +1,5 @@
 import type {
   DOMConversionMap,
-  DOMConversionOutput,
   DOMExportOutput,
   EditorConfig,
   ElementFormatType,
@@ -282,7 +281,7 @@ export class MetadataNode extends DecoratorBlockNode {
 
   static importDOM(): DOMConversionMap | null {
     return {
-      div: (domNode: HTMLElement): DOMConversionOutput | null => {
+      div: (domNode) => {
         if (!(domNode instanceof HTMLElement)) {
           return null;
         }
@@ -307,7 +306,7 @@ export class MetadataNode extends DecoratorBlockNode {
             // Invalid DOM payload falls back to the regular link preview.
           }
         }
-        return { node: $createMetadataNode(payload) };
+        return { conversion: () => ({ node: $createMetadataNode(payload) }), priority: 2 };
       },
     };
   }

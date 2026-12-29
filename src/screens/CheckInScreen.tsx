@@ -1,6 +1,6 @@
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
-import { Sheet } from '@/components/ui/Interface';
+import { FormField, Sheet } from '@/components/ui/Interface';
 import { useState, useEffect, useCallback, useMemo, useRef, startTransition, memo } from 'react';
 import { motion, AnimatePresence, useMotionValue, useMotionValueEvent, animate } from 'framer-motion';
 import { MapPin, Map as MapIcon, X, List, RefreshCw, CircleCheck } from 'lucide-react';
@@ -15,8 +15,11 @@ import { getLocalizedContent } from '../helpers/helpers';
 import Post from '../features/post/Post';
 import { PostSkeleton } from '../features/post/Flows';
 import GameMap, { type GameMarkerContent } from '../features/map/Map/game/GameMap';
-import { useAtom, useSetAtom } from 'jotai';
-import { checkinsStateAtom, fetchCheckinsAtom } from '@/state/checkins';
+import { Virtuoso } from 'react-virtuoso';
+import { useCheckIns, type CheckInArea } from '@/state/checkins';
+import { getLanguageTag } from '@/i18n/language';
+import { useAuth } from '@/contexts/AuthContext';
+import type { ApiPost } from '@/features/post/Post';
 
 // Walk complete axial hex rings so every tag has its own position.
 function hexPositions(count: number, rowHeight = 160) {
@@ -120,27 +123,88 @@ const CheckInTagSelector = memo(function CheckInTagSelector({ tags, selected, on
 
 /* ─── Main Component ────────────────────────────────────────────────────────── */
 export default function CheckInScreen() {
+    const { user } = useAuth();
+    return <AccountCheckIns key={user?.public_id ?? user?.id} />;
+}
+
+function checkInPoint(post: ApiPost): [number, number] | null {
+    const point = post.location;
+    return point && Number.isFinite(point.latitude) && Number.isFinite(point.longitude)
+        && Math.abs(point.latitude) <= 90 && Math.abs(point.longitude) <= 180
+        ? [point.latitude, point.longitude] : null;
+}
+
+function AccountCheckIns() {
     const { theme } = useTheme();
     const dark = theme === 'dark';
     const navigate = useNavigate();
     const location = useLocation();
-    const { t } = useTranslation('common');
+    const { t, i18n } = useTranslation('common');
     const { data: appData,defaultLanguage } = useApp();
     const checkinTags = useMemo(() => (appData?.checkin_tag_types ?? []).filter(tag => tag.is_visible !== false), [appData?.checkin_tag_types]);
 
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
-    const [checkinsState] = useAtom(checkinsStateAtom);
-    const runFetchCheckins = useSetAtom(fetchCheckinsAtom);
-    const posts = checkinsState.items;
-    const loading = checkinsState.isLoading;
-    const error = checkinsState.error;
-    const [userLocation, setUserLocation] = useState<[number, number]>([41.0082, 28.9784]);
+    const [area, setArea] = useState<CheckInArea | null>(null);
+    const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
+    const [query, setQuery] = useState('');
+    const [search, setSearch] = useState('');
+    const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+    const [locating, setLocating] = useState(false);
+    const [locationError, setLocationError] = useState<string | null>(null);
+    const [mapCenter, setMapCenter] = useState<[number, number] | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [checkInViewMode, setCheckInViewMode] = useState<'map' | 'list'>('list');
+    const lookup = useRef(0);
+    const { items: posts, isLoading: loading, error, refresh: fetchCheckIns, isLoadingMore,
+        hasMore, loadMore, retry } = useCheckIns(area, search);
+    const units = useMemo(() => new Intl.NumberFormat(getLanguageTag(i18n.language),
+        { style: 'unit', unit: 'kilometer' }), [i18n.language]);
 
-    const fetchCheckIns = useCallback(async () => {
-        await runFetchCheckins({ limit: 50 });
-    }, [runFetchCheckins]);
+    useEffect(() => {
+        const timer = window.setTimeout(() => setSearch(query.trim()), 350);
+        return () => window.clearTimeout(timer);
+    }, [query]);
+
+    useEffect(() => () => { lookup.current++; }, []);
+
+    const chooseRadius = (meters: number) => {
+        const request = ++lookup.current;
+        setLocationError(null);
+        setLocating(false);
+        if (!meters) {
+            setArea(null);
+            setUserLocation(null);
+            return;
+        }
+        if (area) {
+            setArea({ ...area, radius_m: meters });
+            return;
+        }
+        if (!navigator.geolocation) {
+            setLocationError('create_post.error_location_unavailable');
+            return;
+        }
+        setLocating(true);
+        navigator.geolocation.getCurrentPosition(position => {
+            if (request !== lookup.current) return;
+            const { latitude, longitude } = position.coords;
+            setUserLocation([latitude, longitude]);
+            setArea({ latitude, longitude, radius_m: meters });
+            setLocating(false);
+        }, failure => {
+            if (request !== lookup.current) return;
+            setLocationError(failure.code === 1 ? 'create_post.error_location_permission' : 'create_post.error_location_unavailable');
+            setLocating(false);
+        }, { maximumAge: 60000, timeout: 10000, enableHighAccuracy: false });
+    };
+
+    const searchArea = () => {
+        if (!mapCenter) return;
+        lookup.current++;
+        setLocating(false);
+        setLocationError(null);
+        setArea({ latitude: mapCenter[0], longitude: mapCenter[1], radius_m: area?.radius_m ?? 25000 });
+    };
 
     const handleRefresh = useCallback(() => {
         void fetchCheckIns();
@@ -148,18 +212,6 @@ export default function CheckInScreen() {
 
     const handleOpenCreate = useCallback(() => {
         setIsModalOpen(true);
-    }, []);
-
-    useEffect(() => {
-        void fetchCheckIns();
-    }, [fetchCheckIns]);
-
-    useEffect(() => {
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(pos => {
-                setUserLocation([pos.coords.latitude, pos.coords.longitude]);
-            });
-        }
     }, []);
 
     useEffect(() => {
@@ -240,38 +292,36 @@ export default function CheckInScreen() {
 
 
     const isMapView = checkInViewMode === 'map';
-    const panelClassName = dark
-        ? 'cv-card-surface-soft border-white/10'
-        : 'border-white/70 bg-white/75';
+    const firstPoint = posts.map(checkInPoint).find(point => point != null);
+    const center: [number, number] | undefined = area ? [area.latitude, area.longitude] : firstPoint ?? undefined;
 
     const checkInMarkerContent = useCallback((p: any): GameMarkerContent => ({
         imageUrl: p?.author?.avatar?.variants?.image?.thumbnail?.url || p?.author?.avatar?.url || null,
         label: p?.author?.username,
         variant: 'pokestop',
     }), []);
-    const checkInMarkerCoords = useCallback((p: any): [number, number] | null => (
-        p?.location ? [p.location.latitude, p.location.longitude] : null
-    ), []);
-    const checkInMarkerId = useCallback((p: any): string => String(p?.id), []);
-    const handleCheckInMarkerClick = useCallback((p: any) => {
-        if (p?.id) handleCheckinClick(p.id);
-    }, [handleCheckinClick]);
+    const checkInMarkerId = useCallback((p: ApiPost): string => String(p.public_id || p.id), []);
+    const handleCheckInMarkerClick = useCallback((p: ApiPost) => {
+        handleCheckinClick(checkInMarkerId(p));
+    }, [handleCheckinClick, checkInMarkerId]);
 
     const mapContent = (
         <GameMap
+            key={userLocation?.join(',') ?? 'places'}
             locations={posts}
             getMarkerId={checkInMarkerId}
-            getMarkerCoords={checkInMarkerCoords}
+            getMarkerCoords={checkInPoint}
             getMarkerContent={checkInMarkerContent}
             onMarkerClick={handleCheckInMarkerClick}
             playerPosition={userLocation}
-            initialCenter={userLocation}
+            initialCenter={center}
+            onMapMoveEnd={(lat, lng) => setMapCenter([lat, ((lng + 540) % 360) - 180])}
         />
     );
 
     return (
-        <div className={`relative ${isMapView ? 'h-full overflow-hidden' : 'skyline-page-scroll'} w-full font-sans ${dark ? 'text-white' : 'text-slate-950'}`}>
-            {isMapView && (
+        <div ref={setScrollParent} className={`relative ${isMapView ? 'h-full overflow-hidden' : 'skyline-page-scroll'} w-full font-sans ${dark ? 'text-white' : 'text-slate-950'}`}>
+            {isMapView && (!loading || area || userLocation) && (
                 <div className="fixed inset-0 z-0 h-full w-full">
                     {mapContent}
                 </div>
@@ -289,14 +339,17 @@ export default function CheckInScreen() {
                                 ).map(({ icon: Icon, ...item }) => ({ ...item, icon: <Icon /> }))} activeId={checkInViewMode} onSelect={id => setCheckInViewMode(id)} label={t('app.nav.checkin')} />
                         </div>
                         <div className="flex min-h-[44px] items-center gap-2 px-1 pb-3 pt-3 md:px-2">
-                            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto no-scrollbar">
-                                <span className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-brand-light-solid)] px-3.5 text-[0.765rem] font-semibold text-[var(--color-brand)]">
-                                    <MapPin className="h-3.5 w-3.5 shrink-0" />
-                                    {isMapView ? t('nearby.view_map') : t('nearby.view_list', { defaultValue: 'List' })}
-                                </span>
-                                <span className="flex h-9 shrink-0 items-center rounded-full bg-[var(--cv-surface-3)] px-3.5 text-[0.765rem] font-semibold text-[var(--cv-neutral-2)]">
-                                    {posts.length}
-                                </span>
+                            <div className="min-w-0 flex-1">
+                                <FormField label={t('checkins.distance')}>
+                                    <select
+                                        value={area?.radius_m ?? 0}
+                                        onChange={event => chooseRadius(Number(event.target.value))}
+                                        disabled={locating}
+                                    >
+                                        <option value={0}>{locating ? t('create_post.location_getting') : t('checkins.all')}</option>
+                                        {[5, 25, 100].map(km => <option key={km} value={km * 1000}>{units.format(km)}</option>)}
+                                    </select>
+                                </FormField>
                             </div>
 
                             <motion.button
@@ -305,7 +358,7 @@ export default function CheckInScreen() {
                                 whileHover={{ scale: 1.04 }}
                                 whileTap={{ scale: 0.96 }}
                                 aria-label={t('app.nav.checkin', { defaultValue: 'Check-in' })}
-                                className="sky-glow flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-all"
+                                className="sky-glow flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-all"
                             >
                                 <MapPin className="h-4 w-4" />
                             </motion.button>
@@ -315,8 +368,10 @@ export default function CheckInScreen() {
                                 onClick={handleRefresh}
                                 whileHover={{ scale: 1.04 }}
                                 whileTap={{ scale: 0.96 }}
+                                disabled={loading}
+                                aria-label={t('nearby.refresh')}
                                 title={t('nearby.refresh')}
-                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${dark
+                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all ${dark
                                     ? 'bg-white text-slate-950 hover:bg-zinc-200'
                                     : 'bg-slate-950 text-white hover:bg-slate-800'
                                     }`}
@@ -324,36 +379,55 @@ export default function CheckInScreen() {
                                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                             </motion.button>
                         </div>
+                        {!isMapView && (
+                            <FormField label={t('checkins.search')}>
+                                <input
+                                    type="search"
+                                    maxLength={120}
+                                    value={query}
+                                    onChange={event => setQuery(event.target.value)}
+                                />
+                            </FormField>
+                        )}
+                        {isMapView && mapCenter && (
+                            <button type="button" className="cv-btn cv-btn-secondary min-h-11" onClick={searchArea}>
+                                {t('checkins.search_here')}
+                            </button>
+                        )}
+                        {locationError && <p role="alert" className="cv-field-error">{t(locationError)}</p>}
+                        {error && <div role="alert" className="cv-card-surface-solid flex flex-wrap items-center justify-between gap-2 p-3">
+                            {t(error)}
+                            <button type="button" className="cv-btn cv-btn-secondary min-h-11" onClick={() => void retry()}>
+                                {t('nearby.try_again')}
+                            </button>
+                        </div>}
+                        {isMapView && (loading || isLoadingMore || (!error && !posts.length)) && (
+                            <p role="status" className="cv-card-surface-solid p-2">{t(loading || isLoadingMore ? 'loading' : 'checkins.empty')}</p>
+                        )}
+                        {isMapView && hasMore && !loading && !isLoadingMore && !error && (
+                            <button type="button" className="cv-btn cv-btn-secondary min-h-11" onClick={loadMore}>{t('nearby.load_more')}</button>
+                        )}
                     </section>
                 </div>
 
                 {!isMapView && (
-                    <div className="pointer-events-auto mx-auto w-full max-w-2xl px-0 pt-2 md:px-1">
-                        {loading ? (
-                            <div className="flex flex-col">
-                                {[0, 1, 2].map(i => (
-                                    <div key={i} className="cv-item overflow-hidden !px-0">
-                                        <PostSkeleton theme={dark ? 'dark' : 'light'} />
-                                    </div>
-                                ))}
-                            </div>
-                        ) : error ? (
-                            <div className={`mx-auto max-w-xl rounded-[30px] border p-10 text-center backdrop-blur-3xl ${panelClassName}`}>
-                                <p className="text-sm font-semibold text-red-500">{error}</p>
-                            </div>
-                        ) : posts.length === 0 ? (
-                            <AnimatedEmptyState title={t('nearby.no_matches_found')} />
-                        ) : (
-                            <div className="flex flex-col">
-                                {posts.map(p => (
-                                    <Post
-                                        key={p.id}
-                                        post={p}
-                                        onProfileClick={handleProfileClick}
-                                        onPostClick={(postId) => handleCheckinClick(postId)}
-                                    />
-                                ))}
-                            </div>
+                    <div className="pointer-events-auto mx-auto w-full max-w-2xl px-0 pt-2 md:px-1" aria-busy={loading || isLoadingMore}>
+                        {loading && [0, 1, 2].map(i => <PostSkeleton key={i} theme={dark ? 'dark' : 'light'} />)}
+                        {!loading && !error && !posts.length && <AnimatedEmptyState title={t('checkins.empty')} />}
+                        {scrollParent && posts.length > 0 && (
+                            <Virtuoso
+                                customScrollParent={scrollParent}
+                                data={posts}
+                                computeItemKey={(_, post) => checkInMarkerId(post)}
+                                endReached={loadMore}
+                                itemContent={(_, post) => (
+                                    <Post post={post} onProfileClick={handleProfileClick} onPostClick={handleCheckinClick} />
+                                )}
+                            />
+                        )}
+                        {isLoadingMore && <p role="status">{t('loading')}</p>}
+                        {hasMore && !loading && !isLoadingMore && !error && (
+                            <button type="button" className="cv-btn cv-btn-secondary min-h-11 w-full" onClick={loadMore}>{t('nearby.load_more')}</button>
                         )}
                     </div>
                 )}

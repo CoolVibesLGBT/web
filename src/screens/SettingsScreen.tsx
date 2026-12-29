@@ -1,17 +1,17 @@
 import './settings.css';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import SearchField from '@/components/ui/SearchField';
 import { useSEO } from '../hooks/useSEO';
 import {
     Bell,
+    Crown,
     Eye,
     EyeOff,
     Trash2,
     ChevronRight,
-    Mail,
+    MapPin,
     MessageSquare,
-    Heart,
     AlertTriangle,
     Moon,
     Sun,
@@ -26,16 +26,21 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import { useTheme } from '../contexts/ThemeContext';
 import { useSettings } from '../contexts/SettingsContext';
+import { usePremiumAccess } from '@/hooks/usePremiumAccess';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from '@/router';
 import { api } from '../services/api';
 import { openExternalUrl } from '../platform/runtime';
+import { allowBrowserNotifications, browserPermission, permissionChanged } from '@/services/browserNotifications';
+import { currentCredential } from '@/services/browserSession';
 import { getSafeImageURLEx } from '../helpers/helpers';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
 import LanguageSelectorModal from '../components/ui/LanguageSelector';
 import { SwitchIndicator } from '../components/ui/Switch';
 import { GroupedSection, ListRow } from '@/components/ui/Interface';
 import type { SettingName } from '../appSettings';
+
+type AccountFlag = 'hide_online_status' | 'hide_nearby' | 'mute_push_notifications' | 'mute_chat_notifications';
 
 interface IOSRowDef {
     key: string;
@@ -62,15 +67,57 @@ export default function SettingsScreen() {
     const { t } = useTranslation('common');
     const { theme, toggleTheme } = useTheme();
     const { settings, setOption } = useSettings();
-    const { logout, user } = useAuth();
+    const { logout, user, updateUser, token } = useAuth();
     const navigate = useNavigate();
+    const { premiumFeatureEnabled } = usePremiumAccess();
 
     const [isLangModalOpen, setIsLangModalOpen] = useState(false);
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
+    const saving = useRef(false);
+    const deleting = useRef(false);
+    const [busyFlag, setBusyFlag] = useState<AccountFlag | null>(null);
+    const [notice, setNotice] = useState('');
+    const [permission, setPermission] = useState(browserPermission);
+    const pushEnabled = user?.mute_push_notifications !== true && permission === 'granted';
     const isDark = theme === 'dark';
+
+    useEffect(() => {
+        const refresh = () => setPermission(browserPermission());
+        window.addEventListener('focus', refresh);
+        return () => window.removeEventListener('focus', refresh);
+    }, []);
+
+    const changeAccountFlag = useCallback(async (field: AccountFlag, value: boolean) => {
+        if (!user || !token || saving.current) return;
+        saving.current = true;
+        setBusyFlag(field);
+        setNotice('');
+        try {
+            if (field === 'mute_push_notifications' && !value && !await allowBrowserNotifications()) {
+                setNotice(t('account_controls.allow_notifications'));
+                return;
+            }
+            if (currentCredential().token !== token) return;
+            const result = await api.updateProfile({ [field]: value });
+            const account = result?.user;
+            if (String(account?.public_id) !== String(user.public_id) || account?.[field] !== value) {
+                throw new Error('Missing account setting acknowledgement');
+            }
+            updateUser({ [field]: value });
+            if (field === 'mute_push_notifications') {
+                setPermission(browserPermission());
+                window.dispatchEvent(new Event(permissionChanged));
+            }
+        } catch {
+            setNotice(t('post_feed.error_description'));
+        } finally {
+            saving.current = false;
+            setBusyFlag(null);
+        }
+    }, [token, user, updateUser, t]);
 
     useSEO({
         title: 'Settings',
@@ -84,12 +131,18 @@ export default function SettingsScreen() {
     }, [settings, setOption]);
 
     const handleDeleteProfile = async () => {
+        if (deleting.current) return;
+        deleting.current = true;
+        setNotice('');
         try {
             await api.handleDeleteProfile();
             logout();
             navigate('/', { replace: true });
-        } catch (error) {
-            console.error('Delete account failed:', error);
+        } catch {
+            setIsDeleteModalOpen(false);
+            setNotice(t('post_feed.error_description'));
+        } finally {
+            deleting.current = false;
         }
     };
 
@@ -113,6 +166,15 @@ export default function SettingsScreen() {
     }, [navigate]);
 
     const groups: IOSGroupDef[] = useMemo(() => ([
+        ...(premiumFeatureEnabled ? [{
+            key: 'premium',
+            rows: [{
+                key: 'premium-membership',
+                icon: Crown,
+                label: t('premium.badge'),
+                onClick: () => navigate('/premium'),
+            }],
+        }] : []),
         {
             key: 'appearance',
             title: t('settings.appearance', { defaultValue: 'Appearance' }),
@@ -160,21 +222,16 @@ export default function SettingsScreen() {
                     icon: Bell,
                     label: t('settings.push_notifications', { defaultValue: 'Push Notifications' }),
                     subtitle: t('settings.push_notifications_sub', { defaultValue: 'Get notified in real-time' }),
-                    toggleKey: 'pushNotifications',
-                },
-                {
-                    key: 'email',
-                    icon: Mail,
-                    label: t('settings.email_notifications', { defaultValue: 'Email Notifications' }),
-                    subtitle: t('settings.email_notifications_sub', { defaultValue: 'Weekly updates and alerts' }),
-                    toggleKey: 'emailNotifications',
+                    switchOn: pushEnabled,
+                    onSwitch: () => void changeAccountFlag('mute_push_notifications', pushEnabled),
                 },
                 {
                     key: 'messages',
                     icon: MessageSquare,
                     label: t('settings.chat_notifications', { defaultValue: 'Messages' }),
                     subtitle: t('settings.chat_notifications_sub', { defaultValue: 'New message alerts' }),
-                    toggleKey: 'messageNotifications',
+                    switchOn: !user?.mute_chat_notifications,
+                    onSwitch: () => void changeAccountFlag('mute_chat_notifications', !user?.mute_chat_notifications),
                 },
             ],
         },
@@ -193,18 +250,19 @@ export default function SettingsScreen() {
                     toggleKey: 'blurPhotos',
                 },
                 {
-                    key: 'likes',
-                    icon: Heart,
-                    label: t('settings.likes_visibility', { defaultValue: 'Who can see my likes' }),
-                    subtitle: t('settings.likes_visibility_sub', { defaultValue: 'Public by default' }),
-                    value: t('settings.likes_visibility_value', { defaultValue: 'Everyone' }),
+                    key: 'nearby',
+                    icon: MapPin,
+                    label: t('account_controls.nearby'),
+                    switchOn: !user?.hide_nearby,
+                    onSwitch: () => void changeAccountFlag('hide_nearby', !user?.hide_nearby),
                 },
                 {
                     key: 'online',
-                    icon: settings.showOnlineStatus ? Eye : EyeOff,
+                    icon: user?.hide_online_status ? EyeOff : Eye,
                     label: t('settings.online_status', { defaultValue: 'Online Status' }),
                     subtitle: t('settings.online_status_sub', { defaultValue: "Let others know you're here" }),
-                    toggleKey: 'showOnlineStatus',
+                    switchOn: !user?.hide_online_status,
+                    onSwitch: () => void changeAccountFlag('hide_online_status', !user?.hide_online_status),
                 },
             ],
         },
@@ -244,19 +302,19 @@ export default function SettingsScreen() {
         },
         {
             key: 'delete',
-            footer: t('settings.delete_footer', { defaultValue: 'Deleting your account permanently removes posts, profile data and messages.' }),
+            footer: t('settings.account.delete_description'),
             rows: [
                 {
                     key: 'delete-account',
                     icon: Trash2,
-                    label: t('settings.delete_account', { defaultValue: 'Delete Account' }),
+                    label: t('settings.account.delete_button'),
                     danger: true,
                     centered: true,
                     onClick: () => setIsDeleteModalOpen(true),
                 },
             ],
         },
-    ]), [t, isDark, settings.blurPhotos, settings.showOnlineStatus, toggleTheme, handleDataRequest, handleOpenPrivacyManager]);
+    ]), [t, premiumFeatureEnabled, isDark, settings.blurPhotos, user, pushEnabled, changeAccountFlag, navigate, toggleTheme, handleDataRequest, handleOpenPrivacyManager]);
 
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase('tr');
     const visibleGroups = useMemo(() => {
@@ -317,8 +375,8 @@ export default function SettingsScreen() {
                     </div>
                 )}
 
-                {/* iOS grouped sections */}
-                <div className="mt-5 flex flex-col gap-5">
+                {notice && <p role="alert" className="cv-field-error mt-3">{notice}</p>}
+                <div className="mt-5 flex flex-col gap-5" aria-busy={busyFlag !== null}>
                     {visibleGroups.map(group => <GroupedSection key={group.key} title={group.title} footer={group.footer}>
                         {group.rows.map(row => {
                             const RowIcon = row.icon;
@@ -355,9 +413,9 @@ export default function SettingsScreen() {
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={handleDeleteProfile}
-                title={t('settings.delete_confirm_title', { defaultValue: 'Delete Account?' })}
-                message={t('settings.delete_confirm_message', { defaultValue: 'This action is PERMANENT. All your posts, profile data, and messages will be deleted forever. This cannot be undone.' })}
-                confirmText={t('settings.delete_account', { defaultValue: 'Delete Everything' })}
+                title={t('settings.account.delete_confirm_title')}
+                message={t('settings.account.delete_confirm_message')}
+                confirmText={t('settings.account.delete_button')}
                 cancelText={t('common.cancel', { defaultValue: 'Cancel' })}
                 variant="danger"
                 icon={<AlertTriangle className="text-white" />}

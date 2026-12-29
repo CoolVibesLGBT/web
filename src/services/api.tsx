@@ -1,9 +1,14 @@
 'use client'
 
+import type { ApiPost } from '@/features/post/Post'
+import type { Notification as InboxItem } from "@/features/notifications/NotificationItem";
 import { Actions } from "./actions";
 import type { ActionType } from "./actions";
 import type { ApiRequestOptions } from "./api.types";
+import { publicId } from '../helpers/publicId';
 import { httpClient } from "./httpClient";
+import { submitTip, walletAmount } from "./wallet";
+import { currentCredential, forgetCredential, isSessionRejection, validSessionUser } from "./browserSession";
 import { DEFAULT_APP_URL } from "../constants/constants";
 import { getRuntimeAppDomain } from "../platform/runtime";
 
@@ -16,6 +21,20 @@ export interface GlobalSearchResponse {
   posts?: Array<Record<string, unknown>>;
   places?: Array<Record<string, unknown>>;
   groups?: Array<Record<string, unknown>>;
+}
+
+export interface PremiumStatus {
+  available: boolean;
+  active: boolean;
+  manage: boolean;
+}
+
+export interface WalletEntry {
+  id: string;
+  kind: 'tip' | 'gift' | 'referral';
+  amount: string;
+  incoming: boolean;
+  created_at: string;
 }
 
 export interface CountedViewResponse {
@@ -181,14 +200,59 @@ export class ApiService {
     });
   }
 
-  async checkNewNotifications(limit: number = 1, cursor: unknown = null) {
-    return this.call(Actions.CMD_USER_GET_NOTIFICATIONS, {
+  async checkNewNotifications(limit = 1, cursor: string | null = null) {
+    return this.call<{
+      notifications: InboxItem[];
+      cursor?: { next?: string | null; prev?: string | null };
+      next_cursor?: string | null;
+    }>(Actions.CMD_USER_GET_NOTIFICATIONS, {
       method: "POST",
-      body: { limit: limit, cursor: cursor }
+      body: { limit, cursor }
     });
   }
 
+  async claimBrowserNotification() {
+    return this.call<{ notifications: InboxItem[] }>(Actions.CMD_GET_NOTIFICATIONS, { method: "POST" });
+  }
 
+  async markNotificationsRead(scope: { notification_id: string } | { all: true }) {
+    const result = await this.call<{ is_read: boolean; updated: number }>(
+      Actions.CMD_USER_MARK_NOTIFICATIONS_SEEN, { method: "POST", body: scope }
+    );
+    if (result?.is_read !== true) throw new Error('Missing read acknowledgement');
+    return result;
+  }
+
+  async premiumStatus(signal?: AbortSignal): Promise<PremiumStatus> {
+    const result = await this.call<PremiumStatus>(Actions.CMD_PREMIUM_STATUS, { method: 'POST', signal });
+    if (typeof result?.available !== 'boolean' || typeof result.active !== 'boolean' || typeof result.manage !== 'boolean') {
+      throw new Error('Invalid Premium status');
+    }
+    return result;
+  }
+
+  async premiumLink(plan: 'monthly' | 'yearly' | 'portal', signal?: AbortSignal): Promise<string> {
+    const result = await this.call<{ url: string }>(Actions.CMD_PREMIUM_LINK, { method: 'POST', body: { plan }, signal });
+    const url = new URL(result.url);
+    const host = plan === 'portal' ? 'billing.stripe.com' : 'checkout.stripe.com';
+    if (url.protocol !== 'https:' || url.host !== host || url.username || url.password || url.pathname === '/') {
+      throw new Error('Invalid Premium link');
+    }
+    return url.href;
+  }
+
+  async walletTransactions(cursor: string | null) {
+    const page = await this.call<{
+      balance: string;
+      transactions: WalletEntry[];
+      cursor?: { next?: string | null };
+    }>(Actions.CMD_USER_TRANSACTIONS, { method: 'POST', body: { limit: 30, cursor } });
+    if (!walletAmount(page?.balance) || !Array.isArray(page.transactions) || page.transactions.some(item =>
+      !item?.id || typeof item.incoming !== 'boolean' || !walletAmount(item.amount) ||
+      !['tip', 'gift', 'referral'].includes(item.kind) || !Number.isFinite(Date.parse(item.created_at))
+    )) throw new Error('Invalid wallet response');
+    return page;
+  }
 
   async handleGetVapidKey() {
     return this.call(Actions.CMD_GET_VAPID_PUBLIC_KEY, {
@@ -226,7 +290,6 @@ export class ApiService {
       body: data,
       onUploadProgress,
     });
-    console.log("handleCreatePost", data)
   }
 
   async handlePostDelete(postId: unknown) {
@@ -264,18 +327,25 @@ export class ApiService {
     });
   }
 
-  async handlePostReport(postId: unknown, reason: unknown, description: unknown) {
-    return this.call(Actions.CMD_POST_REPORT, {
-      method: "POST",
-      body: { post_id: postId, reason: reason, description: description },
-    });
+  private async submitReport(type: 'post' | 'user', target: unknown, key: string, description: string) {
+    const id = publicId(target);
+    if (!id || !key.trim() || Array.from(description.trim()).length > 4000) {
+      throw new Error('Invalid report');
+    }
+    const result = await this.call<{ success: boolean }>(
+      type === 'post' ? Actions.CMD_POST_REPORT : Actions.CMD_USER_REPORT, {
+        method: "POST",
+        body: { [type + '_id']: id, report_kind_key: key.trim(), description: description.trim() },
+      });
+    if (result?.success !== true) throw new Error('Missing report acknowledgement');
   }
 
-  async handleUserReport(userId: unknown, reason: unknown, description: unknown) {
-    return this.call(Actions.CMD_USER_REPORT, {
-      method: "POST",
-      body: { userId: userId, reason: reason, description: description },
-    });
+  async handlePostReport(postId: unknown, key: string, description = '') {
+    return this.submitReport('post', postId, key, description);
+  }
+
+  async handleUserReport(userId: unknown, key: string, description = '') {
+    return this.submitReport('user', userId, key, description);
   }
 
   async handlePostView(postId: string | number): Promise<CountedViewResponse> {
@@ -300,13 +370,14 @@ export class ApiService {
   }
 
 
-  async handleSendTip(postId: unknown, amount: unknown) {
-    return this.call(Actions.CMD_POST_TIP, {
+  async handleSendTip(postId: string, amount: string) {
+    const credential = currentCredential();
+    if (!credential.token) throw new Error("Sign in to tip");
+    return submitTip(credential, postId, amount, key => this.call(Actions.CMD_POST_TIP, {
       method: "POST",
-      body: { post_id: postId, amount: amount },
-    });
+      body: { post_id: postId, amount, idempotency_key: key },
+    }));
   }
-
 
   async handleLogin(credentials: { nickname: string; password: string; location?: unknown }) {
     return this.call(Actions.AUTH_LOGIN, {
@@ -387,11 +458,18 @@ export class ApiService {
     });
   }
 
-  async fetchCheckIns({ limit = 10, cursor = "" }: { limit?: number; cursor?: string }) {
-    return this.call(Actions.CMD_USER_CHECK_IN_FETCH, {
-      method: "POST",
-      body: { limit, cursor },
-    });
+  async fetchCheckIns(params: {
+    limit?: number
+    cursor?: string
+    search?: string
+    latitude?: number
+    longitude?: number
+    radius_m?: number
+  } = {}) {
+    return this.call<{ posts: ApiPost[]; cursor?: string | null }>(Actions.CMD_USER_CHECK_IN_FETCH, {
+      method: 'POST',
+      body: { limit: 10, ...params },
+    })
   }
 
   async fetchBroadcasts({ limit = 10, cursor = "", distance }: { limit?: number; cursor?: string; distance?: number }) {
@@ -468,16 +546,36 @@ export class ApiService {
     });
   }
 
-  async toggleBlockUser(blocked_id: string) {
-    await this.call(Actions.CMD_USER_TOGGLE_BLOCK, {
-      method: 'POST',
-      body: {
-        blocked_id: blocked_id,
-      },
+  async setBlocked(target: unknown, blocked: boolean) {
+    const id = publicId(target);
+    if (!id) throw new Error("Invalid block target");
+    const result = await this.call<{ status: boolean }>(blocked ? Actions.CMD_USER_BLOCK : Actions.CMD_USER_UNBLOCK, {
+      method: 'POST', body: { blocked_id: id },
     });
-    window.dispatchEvent(new CustomEvent('userBlocked', { detail: { userId: blocked_id } }));
+    if (result?.status !== blocked) throw new Error("Missing block acknowledgement");
+    window.dispatchEvent(new CustomEvent(blocked ? 'userBlocked' : 'userUnblocked', { detail: { userId: id } }));
+    return result.status;
   }
 
+  async reactToUser(target: unknown, reaction: 'like' | 'dislike') {
+    const id = publicId(target);
+    if (!id) throw new Error("Invalid reaction target");
+    const result = await this.call<{ status: boolean }>(
+      reaction === 'like' ? Actions.CMD_USER_TOGGLE_LIKE : Actions.CMD_USER_TOGGLE_DISLIKE,
+      { method: "POST", body: { likee_id: id } },
+    );
+    if (typeof result?.status !== 'boolean') throw new Error("Missing reaction acknowledgement");
+    return result.status;
+  }
+
+  async openPrivateChat(peer: { public_id?: unknown; id?: unknown; username?: string }) {
+    const id = publicId(peer.public_id ?? peer.id);
+    if (!id) throw new Error("Invalid private chat participant");
+    const result = await this.createChat([id], 'private');
+    const chatId: unknown = result?.chat?.id;
+    if (typeof chatId !== 'string' || !chatId.trim()) throw new Error("Missing private chat acknowledgement");
+    return { openChat: chatId, userId: id, publicId: id, username: peer.username };
+  }
 
   async updateProfile(userData: Record<string, unknown>) {
     return this.call(Actions.CMD_UPDATE_USER_PROFILE, {
@@ -501,14 +599,21 @@ export class ApiService {
   }
 
   // Matches
-  async fetchMatchUnseen(limit: number = 100) {
+  async fetchMatchUnseen(limit = 20, filters: { min_age?: number; max_age?: number; max_distance_km?: number } = {}) {
     return this.call(Actions.CMD_MATCH_GET_UNSEEN, {
       method: "POST",
-      body: { limit },
+      body: { ...filters, limit },
     });
   }
 
-  async createMatch(publicId: number, reaction: string) {
+  async deleteMatch(publicId: string) {
+    return this.call(Actions.CMD_MATCH_DELETE, {
+      method: "POST",
+      body: { public_id: publicId },
+    });
+  }
+
+  async createMatch(publicId: string | number, reaction: 'like' | 'dislike') {
     return this.call(Actions.CMD_MATCH_CREATE, {
       method: "POST",
       body: { public_id: publicId, reaction },
@@ -556,8 +661,9 @@ export class ApiService {
   async previewGroup(link: { invite_token?: string; public_username?: string }) { return this.call(Actions.CMD_CHAT_GROUP_PREVIEW, { method: 'POST', body: link }); }
   async joinGroup(link: { invite_token?: string; public_username?: string }) { return this.call(Actions.CMD_CHAT_GROUP_JOIN, { method: 'POST', body: link }); }
 
-  async fetchNearbyUsers(payload: Record<string, unknown>) {
+  async fetchNearbyUsers(payload: Record<string, unknown>, signal?: AbortSignal) {
     return this.call(Actions.CMD_USER_FETCH_NEARBY_USERS, {
+      signal,
       method: "POST",
       body: this.withAppDomain(payload),
     });
@@ -607,39 +713,17 @@ export class ApiService {
   }
 
   // Profile updates & uploads
-  async updatePassword(payload: Record<string, unknown>) {
-    return this.call(Actions.CMD_USER_UPDATE_PASSWORD, {
-      method: "POST",
-      body: payload,
+  async updatePassword(owner: string, payload: {
+    current_password: string;
+    new_password: string;
+    new_password_confirmation: string;
+  }) {
+    const result = await this.call(Actions.CMD_UPDATE_USER_PROFILE, {
+      method: "POST", body: payload,
     });
-  }
-
-  async updateIdentify(payload: Record<string, unknown>) {
-    return this.call(Actions.CMD_USER_UPDATE_IDENTIFY, {
-      method: "POST",
-      body: payload,
-    });
-  }
-
-  async updateAttribute(payload: Record<string, unknown>) {
-    return this.call(Actions.CMD_USER_UPDATE_ATTRIBUTE, {
-      method: "POST",
-      body: payload,
-    });
-  }
-
-  async updateInterest(payload: Record<string, unknown>) {
-    return this.call(Actions.CMD_USER_UPDATE_INTEREST, {
-      method: "POST",
-      body: payload,
-    });
-  }
-
-  async updateFantasy(payload: Record<string, unknown>) {
-    return this.call(Actions.CMD_USER_UPDATE_FANTASY, {
-      method: "POST",
-      body: payload,
-    });
+    if (!validSessionUser(result?.user) || String(result.user.public_id) !== owner || result.success !== true) {
+      throw new Error("Invalid password change confirmation");
+    }
   }
 
   async uploadAvatar(payload: Record<string, unknown>) {
@@ -729,23 +813,13 @@ export class ApiService {
     });
   }
 
-  // User interactions
-  async toggleUserLike(payload: Record<string, unknown>) {
-    return this.call(Actions.CMD_USER_TOGGLE_LIKE, {
-      method: "POST",
-      body: payload,
-    });
+  async logout() {
+    return this.call<{ logged_out: boolean }>(Actions.AUTH_LOGOUT, { method: "POST" });
   }
 
-  async toggleUserDislike(payload: Record<string, unknown>) {
-    return this.call(Actions.CMD_USER_TOGGLE_DISLIKE, {
-      method: "POST",
-      body: payload,
-    });
-  }
-
-  async getUserInfo() {
+  async getUserInfo(signal?: AbortSignal) {
     return this.call(Actions.CMD_AUTH_USER_INFO, {
+      signal,
       method: "POST",
       body: {},
     });
@@ -797,15 +871,25 @@ export class ApiService {
 
 
 
-  async updatePreferences(id: string, bit_index: number, enabled: boolean) {
-    return this.call(Actions.CMD_USER_UPDATE_PREFERENCES, {
-      method: "POST",
-      body: {
-        id: id,
-        bit_index: bit_index,
-        enabled: enabled,
-      },
+  async updatePreferences(owner: string, id: string, bitIndex: number, enabled: boolean) {
+    if (!id || !Number.isSafeInteger(bitIndex) || bitIndex < 0 || bitIndex > 1_000_000) {
+      throw new Error("Invalid preference item");
+    }
+    const result = await this.call(Actions.CMD_USER_UPDATE_PREFERENCES, {
+      method: "POST", body: { id, bit_index: bitIndex, enabled },
     });
+    let account = result?.user;
+    if (!Array.isArray(account?.selected_preference_bits)) {
+      // An older endpoint may return only a partial projection. Read back
+      // the requesting account instead of synthesizing successful writes.
+      const refreshed = await this.getUserInfo();
+      account = refreshed?.user ?? refreshed;
+    }
+    const bits = account?.selected_preference_bits;
+    if (!validSessionUser(account) || String(account.public_id) !== owner || !Array.isArray(bits) ||
+        !bits.every((bit: unknown) => typeof bit === 'number' && Number.isSafeInteger(bit) && bit >= 0 && bit <= 1_000_000) ||
+        bits.includes(bitIndex) !== enabled) throw new Error("Preference change was not confirmed");
+    return bits as number[];
   }
 
   async handleDeleteProfile() {
@@ -864,33 +948,40 @@ export class ApiService {
     options: ApiRequestOptions = {}
   ): Promise<T> {
     const method = options.method ?? "GET";
-
-    const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null;
-    if (method === "GET") {
-      const params = this.withAppDomain({ action, ...options.params });
-      const response = await httpClient.get("/", {
-        params,
-        headers: token ? { Authorization: token } : undefined,
-      });
-      const payload = response.data;
-      return (payload?.data ?? payload) as T;
-    }
-
-    const body = options.body ?? {};
-    const formData = body instanceof FormData
-      ? body
-      : this.buildFormData(this.withAppDomain(body as Record<string, unknown>));
-    this.ensureFormDataAppDomain(formData);
-    if (!formData.has("action")) {
-      formData.append("action", action);
-    }
-
-    const response = await httpClient.post("/", formData, {
+    const credential = currentCredential();
+    const anonymous = action === Actions.AUTH_LOGIN || action === Actions.AUTH_REGISTER;
+    const token = anonymous ? null : credential.token;
+    const config = {
       headers: token ? { Authorization: token } : undefined,
-      onUploadProgress: options.onUploadProgress,
-    });
-    const payload = response.data;
-    return (payload?.data ?? payload) as T;
+      signal: options.signal,
+    };
+    try {
+      let response;
+      if (method === "GET") {
+        const params = this.withAppDomain({ ...options.params, action });
+        response = await httpClient.get("/", { ...config, params });
+      } else {
+        const body = options.body ?? {};
+        const formData = body instanceof FormData
+          ? body
+          : this.buildFormData(this.withAppDomain(body as Record<string, unknown>));
+        this.ensureFormDataAppDomain(formData);
+        formData.set("action", action);
+        response = await httpClient.post("/", formData, {
+          ...config,
+          onUploadProgress: options.onUploadProgress,
+        });
+      }
+      if (credential !== currentCredential() && action !== Actions.AUTH_LOGOUT) {
+        throw new DOMException("The session changed", "AbortError");
+      }
+      const payload = response.data;
+      if (payload?.success === false) throw new Error("Request rejected");
+      return (payload?.data ?? payload) as T;
+    } catch (error) {
+      if (token && isSessionRejection(error, action === Actions.CMD_AUTH_USER_INFO)) forgetCredential(credential);
+      throw error;
+    }
   }
 }
 

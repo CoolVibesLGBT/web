@@ -49,6 +49,7 @@ export interface LanguageInfo {
 }
 
 export interface InitialData {
+  registration_captcha?: { enabled: boolean; site_key?: string };
   vapid_public_key: string;
   preferences: {
     interests?: unknown[];
@@ -59,7 +60,7 @@ export interface InitialData {
     sexual_roles?: unknown[];
     [key: string]: unknown;
   } | Record<string, unknown>;
-  event_kinds: InitialItem[];
+  event_kinds: (InitialItem & { kind: string; description?: LocalizedString })[];
   report_kinds: ReportKind[];
   checkin_tag_types: CheckInTagItem[];
   countries: Record<string, InitialItem>;

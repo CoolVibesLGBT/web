@@ -1,18 +1,48 @@
 # Web interface design record
 
+## Signed-out profiles — 2026-12-29
+
+At `/:username`, a signed-out visitor can see the public biography, location label, website and follower counts when available. A public profile no longer carries a private-profile warning. The desktop shell shows navigation and trends. At smaller widths the header opens the navigation sheet. Member actions, relationship lists and locked tabs open the existing sign-in and registration choices on the same route. The profile keeps its media blur and album access rules.
+
+The `profile-guest` Chromium fixture checked Turkish, English and Arabic at 320, 390, 820 and 1440 px, including dark mode, enlarged RTL text, keyboard entry, Escape, focus restoration and horizontal fit. Only initial sync, public trends and profile reads were requested. A restricted fixture hid the biography, location, website and tabs. A 320 px pass in all 23 languages found no horizontal overflow in the header or profile. An isolated sign-in fixture at 1280 px kept the profile open and enabled the Photos tab.
+
+The local production build rendered public service responses at 320, 390, 1024, 1280 and 1440 px. At both desktop widths the navigation and trends columns were visible. At the three smaller widths a menu button was available. Selecting Follow opened both account choices and Escape returned to the profile. Analytics and sockets were isolated. No real account session, screenshot or physical device was used.
+
+## Premium membership — 2026-12-29
+
+The Settings row opens `/premium` behind the membership flag. The screen uses the shared navigation bar, grouped sections and list rows. A local Chromium fixture checked 320, 390, 820 and 1440 px in Turkish, English and Arabic, including dark mode and enlarged RTL text. It opened and dismissed the account deletion notice without submitting it, selected a monthly plan by keyboard, retried a failed request, and verified the hosted checkout and portal destinations. Only an API confirmation enabled the active membership state. A return URL alone showed a pending notice. The tested controls fit without horizontal overflow. Browser traffic to the provider was intercepted. No screenshot, native-device comparison or provider payment was performed.
+
+## Wallet, composer and language checks — 2026-12-29
+
+The wallet fixture simulates a failed request, retries and checks the balance, signed transaction amounts and the notice that deposits and withdrawals are unavailable. The tip dialog prevents an unaffordable transfer, reuses the original transaction key after a service failure and checks the receipt before showing success.
+
+Opening the post composer from `/wallet` could lose the first click while the home route loaded. The route now consumes `/?compose=post` on mount and clears the query. The header and editor use the translated post title, placeholder and submit action. A 320 px Chromium check in all 23 languages covered the wallet, history tab, first click, localized composer controls and inserting an emoji at the caret. No horizontal overflow was observed in the tested wallet or composer containers. These checks cover behavior and layout. The translations have not had a native-speaker review.
+
+## Media permissions and access checks — 2026-12-29
+
+At `/messages`, Chromium recorded, played back and discarded a voice message using a synthetic microphone. A denied microphone permission produced a dismissible error. On `/?tab=live`, the preview shows available tracks and requires at least one before submission. Cancelling a pending camera prompt closes the microphone immediately and discards a camera track that arrives later. The host and guest checks used a local replacement for the RTC connection. They never opened an external channel.
+
+The browser checks covered 320, 390, 820 and 1440 pixel widths, Turkish, English, Arabic, light and dark themes and enlarged text. The `/match` tabs now use their respective bundled stickers. The check-in map fixture selects a search radius before expecting a location marker and clears that marker when the radius resets.
+
+The Vibes retry check returns an error and then a valid image at the same URL. It waits for Chromium to decode the image before checking that the localized error has cleared.
+
+A separate browser run used an isolated Go API, PostgreSQL and Socket.IO. A post tip updated both balances. A friend request refreshed the recipient's `/notifications` view and clicking it persisted the read state. Two accounts used the existing profile Photos tab to upload, request, approve, view and revoke a private photo. Relative image paths resolve against the API origin. Revocation closed the preview and removed the photo without a page reload. Provider checkout, operating system push delivery and physical camera or microphone hardware remain unverified.
+
+Chromium also registered the local service worker and fetched its VAPID public key from the test API. With a simulated notification display, denied permission prevented polling. After permission was granted, a simulated push provider failure triggered polling and the API returned the notification only once. Opening the inbox left the message unread until the recipient selected it.
+
 ## Cool feed scrolling and post gallery
 
 The Cool feed renders its visible range through Virtuoso. Stories and popular users scroll with the feed. The next page loads near the end, and a failed page can be retried below the loaded posts. Previously revealed photos stay revealed when a row leaves and returns to the rendered range.
 
 The post gallery shows the feed preview while the active photo decodes. A fixed 4px blur and light tint keep the page visible behind the modal. SVG light refraction is confined to four narrow edges, where a brief highlight plays when the modal opens. The close button, counter and navigation arrows keep their previous placement. The gallery closes with Escape or a backdrop click and restores the page's scroll setting on close.
 
-Component checks covered gallery controls, keyboard and swipe navigation, scroll-setting restoration, virtual list wiring and pagination. SVG markup and compiled styles confirmed four static maps, narrow filter regions and reduced-effects rules. The interface regression checks passed. Browser launch failed before the end-to-end fixture could run.
+Component checks covered gallery controls, keyboard and swipe navigation, scroll-setting restoration, virtual list wiring and pagination. SVG markup and compiled styles confirmed four static maps, narrow filter regions and reduced-effects rules. The interface regression checks passed. The subsequent browser fixture passed feed and detail gallery interactions at four viewport widths.
 
 ## Chat voice playback
 
 The `/messages` recording preview and sent voice attachments share play, pause and seeking controls. The composer places the waveform and duration inside a tinted field. A message with one audio attachment uses a dedicated voice card with a filled play button, waveform and a shared row for duration, timestamp and read receipt. Captions and expiry notices keep their own room below the player. The waveform uses samples from the recording or authorized audio. A segmented seek track covers sources without decodable samples.
 
-Component checks covered waveform amplitude, playback progress, seeking and cleanup with simulated media events. Rendered markup checks covered the dedicated card, timestamps, receipts, captions, older audio attachments and hidden messages. The Vite stylesheet and interface regression checks passed. Visual review and live microphone playback remain unverified.
+Component checks covered waveform amplitude, playback progress, seeking and cleanup with simulated media events. Rendered markup checks covered the dedicated card, timestamps, receipts, captions, older audio attachments and hidden messages. The Vite stylesheet and interface regression checks passed. The browser test above covers synthetic playback. Physical microphone playback and visual review remain unverified.
 
 Current standard: the supplied Telegram source, as documented in `ui-reference.md`, supersedes the earlier Apple and preview-only entries below. Current profiles use embedded Photos/Friends tabs, shared popup tones, real photo-permission actions and the existing source Lottie lock. Earlier entries are historical verification records.
 
@@ -107,7 +137,7 @@ The web profile now derives its initial follow state from the existing authentic
 | ClassifiedsScreen | /classifieds; hiring, seeking, create listing, metadata form | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | HomeScreen | /pride; feed, people, stories, vibes, live, composer | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | LandingPage | /; /landing; discovery, safety, FAQ, join, language, theme | Interface shell, typography, form/control tokens; PublicHeader / Sheet | Source updated; no visual verification claimed |
-| LegalScreen | /legal/*; document navigation, contents, contact and login | Interface shell, typography, form/control tokens; PublicHeader / Sheet | Source updated; no visual verification claimed |
+| LegalScreen | /contact and /legal/contact use existing help, about, privacy and accessibility illustrations. Landing footer, refresh and help navigation checked at 320/390/768/1280px in Chromium. Email delivery untested. /legal/*; document navigation, contents, contact and login | Interface shell, typography, form/control tokens; PublicHeader / Sheet | Source updated; no visual verification claimed |
 | LiveScreen | /live; LiveTab wrapper | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | LiveTab | embedded in live and home; broadcasts, join setup, creation, viewer, mic/camera and premium gate | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | MatchScreen | /match; match now, matches, liked, passed, profile detail | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
@@ -117,7 +147,7 @@ The web profile now derives its initial follow state from the existing authentic
 | PlaceDetailsScreen | /places/:id; place overview, contact, map and posts | Interface shell, typography, form/control tokens; shared AppHeader and Back | Source updated; no visual verification claimed |
 | PlacesScreen | /places; grid, map, search, filters, place selection | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | PostDetails | /:username/status/:id; /status/:id; /checkin/:id; post, replies and deletion states | Interface shell, typography, form/control tokens; shared AppHeader and Back | Source updated; no visual verification claimed |
-| PremiumScreen | /premium; feature-flagged membership and plans | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
+| PremiumScreen | /premium and /premium?checkout=return, Settings entry, plans, retry and portal | NavigationBar, GroupedSection, ListRow | Responsive Chromium fixtures passed. Provider test pending. |
 | ProfileBio | embedded in ProfileScreen; attributes and descriptions | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | ProfileEngagementsScreen | /:username/:engagement; followers, following, blocks, likes, dislikes, matches and views | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | ProfileScreen | /profile; /:username; ?edit=1; bio, posts, replies, likes, media, profile fields, interests, fantasies, password and location | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |

@@ -1,4 +1,5 @@
 import { atom } from 'jotai';
+import type { NearbyCursor, NearbyPerson } from '@/features/discovery/nearbyData';
 
 export interface GlobalState {
     notificationNextCursor: string | number | null;
@@ -6,8 +7,8 @@ export interface GlobalState {
     notifications: unknown[];
 
     vibesCursor: string | number | null
-    nearByCursor: { next?: string | number | null; distance?: number | null } | null;
-    nearbyUsers: unknown[];
+    nearByCursor: NearbyCursor;
+    nearbyUsers: NearbyPerson[];
     vibes: unknown[]
     posts: unknown[];
     postsCursor: string | number | null;

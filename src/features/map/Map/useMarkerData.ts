@@ -32,12 +32,12 @@ const useMarkerData = ({ locations, map, viewportWidth, viewportHeight }: useMap
 
     const coordsSum: LatLngExpression[] = []
     locations.forEach(item => {
-      const position: LatLngExpression = decodeGeoHash(item)
+      const position = decodeGeoHash(item)
   
-      coordsSum.push(position)
+      if (position) coordsSum.push(position)
     })
 
-    return leafletLib.latLngBounds(coordsSum)
+    return coordsSum.length ? leafletLib.latLngBounds(coordsSum) : undefined
   }, [leafletLib, locations])
 
   const clustersByCategory = useMemo(() => {
@@ -47,6 +47,7 @@ const useMarkerData = ({ locations, map, viewportWidth, viewportHeight }: useMap
       
     const key =  Category.USER;
 
+      if (!decodeGeoHash(location)) return acc
       if (!acc[key]) {
         acc[key] = []
       }

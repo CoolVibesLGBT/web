@@ -5,8 +5,9 @@ const results=[];
 try {
  for(const item of [{width:320,language:'tr',theme:'light'},{width:390,language:'en',theme:'dark'},{width:820,language:'ar',theme:'dark',large:true},{width:1440,language:'tr',theme:'light'}]) {
   const {context,page,user,errors}=await setup(item);
+  const {tips}=JSON.parse(fs.readFileSync(root+'/src/locales/'+item.language+'/common.json','utf8'));
   const image='http://localhost:5173/icons/icon_512x512@2x.png';
-  const post={id:'11111111-1111-4111-8111-111111111111',public_id:'2113015734824079360',author_id:'22222222-2222-4222-8222-222222222222',author:{...user,id:'22222222-2222-4222-8222-222222222222',username:'ersan',displayname:'LongAuthorNameForLayout'},content:{[item.language]:'Parity post content'},post_kind:'post',created_at:new Date().toISOString(),updated_at:new Date().toISOString(),deleted_at:null,children:[],attachments:[1,2].map(index=>({id:String(index),file_id:String(index),processing_status:'ready',file:{id:String(index),url:image,mime_type:'image/png',name:`photo${index}.png`}})),poll:[{id:'poll-1',question:{[item.language]:'Parity poll question'},duration:'24h',kind:'single',max_selectable:1,created_at:new Date().toISOString(),choices:[{id:'choice1',label:{[item.language]:'Parity option one'},vote_count:0},{id:'choice2',label:{[item.language]:'Parity option two'},vote_count:0}]}],engagements:{counts:{like_received_count:1,dislike_received_count:0,banana_count:0,bookmark_count:0,comment_count:0,view_count:2},engagement_details:[{id:'initial-like',engager_id:user.id,kind:'like_received'}]}};
+  const post={id:'11111111-1111-4111-8111-111111111111',public_id:'2113015734824079360',author_id:'22222222-2222-4222-8222-222222222222',author:{...user,id:'22222222-2222-4222-8222-222222222222',public_id:'9007199254740995',username:'ersan',displayname:'LongAuthorNameForLayout'},content:{[item.language]:'Parity post content'},post_kind:'post',created_at:new Date().toISOString(),updated_at:new Date().toISOString(),deleted_at:null,children:[],attachments:[1,2].map(index=>({id:String(index),file_id:String(index),processing_status:'ready',file:{id:String(index),url:image,mime_type:'image/png',name:`photo${index}.png`}})),poll:[{id:'poll-1',question:{[item.language]:'Parity poll question'},duration:'24h',kind:'single',max_selectable:1,created_at:new Date().toISOString(),choices:[{id:'choice1',label:{[item.language]:'Parity option one'},vote_count:0},{id:'choice2',label:{[item.language]:'Parity option two'},vote_count:0}]}],engagements:{counts:{like_received_count:1,dislike_received_count:0,banana_count:0,bookmark_count:0,comment_count:0,view_count:2},engagement_details:[{id:'initial-like',engager_id:user.id,kind:'like_received'}]}};
   const calls=[];
   let failNext=false;
   await page.route('http://localhost:4001/**',async route=>{
@@ -37,7 +38,7 @@ try {
    assert.equal(boxes.length,6);
    for(const box of boxes)assert(box.w>=44&&box.h>=44&&box.inside,JSON.stringify(box));
    assert(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'Post content does not overflow');
-   for(const label of ['Like post','Dislike post','Banana','Comment','Tip','Bookmark'])assert.equal(await card.getByRole('button',{name:label,exact:true}).count(),1);
+   for(const label of ['Like post','Dislike post','Banana','Comment',tips.title,'Bookmark'])assert.equal(await card.getByRole('button',{name:label,exact:true}).count(),1);
   }
   await controlsFit(feed);
   const firstPhoto=feed.getByAltText('Post attachment 1',{exact:true});

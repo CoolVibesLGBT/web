@@ -1,263 +1,117 @@
-import { Heart, HeartOff, MessageCircleHeart, ShieldBan } from "@/components/ui/illustratedIcons";
-import { useEffect, useState } from "react";
-import { BlockIcon, DislikeIcon, LikeIcon } from "./icons";
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { MoreHorizontal } from 'lucide-react'
+import { Sheet } from '@/components/ui/Interface'
+import { Heart, HeartOff, MessageCircleHeart, ShieldBan } from '@/components/ui/illustratedIcons'
+import ReportButton from '@/components/ui/ReportButton'
+import { useAuth } from '@/contexts/AuthContext'
+import { publicId } from '@/helpers/publicId'
+import { useNavigate } from '@/router'
+import { api } from '@/services/api'
+import './user-card.css'
 
-interface ActionBarProps {
-  liked: boolean;
-  disliked: boolean,
-  blocked: boolean,
-  viewMode: 'compact' | 'list' | 'card' | 'bubble',
-  onLikeToggle: () => void;
-  onDislikeToggle: () => void;
-  onBlockToggle: () => void;
-  onOpenGiftSelector: () => void;
-  onOpenQuickMessageSelector: () => void;
-  baseButtonStyle: string;
-  onTriggerOverlay: (type: BurstType) => void;
+type Person = {
+  public_id?: string | number
+  id?: string
+  username?: string
+  displayname?: string
+  viewer_reaction?: string
+}
+type Mode = 'list' | 'compact' | 'card' | 'bubble' | 'profile'
+type Props = { user: Person; mode: Mode; canMessage?: boolean }
+type Action = 'message' | 'like' | 'dislike' | 'block'
+
+export function ActionBar(props: Props) {
+  const { user: viewer } = useAuth()
+  const id = publicId(props.user.public_id ?? props.user.id)
+  const owner = publicId(viewer?.public_id ?? viewer?.id)
+  if (!owner || !id || owner === id) return null
+  return <PersonActions {...props} id={id} key={owner + '/' + id} />
 }
 
+function PersonActions({ id, user, mode, canMessage = true }: Props & { id: string }) {
+  const { t } = useTranslation('common')
+  const navigate = useNavigate()
+  const [menu, setMenu] = useState<'more' | 'block' | null>(null)
+  const [pending, setPending] = useState<Action | null>(null)
+  const [reaction, setReaction] = useState(user.viewer_reaction ?? '')
+  const [error, setError] = useState(false)
+  const [blocked, setBlocked] = useState(false)
+  const locked = useRef(false)
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+  const name = user.displayname || user.username || t('app.someone')
+  const profile = mode === 'profile'
+  const expanded = mode === 'list' || mode === 'bubble'
+  const busy = pending !== null
 
-
-export type BurstType = 'like' | 'dislike' | 'block';
-
-type BurstIconComponent = import('@/components/ui/IllustratedIcon').IllustratedIconComponent;
-
-interface OverlayParticle {
-  id: string;
-  x: number;
-  y: number;
-  rotate: number;
-  Icon: BurstIconComponent;
-  color: string;
-}
-
-interface OverlayConfetti {
-  id: string;
-  x: number;
-  y: number;
-  size: number;
-  color: string;
-  rotate: number;
-  driftX: number;
-  driftY: number;
-  duration: number;
-  delay: number;
-  shape: 'circle' | 'square' | 'triangle';
-}
-
-export interface BurstOverlayState {
-  type: BurstType;
-  key: number;
-  particles: OverlayParticle[];
-  confetti: OverlayConfetti[];
-  streaks: OverlayStreak[];
-}
-
-export const burstConfig: Record<BurstType, {
-  Icon: BurstIconComponent;
-  color: string;
-  gradient: string;
-}> = {
-  like: {
-    Icon: LikeIcon,
-    color: 'text-red-500',
-    gradient: 'radial-gradient(circle at center, rgba(244,63,94,0.35) 0%, rgba(244,63,94,0) 70%)',
-  },
-  dislike: {
-    Icon: DislikeIcon,
-    color: 'text-rose-500',
-    gradient: 'radial-gradient(circle at center, rgba(244,114,182,0.32) 0%, rgba(244,114,182,0) 70%)',
-  },
-  block: {
-    Icon: BlockIcon,
-    color: 'text-blue-400',
-    gradient: 'radial-gradient(circle at center, rgba(59,130,246,0.28) 0%, rgba(59,130,246,0) 70%)',
-  },
-};
-
-export const createOverlayParticles = (type: BurstType, key: number): OverlayParticle[] => {
-  const { Icon, color } = burstConfig[type];
-  const particleCount = 18;
-
-  return Array.from({ length: particleCount }, (_, index) => {
-    const angle = (360 / particleCount) * index + Math.random() * 20;
-    const distance = 160 + Math.random() * 160;
-    const rad = (angle * Math.PI) / 180;
-
-    return {
-      id: `${type}-overlay-${key}-${index}`,
-      x: Math.cos(rad) * distance,
-      y: Math.sin(rad) * distance,
-      rotate: angle + Math.random() * 180,
-      Icon,
-      color,
-    };
-  });
-};
-
-export const createOverlayConfetti = (type: BurstType, key: number): OverlayConfetti[] => {
-  const palette: Record<BurstType, string[]> = {
-    like: ['#F87171', '#FB7185', '#FDE68A', '#F97316', '#FBB6CE', '#F9A8D4'],
-    dislike: ['#FB7185', '#F43F5E', '#FDA4AF', '#FECACA', '#FDE68A', '#F97316'],
-    block: ['#60A5FA', '#38BDF8', '#818CF8', '#A5B4FC', '#FBBF24', '#22D3EE'],
-  };
-  const count = 32;
-  return Array.from({ length: count }, (_, index) => {
-    const angle = Math.random() * 360;
-    const distance = 220 + Math.random() * 260;
-    const rad = (angle * Math.PI) / 180;
-    const driftAngle = Math.random() * 360;
-    const driftRadius = 40 + Math.random() * 60;
-    return {
-      id: `${type}-confetti-${key}-${index}`,
-      x: Math.cos(rad) * distance,
-      y: Math.sin(rad) * distance,
-      size: 8 + Math.random() * 14,
-      color: palette[type][index % palette[type].length],
-      rotate: Math.random() * 720,
-      driftX: Math.cos(driftAngle) * driftRadius,
-      driftY: Math.sin(driftAngle) * driftRadius,
-      duration: 1.4 + Math.random() * 0.8,
-      delay: (index % 5) * 0.05,
-      shape: ['circle', 'square', 'triangle'][Math.floor(Math.random() * 3)] as OverlayConfetti['shape'],
-    };
-  });
-};
-
-interface OverlayStreak {
-  id: string;
-  angle: number;
-  length: number;
-  delay: number;
-}
-
-export const createOverlayStreaks = (type: BurstType, key: number): OverlayStreak[] => {
-  const count = 12;
-  return Array.from({ length: count }, (_, index) => ({
-    id: `${type}-streak-${key}-${index}`,
-    angle: (360 / count) * index + Math.random() * 15,
-    length: 140 + Math.random() * 120,
-    delay: 0.05 * index,
-  }));
-};
-
-
-
-
-
-
-export const ActionBar: React.FC<ActionBarProps> = ({
-  liked,
-  disliked,
-  blocked,
-  onLikeToggle,
-  onDislikeToggle,
-  onBlockToggle,
-  onOpenGiftSelector: _onOpenGiftSelector,
-  onOpenQuickMessageSelector,
-  baseButtonStyle,
-  viewMode,
-  onTriggerOverlay,
-}) => {
-  interface Particle {
-    id: string;
-    x: number;
-    y: number;
-    rotate: number;
-    Icon: BurstIconComponent;
-    color: string;
+  async function act(action: Action) {
+    if (locked.current || blocked) return
+    locked.current = true
+    setError(false)
+    setPending(action)
+    try {
+      if (action === 'message') {
+        const state = await api.openPrivateChat(user)
+        if (mounted.current) navigate('/messages', { state })
+      } else if (action === 'block') {
+        await api.setBlocked(id, true)
+        setBlocked(true)
+        if (profile && mounted.current) navigate('/nearby', { replace: true })
+      } else {
+        const enabled = await api.reactToUser(id, action)
+        setReaction(enabled ? action : '')
+      }
+      setMenu(null)
+    } catch {
+      setError(true)
+    } finally {
+      locked.current = false
+      setPending(null)
+    }
   }
 
-
-  const [animation, setAnimation] = useState<{ type: BurstType; key: number } | null>(null);
-  const [particles, setParticles] = useState<Particle[]>([]);
-
-  const createButtonParticles = (type: BurstType): Particle[] => {
-    const { Icon, color } = burstConfig[type];
-    const particleCount = 12;
-    const now = Date.now();
-
-    return Array.from({ length: particleCount }, (_, index) => {
-      const angle = (360 / particleCount) * index + Math.random() * 25;
-      const distance = 60 + Math.random() * 50;
-      const rad = (angle * Math.PI) / 180;
-
-      return {
-        id: `${type}-button-${now}-${index}`,
-        x: Math.cos(rad) * distance,
-        y: Math.sin(rad) * distance,
-        rotate: angle + Math.random() * 90,
-        Icon,
-        color,
-      };
-    });
-  };
-
-  const triggerAnimation = (type: BurstType) => {
-    const key = Date.now();
-    setAnimation({ type, key });
-    setParticles(createButtonParticles(type));
-    onTriggerOverlay(type);
-  };
-
-  useEffect(() => {
-    if (!animation) return;
-    const timeout = setTimeout(() => setAnimation(null), 600);
-    return () => clearTimeout(timeout);
-  }, [animation]);
-
-  useEffect(() => {
-    if (!particles.length) return;
-    const timeout = setTimeout(() => setParticles([]), 650);
-    return () => clearTimeout(timeout);
-  }, [particles]);
-
-  const btnCls = "p-2.5 h-11 w-11 flex items-center justify-center rounded-xl cursor-pointer transition-colors";
-  const iconCls = "w-5 h-5";
-  const viewGridStyle = {
-    "compact": "flex flex-row items-center justify-around",
-    "card": "flex flex-row items-center justify-around",
-    "list": "flex flex-col items-center justify-center h-full",
-    "bubble": "flex flex-row items-center justify-around"
-  };
-
-  return (
-    <div className={`relative w-full ${viewGridStyle[viewMode]}`}>
-      {/* Message */}
-      <button
-        onClick={(e) => { e.stopPropagation(); onOpenQuickMessageSelector(); }}
-        className={`${btnCls} ${baseButtonStyle}`}
-        aria-label="Send Message"
-      >
-        <MessageCircleHeart className={iconCls} />
-      </button>
-
-      {/* Like */}
-      <button
-        onClick={(e) => { e.stopPropagation(); triggerAnimation('like'); onLikeToggle(); }}
-        className={`${btnCls} ${liked ? "text-red-500 bg-red-500/10" : baseButtonStyle}`}
-        aria-label="Like"
-      >
-        <Heart className={`${iconCls} ${liked ? 'fill-red-500' : ''}`} />
-      </button>
-
-      {/* Dislike */}
-      <button
-        onClick={(e) => { e.stopPropagation(); triggerAnimation('dislike'); onDislikeToggle(); }}
-        className={`${btnCls} ${disliked ? "text-orange-500 bg-orange-500/10" : baseButtonStyle}`}
-        aria-label="Dislike"
-      >
-        <HeartOff className={iconCls} />
-      </button>
-
-      {/* Block */}
-      <button
-        onClick={(e) => { e.stopPropagation(); triggerAnimation('block'); onBlockToggle(); }}
-        className={`${btnCls} ${blocked ? "text-blue-500 bg-blue-500/10" : baseButtonStyle}`}
-        aria-label="Block"
-      >
-        <ShieldBan className={iconCls} />
-      </button>
-    </div>
-  );
-};
+  if (blocked) return null
+  const failure = error && <p className="cv-person-error" role="alert">{t('chat_actions.action_failed')}</p>
+  const buttons = <>
+    <button type="button" className={profile ? 'cv-profile-action' : undefined}
+      aria-label={t('profile.send_message')} title={t('profile.send_message')}
+      disabled={busy || !canMessage} onClick={() => act('message')}>
+      <MessageCircleHeart aria-hidden="true" />{profile && <span>{t('profile.send_message')}</span>}
+    </button>
+    {!profile && <button type="button" onClick={() => act('like')} disabled={busy}
+      aria-pressed={reaction === 'like'} aria-label={t('discovery.like')} title={t('discovery.like')}><Heart aria-hidden="true" /></button>}
+    {expanded && <button type="button" onClick={() => act('dislike')} disabled={busy}
+      aria-pressed={reaction === 'dislike'} aria-label={t('discovery.dislike')} title={t('discovery.dislike')}><HeartOff aria-hidden="true" /></button>}
+    <button type="button" className={profile ? 'cv-profile-action' : undefined}
+      disabled={busy} onClick={() => { setMenu('more'); setError(false) }}
+      aria-label={t('app.nav.more')} title={t('app.nav.more')} aria-haspopup="dialog" aria-expanded={menu !== null}>
+      <MoreHorizontal aria-hidden="true" />
+    </button>
+  </>
+  return <>
+    {profile ? buttons : <div className="cv-person-actions" data-mode={mode} aria-busy={busy}>{buttons}</div>}
+    {!menu && failure}
+    {menu && <Sheet isOpen onClose={() => { if (!busy) { setMenu(null); setError(false) } }} title={name}
+      hideCloseButton={busy} variant={menu === 'block' ? 'alert' : 'sheet'}
+      actions={menu === 'block' && <>
+        <button type="button" className="cv-btn cv-btn-secondary min-h-11" disabled={busy} onClick={() => { setMenu(null); setError(false) }}>{t('app.cancel')}</button>
+        <button type="button" className="cv-btn cv-btn-primary min-h-11" disabled={busy} onClick={() => act('block')}>{t('discovery.block')}</button>
+      </>}>
+      {menu === 'block'
+        ? <p className="p-4">{t('safety.block_prompt', { name })}</p>
+        : <div className="cv-person-menu">
+          {!expanded && !profile && <button type="button" aria-pressed={reaction === 'dislike'} disabled={busy}
+            onClick={() => act('dislike')}><HeartOff /><span>{t('discovery.dislike')}</span></button>}
+          <ReportButton type="user" id={id} onModalClose={() => setMenu(null)} />
+          <button type="button" disabled={busy} onClick={() => { setMenu('block'); setError(false) }}>
+            <ShieldBan /><span>{t('discovery.block')}</span>
+          </button>
+        </div>}
+      {failure}
+    </Sheet>}
+  </>
+}
