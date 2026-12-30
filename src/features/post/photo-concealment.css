@@ -1,0 +1,8 @@
+.cv-post-photo[data-concealed] > img,
+.cv-group-member-avatar[data-concealed] > img,
+.cv-group-info-avatar[data-concealed] > img,
+.cv-group-invitation-cover[data-concealed] > img,
+.cv-group-invitation-wallpaper[data-concealed] > img {
+  filter: blur(1rem);
+  transform: scale(1.12);
+}

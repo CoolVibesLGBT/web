@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect } from 'react'
+import { publicRoute, alternates, pageSchema } from '@/seo/publicLocales'
 import {
   resolveSeo,
   SITE_NAME,
@@ -33,10 +34,32 @@ const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 export function useSEO(options: SEOOptions = {}, enabled = true) {
+  const path = typeof window === 'undefined' ? '/' : window.location.pathname
   useIsomorphicLayoutEffect(() => {
     if (!enabled) return
-    const path = typeof window !== 'undefined' ? window.location.pathname : undefined
-    const resolved = resolveSeo(options, path)
+    const route = !options.noindex && publicRoute(path)
+    const resolved = resolveSeo(route ? { ...options, canonical: route.canonical } : options, path)
+    document.head.querySelectorAll('link[rel="alternate"][hreflang], link[rel="describedby"][href^="/llms/lang/"], #cv-page-schema')
+      .forEach(el => el.remove())
+    if (route) {
+      for (const { href, hrefLang } of alternates(route.base)) {
+        const link = document.createElement('link')
+        link.rel = 'alternate'
+        link.href = href
+        link.hreflang = hrefLang
+        document.head.appendChild(link)
+      }
+      const guide = document.createElement('link')
+      guide.rel = 'describedby'
+      guide.type = 'text/markdown'
+      guide.href = '/llms/lang/' + route.locale.hrefLang.toLowerCase() + '.md'
+      document.head.appendChild(guide)
+      const schema = document.createElement('script')
+      schema.type = 'application/ld+json'
+      schema.id = 'cv-page-schema'
+      schema.textContent = JSON.stringify(pageSchema(route.base, route.locale, resolved.title, resolved.description))
+      document.head.appendChild(schema)
+    }
 
     document.title = resolved.title
     setMeta('description', resolved.description)
@@ -51,7 +74,7 @@ export function useSEO(options: SEOOptions = {}, enabled = true) {
     setMeta('og:image', resolved.image, true)
     setMeta('og:image:alt', DEFAULT_IMAGE_ALT, true)
     setMeta('og:site_name', SITE_NAME, true)
-    setMeta('og:locale', DEFAULT_OG_LOCALE, true)
+    setMeta('og:locale', route ? route.locale.ogLocale : DEFAULT_OG_LOCALE, true)
 
     setMeta('twitter:title', resolved.title)
     setMeta('twitter:description', resolved.description)
@@ -61,6 +84,7 @@ export function useSEO(options: SEOOptions = {}, enabled = true) {
     setMeta('twitter:site', SITE_TWITTER_HANDLE)
     setMeta('twitter:creator', SITE_TWITTER_HANDLE)
   }, [
+    path,
     enabled,
     options.title,
     options.description,

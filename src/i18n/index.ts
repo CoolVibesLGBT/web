@@ -24,6 +24,7 @@ import kr from '../locales/kr/common.json';
 import ne from '../locales/ne/common.json';
 import km from '../locales/km/common.json';
 import { normalizeLanguage } from './language';
+import { publicRoute } from '../seo/publicLocales';
 
 
 
@@ -35,7 +36,10 @@ export const resolvePreferredLanguage = () => {
   if (typeof window === 'undefined') {
     return fallbackLng;
   }
-  const storedLang = localStorage.getItem('lang');
+  const route = publicRoute(window.location.pathname);
+  if (route && route.locale.lang !== 'en') return route.locale.lang;
+  let storedLang: string | null = null;
+  try { storedLang = localStorage.getItem('lang'); } catch { /* use browser language */ }
   const browserLang =
     typeof navigator !== 'undefined'
       ? (navigator.language || 'en')

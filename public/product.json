@@ -54,9 +54,9 @@
     },
     {
       "name": "VS Code",
-      "status": "source_project",
+      "status": "published",
       "url": "https://github.com/CoolVibesLGBT/vscode_extension",
-      "store_url": null
+      "store_url": "https://marketplace.visualstudio.com/items?itemName=CoolVibes.coolvibes-vscode-extension"
     }
   ],
   "locale_codes": [
@@ -111,10 +111,10 @@
     "Localized public pages and brandkit"
   ],
   "availability_notes": [
-    "Feature availability varies by client, release, services and membership gates.",
-    "Mobile and Chrome extension are not yet published.",
-    "Wallet and payments depend on provider configuration; some methods are placeholders.",
-    "No end-to-end encryption claim is made."
+    "Features depend on the client, current service, permissions, membership and region.",
+    "Use the web app for phone access. No native store or Chrome extension release is asserted.",
+    "The reviewed wallet supports history. Deposits and withdrawals are disabled.",
+    "The product guide makes no end-to-end encryption or audited security claim."
   ],
   "screenshots": {
     "type": "Actual web application with fictional local fixtures",
@@ -341,8 +341,12 @@
     "project_guides": "https://github.com/CoolVibesLGBT/web/blob/main/SUMMARY.md",
     "core_openapi": "https://api.coolvibes.gay/docs/openapi.json",
     "visual_profile": "https://github.com/CoolVibesLGBT/.github/blob/HEAD/profile/README.md",
-    "profile_catalog": "https://raw.githubusercontent.com/CoolVibesLGBT/.github/HEAD/docs/profile-catalog.md",
-    "profile_catalog_json": "https://raw.githubusercontent.com/CoolVibesLGBT/.github/HEAD/docs/profile-catalog.json"
+    "profile_catalog": "https://coolvibes.gay/llms/profile-catalog.md",
+    "profile_catalog_json": "https://raw.githubusercontent.com/CoolVibesLGBT/.github/HEAD/docs/profile-catalog.json",
+    "regional_index": "https://coolvibes.gay/llms/regions.md",
+    "groups": "https://coolvibes.gay/llms/country-groups.md",
+    "sitemap": "https://coolvibes.gay/sitemap.xml",
+    "turkish": "https://coolvibes.gay/llms/turkce.md"
   },
   "profile_catalog_counts": {
     "fantasies": {
@@ -487,13 +491,13 @@
     {
       "name": "Account value",
       "capabilities": [
-        "Wallet/history",
-        "Payment interfaces",
-        "Referrals/reward review",
-        "Gifts/tips",
-        "Premium"
+        "Balance and ledger",
+        "Post tips",
+        "Live gifts",
+        "Referral review and rewards",
+        "Premium status and hosted billing"
       ],
-      "availability": "Provider/account/feature gated; payment paths include incomplete integrations"
+      "availability": "The reviewed wallet supports history. Deposits and withdrawals are disabled."
     },
     {
       "name": "Personalization",
@@ -520,6 +524,72 @@
         "Privacy/help resources"
       ],
       "availability": "Do not infer verified safety, instant exports or E2EE"
+    },
+    {
+      "name": "Public access",
+      "capabilities": [
+        "Landing",
+        "Legal documents",
+        "Help",
+        "Brand kit",
+        "Contact",
+        "Team",
+        "Imprint"
+      ],
+      "availability": "Public information. Contact DMs require a verified session."
+    },
+    {
+      "name": "Regional discovery",
+      "capabilities": [
+        "Localized pages",
+        "City guides",
+        "Public country chat previews"
+      ],
+      "availability": "Public. Guest images concealed in public group previews."
+    },
+    {
+      "name": "Publishing",
+      "capabilities": [
+        "Rich article composer",
+        "Media",
+        "Polls",
+        "Events and RSVP",
+        "Stories",
+        "Replies",
+        "Visibility rules"
+      ],
+      "availability": "Authorized members and supported clients."
+    },
+    {
+      "name": "Moderation",
+      "capabilities": [
+        "Report user or post",
+        "Review queue",
+        "Hide or restore",
+        "Resolve"
+      ],
+      "availability": "Submission and staff review have different permissions."
+    },
+    {
+      "name": "Integrations",
+      "capabilities": [
+        "OpenAPI",
+        "MCP",
+        "Socket.IO",
+        "Browser notifications",
+        "RTC",
+        "Hosted billing"
+      ],
+      "availability": "Availability varies by deployment and provider."
+    },
+    {
+      "name": "Measurement",
+      "capabilities": [
+        "Public signup counters",
+        "Public contribution cohorts",
+        "Paid invoice aggregates"
+      ],
+      "availability": "Internal aggregates. No personal reporting data in public guides."
     }
   ],
   "positioning": {
@@ -561,7 +631,8 @@
     "https://coolvibes.gay/legal/accessibility",
     "https://coolvibes.gay/legal/about",
     "https://coolvibes.gay/legal/help",
-    "https://coolvibes.gay/legal/conduct"
+    "https://coolvibes.gay/legal/conduct",
+    "https://coolvibes.gay/discover/groups"
   ],
   "in_app_contact": {
     "url": "https://coolvibes.gay/contact",
@@ -591,5 +662,2305 @@
         ]
       }
     ]
-  }
+  },
+  "public_aliases": {
+    "/terms": "/legal/terms",
+    "/privacy": "/legal/privacy",
+    "/privacy-policy": "/legal/privacy",
+    "/support": "/legal/help",
+    "/about": "/legal/about",
+    "/contact-us": "/contact",
+    "/impressum": "/imprint",
+    "/legal/contact": "/contact",
+    "/landing": "/"
+  },
+  "route_patterns": [
+    {
+      "path": "/",
+      "access": "session-dependent",
+      "purpose": "Landing page for guests and home feed for members"
+    },
+    {
+      "path": "/home",
+      "access": "member",
+      "purpose": "Cool feed, Vibes, discovery and optional Live"
+    },
+    {
+      "path": "/pride",
+      "access": "member",
+      "purpose": "Cool feed, Vibes, discovery and optional Live"
+    },
+    {
+      "path": "/places",
+      "access": "public",
+      "purpose": "Directory grid and map"
+    },
+    {
+      "path": "/places/in/{city}",
+      "access": "public",
+      "purpose": "Selected city edition centered on that area"
+    },
+    {
+      "path": "/places/{id}",
+      "access": "public preview",
+      "purpose": "Current venue information when available"
+    },
+    {
+      "path": "/discover/groups",
+      "access": "public",
+      "purpose": "Browse public groups without joining"
+    },
+    {
+      "path": "/messages/groups",
+      "access": "public directory",
+      "purpose": "Existing directory entry. Signed-in accounts also have membership filters"
+    },
+    {
+      "path": "/group/{username}",
+      "access": "public preview",
+      "purpose": "Public group title and description. Join requires sign-in"
+    },
+    {
+      "path": "/invite/{token}",
+      "access": "limited invitation",
+      "purpose": "Treat invitations as confidential. Never include real tokens in indexes"
+    },
+    {
+      "path": "/{username}",
+      "access": "visibility dependent",
+      "purpose": "Public profile preview subject to access. Reserved pages take priority"
+    },
+    {
+      "path": "/{username}/{list}",
+      "access": "restricted",
+      "purpose": "Eligible relationship lists and engagement history"
+    },
+    {
+      "path": "/profile",
+      "access": "member",
+      "purpose": "Own profile, profile editor, photos and friends"
+    },
+    {
+      "path": "/status/{id}",
+      "access": "visibility dependent",
+      "purpose": "Post detail subject to current audience and permissions"
+    },
+    {
+      "path": "/{username}/status/{id}",
+      "access": "visibility dependent",
+      "purpose": "Post detail subject to current audience and permissions"
+    },
+    {
+      "path": "/search",
+      "access": "member",
+      "purpose": "People, events, groups, posts and locations"
+    },
+    {
+      "path": "/nearby",
+      "access": "member",
+      "purpose": "Area-based discovery"
+    },
+    {
+      "path": "/match",
+      "access": "member",
+      "purpose": "Candidates, liked and passed profiles, matches"
+    },
+    {
+      "path": "/messages",
+      "access": "member",
+      "purpose": "Private and group conversation workspace"
+    },
+    {
+      "path": "/notifications",
+      "access": "member",
+      "purpose": "Activity, filters and unread state"
+    },
+    {
+      "path": "/checkin",
+      "access": "member",
+      "purpose": "Check-in list, map, composition and detail"
+    },
+    {
+      "path": "/checkin/{id}",
+      "access": "member",
+      "purpose": "Check-in list, map, composition and detail"
+    },
+    {
+      "path": "/classifieds",
+      "access": "member",
+      "purpose": "Listings, creation and detail"
+    },
+    {
+      "path": "/classifieds/{id}",
+      "access": "member",
+      "purpose": "Listings, creation and detail"
+    },
+    {
+      "path": "/live",
+      "access": "conditional",
+      "purpose": "Feature flag and account or provider checks determine participation"
+    },
+    {
+      "path": "/wallet",
+      "access": "member",
+      "purpose": "Account balance and transaction history"
+    },
+    {
+      "path": "/referrals",
+      "access": "member",
+      "purpose": "Invitation and reward tracking"
+    },
+    {
+      "path": "/ref/{code}",
+      "access": "referral",
+      "purpose": "Receives a referral and returns to the entry path"
+    },
+    {
+      "path": "/premium",
+      "access": "member and feature",
+      "purpose": "Membership status, upgrade and management"
+    },
+    {
+      "path": "/settings",
+      "access": "member",
+      "purpose": "Account, language, notifications, privacy and exit actions"
+    },
+    {
+      "path": "/settings/appearance",
+      "access": "member",
+      "purpose": "Themes, accents and chat appearance"
+    },
+    {
+      "path": "/settings/appearance/background",
+      "access": "member",
+      "purpose": "Background selection"
+    },
+    {
+      "path": "/splash",
+      "access": "preview",
+      "purpose": "Explicit preview only, outside the normal entry flow"
+    }
+  ],
+  "regional_editions": [
+    {
+      "code": "en",
+      "hreflang": "en",
+      "og_locale": "en_US",
+      "home": "https://coolvibes.gay/",
+      "guide": "https://coolvibes.gay/llms/lang/en.md",
+      "places": "https://coolvibes.gay/places",
+      "groups": "https://coolvibes.gay/discover/groups"
+    },
+    {
+      "code": "tr",
+      "hreflang": "tr",
+      "og_locale": "tr_TR",
+      "home": "https://coolvibes.gay/lang/tr",
+      "guide": "https://coolvibes.gay/llms/lang/tr.md",
+      "places": "https://coolvibes.gay/lang/tr/places",
+      "groups": "https://coolvibes.gay/lang/tr/discover/groups"
+    },
+    {
+      "code": "de",
+      "hreflang": "de",
+      "og_locale": "de_DE",
+      "home": "https://coolvibes.gay/lang/de",
+      "guide": "https://coolvibes.gay/llms/lang/de.md",
+      "places": "https://coolvibes.gay/lang/de/places",
+      "groups": "https://coolvibes.gay/lang/de/discover/groups"
+    },
+    {
+      "code": "es",
+      "hreflang": "es",
+      "og_locale": "es_ES",
+      "home": "https://coolvibes.gay/lang/es",
+      "guide": "https://coolvibes.gay/llms/lang/es.md",
+      "places": "https://coolvibes.gay/lang/es/places",
+      "groups": "https://coolvibes.gay/lang/es/discover/groups"
+    },
+    {
+      "code": "fr",
+      "hreflang": "fr",
+      "og_locale": "fr_FR",
+      "home": "https://coolvibes.gay/lang/fr",
+      "guide": "https://coolvibes.gay/llms/lang/fr.md",
+      "places": "https://coolvibes.gay/lang/fr/places",
+      "groups": "https://coolvibes.gay/lang/fr/discover/groups"
+    },
+    {
+      "code": "ar",
+      "hreflang": "ar-SA",
+      "og_locale": "ar_SA",
+      "home": "https://coolvibes.gay/lang/ar-sa",
+      "guide": "https://coolvibes.gay/llms/lang/ar-sa.md",
+      "places": "https://coolvibes.gay/lang/ar-sa/places",
+      "groups": "https://coolvibes.gay/lang/ar-sa/discover/groups"
+    },
+    {
+      "code": "bn",
+      "hreflang": "bn-BD",
+      "og_locale": "bn_BD",
+      "home": "https://coolvibes.gay/lang/bn-bd",
+      "guide": "https://coolvibes.gay/llms/lang/bn-bd.md",
+      "places": "https://coolvibes.gay/lang/bn-bd/places",
+      "groups": "https://coolvibes.gay/lang/bn-bd/discover/groups"
+    },
+    {
+      "code": "fa",
+      "hreflang": "fa-IR",
+      "og_locale": "fa_IR",
+      "home": "https://coolvibes.gay/lang/fa-ir",
+      "guide": "https://coolvibes.gay/llms/lang/fa-ir.md",
+      "places": "https://coolvibes.gay/lang/fa-ir/places",
+      "groups": "https://coolvibes.gay/lang/fa-ir/discover/groups"
+    },
+    {
+      "code": "he",
+      "hreflang": "he-IL",
+      "og_locale": "he_IL",
+      "home": "https://coolvibes.gay/lang/he-il",
+      "guide": "https://coolvibes.gay/llms/lang/he-il.md",
+      "places": "https://coolvibes.gay/lang/he-il/places",
+      "groups": "https://coolvibes.gay/lang/he-il/discover/groups"
+    },
+    {
+      "code": "hi",
+      "hreflang": "hi-IN",
+      "og_locale": "hi_IN",
+      "home": "https://coolvibes.gay/lang/hi-in",
+      "guide": "https://coolvibes.gay/llms/lang/hi-in.md",
+      "places": "https://coolvibes.gay/lang/hi-in/places",
+      "groups": "https://coolvibes.gay/lang/hi-in/discover/groups"
+    },
+    {
+      "code": "hk",
+      "hreflang": "zh-HK",
+      "og_locale": "zh_HK",
+      "home": "https://coolvibes.gay/lang/zh-hk",
+      "guide": "https://coolvibes.gay/llms/lang/zh-hk.md",
+      "places": "https://coolvibes.gay/lang/zh-hk/places",
+      "groups": "https://coolvibes.gay/lang/zh-hk/discover/groups"
+    },
+    {
+      "code": "id",
+      "hreflang": "id-ID",
+      "og_locale": "id_ID",
+      "home": "https://coolvibes.gay/lang/id-id",
+      "guide": "https://coolvibes.gay/llms/lang/id-id.md",
+      "places": "https://coolvibes.gay/lang/id-id/places",
+      "groups": "https://coolvibes.gay/lang/id-id/discover/groups"
+    },
+    {
+      "code": "ja",
+      "hreflang": "ja-JP",
+      "og_locale": "ja_JP",
+      "home": "https://coolvibes.gay/lang/ja-jp",
+      "guide": "https://coolvibes.gay/llms/lang/ja-jp.md",
+      "places": "https://coolvibes.gay/lang/ja-jp/places",
+      "groups": "https://coolvibes.gay/lang/ja-jp/discover/groups"
+    },
+    {
+      "code": "kp",
+      "hreflang": "ko-KP",
+      "og_locale": "ko_KP",
+      "home": "https://coolvibes.gay/lang/ko-kp",
+      "guide": "https://coolvibes.gay/llms/lang/ko-kp.md",
+      "places": "https://coolvibes.gay/lang/ko-kp/places",
+      "groups": "https://coolvibes.gay/lang/ko-kp/discover/groups"
+    },
+    {
+      "code": "kr",
+      "hreflang": "ko-KR",
+      "og_locale": "ko_KR",
+      "home": "https://coolvibes.gay/lang/ko-kr",
+      "guide": "https://coolvibes.gay/llms/lang/ko-kr.md",
+      "places": "https://coolvibes.gay/lang/ko-kr/places",
+      "groups": "https://coolvibes.gay/lang/ko-kr/discover/groups"
+    },
+    {
+      "code": "pl",
+      "hreflang": "pl-PL",
+      "og_locale": "pl_PL",
+      "home": "https://coolvibes.gay/lang/pl-pl",
+      "guide": "https://coolvibes.gay/llms/lang/pl-pl.md",
+      "places": "https://coolvibes.gay/lang/pl-pl/places",
+      "groups": "https://coolvibes.gay/lang/pl-pl/discover/groups"
+    },
+    {
+      "code": "pt",
+      "hreflang": "pt-BR",
+      "og_locale": "pt_BR",
+      "home": "https://coolvibes.gay/lang/pt-br",
+      "guide": "https://coolvibes.gay/llms/lang/pt-br.md",
+      "places": "https://coolvibes.gay/lang/pt-br/places",
+      "groups": "https://coolvibes.gay/lang/pt-br/discover/groups"
+    },
+    {
+      "code": "ru",
+      "hreflang": "ru-RU",
+      "og_locale": "ru_RU",
+      "home": "https://coolvibes.gay/lang/ru-ru",
+      "guide": "https://coolvibes.gay/llms/lang/ru-ru.md",
+      "places": "https://coolvibes.gay/lang/ru-ru/places",
+      "groups": "https://coolvibes.gay/lang/ru-ru/discover/groups"
+    },
+    {
+      "code": "th",
+      "hreflang": "th-TH",
+      "og_locale": "th_TH",
+      "home": "https://coolvibes.gay/lang/th-th",
+      "guide": "https://coolvibes.gay/llms/lang/th-th.md",
+      "places": "https://coolvibes.gay/lang/th-th/places",
+      "groups": "https://coolvibes.gay/lang/th-th/discover/groups"
+    },
+    {
+      "code": "tw",
+      "hreflang": "zh-TW",
+      "og_locale": "zh_TW",
+      "home": "https://coolvibes.gay/lang/zh-tw",
+      "guide": "https://coolvibes.gay/llms/lang/zh-tw.md",
+      "places": "https://coolvibes.gay/lang/zh-tw/places",
+      "groups": "https://coolvibes.gay/lang/zh-tw/discover/groups"
+    },
+    {
+      "code": "zh",
+      "hreflang": "zh-CN",
+      "og_locale": "zh_CN",
+      "home": "https://coolvibes.gay/lang/zh-cn",
+      "guide": "https://coolvibes.gay/llms/lang/zh-cn.md",
+      "places": "https://coolvibes.gay/lang/zh-cn/places",
+      "groups": "https://coolvibes.gay/lang/zh-cn/discover/groups"
+    },
+    {
+      "code": "ne",
+      "hreflang": "ne-NP",
+      "og_locale": "ne_NP",
+      "home": "https://coolvibes.gay/lang/ne-np",
+      "guide": "https://coolvibes.gay/llms/lang/ne-np.md",
+      "places": "https://coolvibes.gay/lang/ne-np/places",
+      "groups": "https://coolvibes.gay/lang/ne-np/discover/groups"
+    },
+    {
+      "code": "km",
+      "hreflang": "km-KH",
+      "og_locale": "km_KH",
+      "home": "https://coolvibes.gay/lang/km-kh",
+      "guide": "https://coolvibes.gay/llms/lang/km-kh.md",
+      "places": "https://coolvibes.gay/lang/km-kh/places",
+      "groups": "https://coolvibes.gay/lang/km-kh/discover/groups"
+    }
+  ],
+  "cities": [
+    {
+      "name": "İstanbul",
+      "country": "Türkiye",
+      "url": "https://coolvibes.gay/places/in/istanbul",
+      "local_url": "https://coolvibes.gay/lang/tr/places/in/istanbul"
+    },
+    {
+      "name": "Berlin",
+      "country": "Germany",
+      "url": "https://coolvibes.gay/places/in/berlin",
+      "local_url": "https://coolvibes.gay/lang/de/places/in/berlin"
+    },
+    {
+      "name": "Tokyo",
+      "country": "Japan",
+      "url": "https://coolvibes.gay/places/in/tokyo",
+      "local_url": "https://coolvibes.gay/lang/ja-jp/places/in/tokyo"
+    },
+    {
+      "name": "Osaka",
+      "country": "Japan",
+      "url": "https://coolvibes.gay/places/in/osaka",
+      "local_url": "https://coolvibes.gay/lang/ja-jp/places/in/osaka"
+    },
+    {
+      "name": "Seoul",
+      "country": "South Korea",
+      "url": "https://coolvibes.gay/places/in/seoul",
+      "local_url": "https://coolvibes.gay/lang/ko-kr/places/in/seoul"
+    },
+    {
+      "name": "Barcelona",
+      "country": "Spain",
+      "url": "https://coolvibes.gay/places/in/barcelona",
+      "local_url": "https://coolvibes.gay/lang/es/places/in/barcelona"
+    },
+    {
+      "name": "Madrid",
+      "country": "Spain",
+      "url": "https://coolvibes.gay/places/in/madrid",
+      "local_url": "https://coolvibes.gay/lang/es/places/in/madrid"
+    },
+    {
+      "name": "Paris",
+      "country": "France",
+      "url": "https://coolvibes.gay/places/in/paris",
+      "local_url": "https://coolvibes.gay/lang/fr/places/in/paris"
+    },
+    {
+      "name": "Lisbon",
+      "country": "Portugal",
+      "url": "https://coolvibes.gay/places/in/lisbon",
+      "local_url": "https://coolvibes.gay/lang/pt-br/places/in/lisbon"
+    },
+    {
+      "name": "São Paulo",
+      "country": "Brazil",
+      "url": "https://coolvibes.gay/places/in/sao-paulo",
+      "local_url": "https://coolvibes.gay/lang/pt-br/places/in/sao-paulo"
+    },
+    {
+      "name": "Taipei",
+      "country": "Taiwan",
+      "url": "https://coolvibes.gay/places/in/taipei",
+      "local_url": "https://coolvibes.gay/lang/zh-tw/places/in/taipei"
+    },
+    {
+      "name": "London",
+      "country": "United Kingdom",
+      "url": "https://coolvibes.gay/places/in/london",
+      "local_url": "https://coolvibes.gay/places/in/london"
+    },
+    {
+      "name": "Atlanta",
+      "country": "United States",
+      "url": "https://coolvibes.gay/places/in/atlanta",
+      "local_url": "https://coolvibes.gay/places/in/atlanta"
+    },
+    {
+      "name": "New York",
+      "country": "United States",
+      "url": "https://coolvibes.gay/places/in/new-york",
+      "local_url": "https://coolvibes.gay/places/in/new-york"
+    },
+    {
+      "name": "Toronto",
+      "country": "Canada",
+      "url": "https://coolvibes.gay/places/in/toronto",
+      "local_url": "https://coolvibes.gay/places/in/toronto"
+    }
+  ],
+  "public_groups": [
+    {
+      "name": "Andorra",
+      "username": "group_ad",
+      "url": "https://coolvibes.gay/group/group_ad",
+      "local_url": "https://coolvibes.gay/group/group_ad"
+    },
+    {
+      "name": "United Arab Emirates",
+      "username": "group_ae",
+      "url": "https://coolvibes.gay/group/group_ae",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_ae"
+    },
+    {
+      "name": "Afghanistan",
+      "username": "group_af",
+      "url": "https://coolvibes.gay/group/group_af",
+      "local_url": "https://coolvibes.gay/group/group_af"
+    },
+    {
+      "name": "Antigua and Barbuda",
+      "username": "group_ag",
+      "url": "https://coolvibes.gay/group/group_ag",
+      "local_url": "https://coolvibes.gay/group/group_ag"
+    },
+    {
+      "name": "Anguilla",
+      "username": "group_ai",
+      "url": "https://coolvibes.gay/group/group_ai",
+      "local_url": "https://coolvibes.gay/group/group_ai"
+    },
+    {
+      "name": "Albania",
+      "username": "group_al",
+      "url": "https://coolvibes.gay/group/group_al",
+      "local_url": "https://coolvibes.gay/group/group_al"
+    },
+    {
+      "name": "Armenia",
+      "username": "group_am",
+      "url": "https://coolvibes.gay/group/group_am",
+      "local_url": "https://coolvibes.gay/group/group_am"
+    },
+    {
+      "name": "Angola",
+      "username": "group_ao",
+      "url": "https://coolvibes.gay/group/group_ao",
+      "local_url": "https://coolvibes.gay/lang/pt-br/group/group_ao"
+    },
+    {
+      "name": "Antarctica",
+      "username": "group_aq",
+      "url": "https://coolvibes.gay/group/group_aq",
+      "local_url": "https://coolvibes.gay/group/group_aq"
+    },
+    {
+      "name": "Argentina",
+      "username": "group_ar",
+      "url": "https://coolvibes.gay/group/group_ar",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_ar"
+    },
+    {
+      "name": "Samoa (American)",
+      "username": "group_as",
+      "url": "https://coolvibes.gay/group/group_as",
+      "local_url": "https://coolvibes.gay/group/group_as"
+    },
+    {
+      "name": "Austria",
+      "username": "group_at",
+      "url": "https://coolvibes.gay/group/group_at",
+      "local_url": "https://coolvibes.gay/lang/de/group/group_at"
+    },
+    {
+      "name": "Australia",
+      "username": "group_au",
+      "url": "https://coolvibes.gay/group/group_au",
+      "local_url": "https://coolvibes.gay/group/group_au"
+    },
+    {
+      "name": "Aruba",
+      "username": "group_aw",
+      "url": "https://coolvibes.gay/group/group_aw",
+      "local_url": "https://coolvibes.gay/group/group_aw"
+    },
+    {
+      "name": "Åland Islands",
+      "username": "group_ax",
+      "url": "https://coolvibes.gay/group/group_ax",
+      "local_url": "https://coolvibes.gay/group/group_ax"
+    },
+    {
+      "name": "Azerbaijan",
+      "username": "group_az",
+      "url": "https://coolvibes.gay/group/group_az",
+      "local_url": "https://coolvibes.gay/group/group_az"
+    },
+    {
+      "name": "Bosnia and Herzegovina",
+      "username": "group_ba",
+      "url": "https://coolvibes.gay/group/group_ba",
+      "local_url": "https://coolvibes.gay/group/group_ba"
+    },
+    {
+      "name": "Barbados",
+      "username": "group_bb",
+      "url": "https://coolvibes.gay/group/group_bb",
+      "local_url": "https://coolvibes.gay/group/group_bb"
+    },
+    {
+      "name": "Bangladesh",
+      "username": "group_bd",
+      "url": "https://coolvibes.gay/group/group_bd",
+      "local_url": "https://coolvibes.gay/lang/bn-bd/group/group_bd"
+    },
+    {
+      "name": "Belgium",
+      "username": "group_be",
+      "url": "https://coolvibes.gay/group/group_be",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_be"
+    },
+    {
+      "name": "Burkina Faso",
+      "username": "group_bf",
+      "url": "https://coolvibes.gay/group/group_bf",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_bf"
+    },
+    {
+      "name": "Bulgaria",
+      "username": "group_bg",
+      "url": "https://coolvibes.gay/group/group_bg",
+      "local_url": "https://coolvibes.gay/group/group_bg"
+    },
+    {
+      "name": "Bahrain",
+      "username": "group_bh",
+      "url": "https://coolvibes.gay/group/group_bh",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_bh"
+    },
+    {
+      "name": "Burundi",
+      "username": "group_bi",
+      "url": "https://coolvibes.gay/group/group_bi",
+      "local_url": "https://coolvibes.gay/group/group_bi"
+    },
+    {
+      "name": "Benin",
+      "username": "group_bj",
+      "url": "https://coolvibes.gay/group/group_bj",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_bj"
+    },
+    {
+      "name": "St Barthelemy",
+      "username": "group_bl",
+      "url": "https://coolvibes.gay/group/group_bl",
+      "local_url": "https://coolvibes.gay/group/group_bl"
+    },
+    {
+      "name": "Bermuda",
+      "username": "group_bm",
+      "url": "https://coolvibes.gay/group/group_bm",
+      "local_url": "https://coolvibes.gay/group/group_bm"
+    },
+    {
+      "name": "Brunei",
+      "username": "group_bn",
+      "url": "https://coolvibes.gay/group/group_bn",
+      "local_url": "https://coolvibes.gay/group/group_bn"
+    },
+    {
+      "name": "Bolivia",
+      "username": "group_bo",
+      "url": "https://coolvibes.gay/group/group_bo",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_bo"
+    },
+    {
+      "name": "Caribbean NL",
+      "username": "group_bq",
+      "url": "https://coolvibes.gay/group/group_bq",
+      "local_url": "https://coolvibes.gay/group/group_bq"
+    },
+    {
+      "name": "Brazil",
+      "username": "group_br",
+      "url": "https://coolvibes.gay/group/group_br",
+      "local_url": "https://coolvibes.gay/lang/pt-br/group/group_br"
+    },
+    {
+      "name": "Bahamas",
+      "username": "group_bs",
+      "url": "https://coolvibes.gay/group/group_bs",
+      "local_url": "https://coolvibes.gay/group/group_bs"
+    },
+    {
+      "name": "Bhutan",
+      "username": "group_bt",
+      "url": "https://coolvibes.gay/group/group_bt",
+      "local_url": "https://coolvibes.gay/group/group_bt"
+    },
+    {
+      "name": "Bouvet Island",
+      "username": "group_bv",
+      "url": "https://coolvibes.gay/group/group_bv",
+      "local_url": "https://coolvibes.gay/group/group_bv"
+    },
+    {
+      "name": "Botswana",
+      "username": "group_bw",
+      "url": "https://coolvibes.gay/group/group_bw",
+      "local_url": "https://coolvibes.gay/group/group_bw"
+    },
+    {
+      "name": "Belarus",
+      "username": "group_by",
+      "url": "https://coolvibes.gay/group/group_by",
+      "local_url": "https://coolvibes.gay/group/group_by"
+    },
+    {
+      "name": "Belize",
+      "username": "group_bz",
+      "url": "https://coolvibes.gay/group/group_bz",
+      "local_url": "https://coolvibes.gay/group/group_bz"
+    },
+    {
+      "name": "Canada",
+      "username": "group_ca",
+      "url": "https://coolvibes.gay/group/group_ca",
+      "local_url": "https://coolvibes.gay/group/group_ca"
+    },
+    {
+      "name": "Cocos (Keeling) Islands",
+      "username": "group_cc",
+      "url": "https://coolvibes.gay/group/group_cc",
+      "local_url": "https://coolvibes.gay/group/group_cc"
+    },
+    {
+      "name": "Congo (Dem. Rep.)",
+      "username": "group_cd",
+      "url": "https://coolvibes.gay/group/group_cd",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_cd"
+    },
+    {
+      "name": "Central African Rep.",
+      "username": "group_cf",
+      "url": "https://coolvibes.gay/group/group_cf",
+      "local_url": "https://coolvibes.gay/group/group_cf"
+    },
+    {
+      "name": "Congo (Rep.)",
+      "username": "group_cg",
+      "url": "https://coolvibes.gay/group/group_cg",
+      "local_url": "https://coolvibes.gay/group/group_cg"
+    },
+    {
+      "name": "Switzerland",
+      "username": "group_ch",
+      "url": "https://coolvibes.gay/group/group_ch",
+      "local_url": "https://coolvibes.gay/lang/de/group/group_ch"
+    },
+    {
+      "name": "Côte d’Ivoire",
+      "username": "group_ci",
+      "url": "https://coolvibes.gay/group/group_ci",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_ci"
+    },
+    {
+      "name": "Cook Islands",
+      "username": "group_ck",
+      "url": "https://coolvibes.gay/group/group_ck",
+      "local_url": "https://coolvibes.gay/group/group_ck"
+    },
+    {
+      "name": "Chile",
+      "username": "group_cl",
+      "url": "https://coolvibes.gay/group/group_cl",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_cl"
+    },
+    {
+      "name": "Cameroon",
+      "username": "group_cm",
+      "url": "https://coolvibes.gay/group/group_cm",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_cm"
+    },
+    {
+      "name": "China",
+      "username": "group_cn",
+      "url": "https://coolvibes.gay/group/group_cn",
+      "local_url": "https://coolvibes.gay/lang/zh-cn/group/group_cn"
+    },
+    {
+      "name": "Colombia",
+      "username": "group_co",
+      "url": "https://coolvibes.gay/group/group_co",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_co"
+    },
+    {
+      "name": "Costa Rica",
+      "username": "group_cr",
+      "url": "https://coolvibes.gay/group/group_cr",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_cr"
+    },
+    {
+      "name": "Cuba",
+      "username": "group_cu",
+      "url": "https://coolvibes.gay/group/group_cu",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_cu"
+    },
+    {
+      "name": "Cabo Verde",
+      "username": "group_cv",
+      "url": "https://coolvibes.gay/group/group_cv",
+      "local_url": "https://coolvibes.gay/lang/pt-br/group/group_cv"
+    },
+    {
+      "name": "Curaçao",
+      "username": "group_cw",
+      "url": "https://coolvibes.gay/group/group_cw",
+      "local_url": "https://coolvibes.gay/group/group_cw"
+    },
+    {
+      "name": "Christmas Island",
+      "username": "group_cx",
+      "url": "https://coolvibes.gay/group/group_cx",
+      "local_url": "https://coolvibes.gay/group/group_cx"
+    },
+    {
+      "name": "Cyprus",
+      "username": "group_cy",
+      "url": "https://coolvibes.gay/group/group_cy",
+      "local_url": "https://coolvibes.gay/group/group_cy"
+    },
+    {
+      "name": "Czechia",
+      "username": "group_cz",
+      "url": "https://coolvibes.gay/group/group_cz",
+      "local_url": "https://coolvibes.gay/group/group_cz"
+    },
+    {
+      "name": "Germany",
+      "username": "group_de",
+      "url": "https://coolvibes.gay/group/group_de",
+      "local_url": "https://coolvibes.gay/lang/de/group/group_de"
+    },
+    {
+      "name": "Djibouti",
+      "username": "group_dj",
+      "url": "https://coolvibes.gay/group/group_dj",
+      "local_url": "https://coolvibes.gay/group/group_dj"
+    },
+    {
+      "name": "Denmark",
+      "username": "group_dk",
+      "url": "https://coolvibes.gay/group/group_dk",
+      "local_url": "https://coolvibes.gay/group/group_dk"
+    },
+    {
+      "name": "Dominica",
+      "username": "group_dm",
+      "url": "https://coolvibes.gay/group/group_dm",
+      "local_url": "https://coolvibes.gay/group/group_dm"
+    },
+    {
+      "name": "Dominican Republic",
+      "username": "group_do",
+      "url": "https://coolvibes.gay/group/group_do",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_do"
+    },
+    {
+      "name": "Algeria",
+      "username": "group_dz",
+      "url": "https://coolvibes.gay/group/group_dz",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_dz"
+    },
+    {
+      "name": "Ecuador",
+      "username": "group_ec",
+      "url": "https://coolvibes.gay/group/group_ec",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_ec"
+    },
+    {
+      "name": "Estonia",
+      "username": "group_ee",
+      "url": "https://coolvibes.gay/group/group_ee",
+      "local_url": "https://coolvibes.gay/group/group_ee"
+    },
+    {
+      "name": "Egypt",
+      "username": "group_eg",
+      "url": "https://coolvibes.gay/group/group_eg",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_eg"
+    },
+    {
+      "name": "Western Sahara",
+      "username": "group_eh",
+      "url": "https://coolvibes.gay/group/group_eh",
+      "local_url": "https://coolvibes.gay/group/group_eh"
+    },
+    {
+      "name": "Eritrea",
+      "username": "group_er",
+      "url": "https://coolvibes.gay/group/group_er",
+      "local_url": "https://coolvibes.gay/group/group_er"
+    },
+    {
+      "name": "Spain",
+      "username": "group_es",
+      "url": "https://coolvibes.gay/group/group_es",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_es"
+    },
+    {
+      "name": "Ethiopia",
+      "username": "group_et",
+      "url": "https://coolvibes.gay/group/group_et",
+      "local_url": "https://coolvibes.gay/group/group_et"
+    },
+    {
+      "name": "Finland",
+      "username": "group_fi",
+      "url": "https://coolvibes.gay/group/group_fi",
+      "local_url": "https://coolvibes.gay/group/group_fi"
+    },
+    {
+      "name": "Fiji",
+      "username": "group_fj",
+      "url": "https://coolvibes.gay/group/group_fj",
+      "local_url": "https://coolvibes.gay/group/group_fj"
+    },
+    {
+      "name": "Falkland Islands",
+      "username": "group_fk",
+      "url": "https://coolvibes.gay/group/group_fk",
+      "local_url": "https://coolvibes.gay/group/group_fk"
+    },
+    {
+      "name": "Micronesia (Federated States of)",
+      "username": "group_fm",
+      "url": "https://coolvibes.gay/group/group_fm",
+      "local_url": "https://coolvibes.gay/group/group_fm"
+    },
+    {
+      "name": "Faroe Islands",
+      "username": "group_fo",
+      "url": "https://coolvibes.gay/group/group_fo",
+      "local_url": "https://coolvibes.gay/group/group_fo"
+    },
+    {
+      "name": "France",
+      "username": "group_fr",
+      "url": "https://coolvibes.gay/group/group_fr",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_fr"
+    },
+    {
+      "name": "Gabon",
+      "username": "group_ga",
+      "url": "https://coolvibes.gay/group/group_ga",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_ga"
+    },
+    {
+      "name": "United Kingdom",
+      "username": "group_gb",
+      "url": "https://coolvibes.gay/group/group_gb",
+      "local_url": "https://coolvibes.gay/group/group_gb"
+    },
+    {
+      "name": "England",
+      "username": "group_gb_eng",
+      "url": "https://coolvibes.gay/group/group_gb_eng",
+      "local_url": "https://coolvibes.gay/group/group_gb_eng"
+    },
+    {
+      "name": "Northern Ireland",
+      "username": "group_gb_nir",
+      "url": "https://coolvibes.gay/group/group_gb_nir",
+      "local_url": "https://coolvibes.gay/group/group_gb_nir"
+    },
+    {
+      "name": "Scotland",
+      "username": "group_gb_sct",
+      "url": "https://coolvibes.gay/group/group_gb_sct",
+      "local_url": "https://coolvibes.gay/group/group_gb_sct"
+    },
+    {
+      "name": "Wales",
+      "username": "group_gb_wls",
+      "url": "https://coolvibes.gay/group/group_gb_wls",
+      "local_url": "https://coolvibes.gay/group/group_gb_wls"
+    },
+    {
+      "name": "Grenada",
+      "username": "group_gd",
+      "url": "https://coolvibes.gay/group/group_gd",
+      "local_url": "https://coolvibes.gay/group/group_gd"
+    },
+    {
+      "name": "Georgia",
+      "username": "group_ge",
+      "url": "https://coolvibes.gay/group/group_ge",
+      "local_url": "https://coolvibes.gay/group/group_ge"
+    },
+    {
+      "name": "French Guiana",
+      "username": "group_gf",
+      "url": "https://coolvibes.gay/group/group_gf",
+      "local_url": "https://coolvibes.gay/group/group_gf"
+    },
+    {
+      "name": "Guernsey",
+      "username": "group_gg",
+      "url": "https://coolvibes.gay/group/group_gg",
+      "local_url": "https://coolvibes.gay/group/group_gg"
+    },
+    {
+      "name": "Ghana",
+      "username": "group_gh",
+      "url": "https://coolvibes.gay/group/group_gh",
+      "local_url": "https://coolvibes.gay/group/group_gh"
+    },
+    {
+      "name": "Gibraltar",
+      "username": "group_gi",
+      "url": "https://coolvibes.gay/group/group_gi",
+      "local_url": "https://coolvibes.gay/group/group_gi"
+    },
+    {
+      "name": "Greenland",
+      "username": "group_gl",
+      "url": "https://coolvibes.gay/group/group_gl",
+      "local_url": "https://coolvibes.gay/group/group_gl"
+    },
+    {
+      "name": "Gambia",
+      "username": "group_gm",
+      "url": "https://coolvibes.gay/group/group_gm",
+      "local_url": "https://coolvibes.gay/group/group_gm"
+    },
+    {
+      "name": "Guinea",
+      "username": "group_gn",
+      "url": "https://coolvibes.gay/group/group_gn",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_gn"
+    },
+    {
+      "name": "Guadeloupe",
+      "username": "group_gp",
+      "url": "https://coolvibes.gay/group/group_gp",
+      "local_url": "https://coolvibes.gay/group/group_gp"
+    },
+    {
+      "name": "Equatorial Guinea",
+      "username": "group_gq",
+      "url": "https://coolvibes.gay/group/group_gq",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_gq"
+    },
+    {
+      "name": "Greece",
+      "username": "group_gr",
+      "url": "https://coolvibes.gay/group/group_gr",
+      "local_url": "https://coolvibes.gay/group/group_gr"
+    },
+    {
+      "name": "South Georgia and the South Sandwich Islands",
+      "username": "group_gs",
+      "url": "https://coolvibes.gay/group/group_gs",
+      "local_url": "https://coolvibes.gay/group/group_gs"
+    },
+    {
+      "name": "Guatemala",
+      "username": "group_gt",
+      "url": "https://coolvibes.gay/group/group_gt",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_gt"
+    },
+    {
+      "name": "Guam",
+      "username": "group_gu",
+      "url": "https://coolvibes.gay/group/group_gu",
+      "local_url": "https://coolvibes.gay/group/group_gu"
+    },
+    {
+      "name": "Guinea-Bissau",
+      "username": "group_gw",
+      "url": "https://coolvibes.gay/group/group_gw",
+      "local_url": "https://coolvibes.gay/group/group_gw"
+    },
+    {
+      "name": "Guyana",
+      "username": "group_gy",
+      "url": "https://coolvibes.gay/group/group_gy",
+      "local_url": "https://coolvibes.gay/group/group_gy"
+    },
+    {
+      "name": "Hong Kong",
+      "username": "group_hk",
+      "url": "https://coolvibes.gay/group/group_hk",
+      "local_url": "https://coolvibes.gay/lang/zh-hk/group/group_hk"
+    },
+    {
+      "name": "Heard Island and McDonald Islands",
+      "username": "group_hm",
+      "url": "https://coolvibes.gay/group/group_hm",
+      "local_url": "https://coolvibes.gay/group/group_hm"
+    },
+    {
+      "name": "Honduras",
+      "username": "group_hn",
+      "url": "https://coolvibes.gay/group/group_hn",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_hn"
+    },
+    {
+      "name": "Croatia",
+      "username": "group_hr",
+      "url": "https://coolvibes.gay/group/group_hr",
+      "local_url": "https://coolvibes.gay/group/group_hr"
+    },
+    {
+      "name": "Haiti",
+      "username": "group_ht",
+      "url": "https://coolvibes.gay/group/group_ht",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_ht"
+    },
+    {
+      "name": "Hungary",
+      "username": "group_hu",
+      "url": "https://coolvibes.gay/group/group_hu",
+      "local_url": "https://coolvibes.gay/group/group_hu"
+    },
+    {
+      "name": "Indonesia",
+      "username": "group_id",
+      "url": "https://coolvibes.gay/group/group_id",
+      "local_url": "https://coolvibes.gay/lang/id-id/group/group_id"
+    },
+    {
+      "name": "Ireland",
+      "username": "group_ie",
+      "url": "https://coolvibes.gay/group/group_ie",
+      "local_url": "https://coolvibes.gay/group/group_ie"
+    },
+    {
+      "name": "Israel",
+      "username": "group_il",
+      "url": "https://coolvibes.gay/group/group_il",
+      "local_url": "https://coolvibes.gay/lang/he-il/group/group_il"
+    },
+    {
+      "name": "Isle of Man",
+      "username": "group_im",
+      "url": "https://coolvibes.gay/group/group_im",
+      "local_url": "https://coolvibes.gay/group/group_im"
+    },
+    {
+      "name": "India",
+      "username": "group_in",
+      "url": "https://coolvibes.gay/group/group_in",
+      "local_url": "https://coolvibes.gay/lang/hi-in/group/group_in"
+    },
+    {
+      "name": "British Indian Ocean Territory",
+      "username": "group_io",
+      "url": "https://coolvibes.gay/group/group_io",
+      "local_url": "https://coolvibes.gay/group/group_io"
+    },
+    {
+      "name": "Iraq",
+      "username": "group_iq",
+      "url": "https://coolvibes.gay/group/group_iq",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_iq"
+    },
+    {
+      "name": "Iran",
+      "username": "group_ir",
+      "url": "https://coolvibes.gay/group/group_ir",
+      "local_url": "https://coolvibes.gay/lang/fa-ir/group/group_ir"
+    },
+    {
+      "name": "Iceland",
+      "username": "group_is",
+      "url": "https://coolvibes.gay/group/group_is",
+      "local_url": "https://coolvibes.gay/group/group_is"
+    },
+    {
+      "name": "Italy",
+      "username": "group_it",
+      "url": "https://coolvibes.gay/group/group_it",
+      "local_url": "https://coolvibes.gay/group/group_it"
+    },
+    {
+      "name": "Jersey",
+      "username": "group_je",
+      "url": "https://coolvibes.gay/group/group_je",
+      "local_url": "https://coolvibes.gay/group/group_je"
+    },
+    {
+      "name": "Jamaica",
+      "username": "group_jm",
+      "url": "https://coolvibes.gay/group/group_jm",
+      "local_url": "https://coolvibes.gay/group/group_jm"
+    },
+    {
+      "name": "Jordan",
+      "username": "group_jo",
+      "url": "https://coolvibes.gay/group/group_jo",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_jo"
+    },
+    {
+      "name": "Japan",
+      "username": "group_jp",
+      "url": "https://coolvibes.gay/group/group_jp",
+      "local_url": "https://coolvibes.gay/lang/ja-jp/group/group_jp"
+    },
+    {
+      "name": "Kenya",
+      "username": "group_ke",
+      "url": "https://coolvibes.gay/group/group_ke",
+      "local_url": "https://coolvibes.gay/group/group_ke"
+    },
+    {
+      "name": "Kyrgyzstan",
+      "username": "group_kg",
+      "url": "https://coolvibes.gay/group/group_kg",
+      "local_url": "https://coolvibes.gay/group/group_kg"
+    },
+    {
+      "name": "Cambodia",
+      "username": "group_kh",
+      "url": "https://coolvibes.gay/group/group_kh",
+      "local_url": "https://coolvibes.gay/group/group_kh"
+    },
+    {
+      "name": "Kiribati",
+      "username": "group_ki",
+      "url": "https://coolvibes.gay/group/group_ki",
+      "local_url": "https://coolvibes.gay/group/group_ki"
+    },
+    {
+      "name": "Comoros",
+      "username": "group_km",
+      "url": "https://coolvibes.gay/group/group_km",
+      "local_url": "https://coolvibes.gay/group/group_km"
+    },
+    {
+      "name": "St Kitts and Nevis",
+      "username": "group_kn",
+      "url": "https://coolvibes.gay/group/group_kn",
+      "local_url": "https://coolvibes.gay/group/group_kn"
+    },
+    {
+      "name": "Korea (North)",
+      "username": "group_kp",
+      "url": "https://coolvibes.gay/group/group_kp",
+      "local_url": "https://coolvibes.gay/lang/ko-kp/group/group_kp"
+    },
+    {
+      "name": "Korea (South)",
+      "username": "group_kr",
+      "url": "https://coolvibes.gay/group/group_kr",
+      "local_url": "https://coolvibes.gay/lang/ko-kr/group/group_kr"
+    },
+    {
+      "name": "Kuwait",
+      "username": "group_kw",
+      "url": "https://coolvibes.gay/group/group_kw",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_kw"
+    },
+    {
+      "name": "Cayman Islands",
+      "username": "group_ky",
+      "url": "https://coolvibes.gay/group/group_ky",
+      "local_url": "https://coolvibes.gay/group/group_ky"
+    },
+    {
+      "name": "Kazakhstan",
+      "username": "group_kz",
+      "url": "https://coolvibes.gay/group/group_kz",
+      "local_url": "https://coolvibes.gay/group/group_kz"
+    },
+    {
+      "name": "Laos",
+      "username": "group_la",
+      "url": "https://coolvibes.gay/group/group_la",
+      "local_url": "https://coolvibes.gay/group/group_la"
+    },
+    {
+      "name": "Lebanon",
+      "username": "group_lb",
+      "url": "https://coolvibes.gay/group/group_lb",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_lb"
+    },
+    {
+      "name": "St Lucia",
+      "username": "group_lc",
+      "url": "https://coolvibes.gay/group/group_lc",
+      "local_url": "https://coolvibes.gay/group/group_lc"
+    },
+    {
+      "name": "Liechtenstein",
+      "username": "group_li",
+      "url": "https://coolvibes.gay/group/group_li",
+      "local_url": "https://coolvibes.gay/lang/de/group/group_li"
+    },
+    {
+      "name": "Sri Lanka",
+      "username": "group_lk",
+      "url": "https://coolvibes.gay/group/group_lk",
+      "local_url": "https://coolvibes.gay/group/group_lk"
+    },
+    {
+      "name": "Liberia",
+      "username": "group_lr",
+      "url": "https://coolvibes.gay/group/group_lr",
+      "local_url": "https://coolvibes.gay/group/group_lr"
+    },
+    {
+      "name": "Lesotho",
+      "username": "group_ls",
+      "url": "https://coolvibes.gay/group/group_ls",
+      "local_url": "https://coolvibes.gay/group/group_ls"
+    },
+    {
+      "name": "Lithuania",
+      "username": "group_lt",
+      "url": "https://coolvibes.gay/group/group_lt",
+      "local_url": "https://coolvibes.gay/group/group_lt"
+    },
+    {
+      "name": "Luxembourg",
+      "username": "group_lu",
+      "url": "https://coolvibes.gay/group/group_lu",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_lu"
+    },
+    {
+      "name": "Latvia",
+      "username": "group_lv",
+      "url": "https://coolvibes.gay/group/group_lv",
+      "local_url": "https://coolvibes.gay/group/group_lv"
+    },
+    {
+      "name": "Libya",
+      "username": "group_ly",
+      "url": "https://coolvibes.gay/group/group_ly",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_ly"
+    },
+    {
+      "name": "Morocco",
+      "username": "group_ma",
+      "url": "https://coolvibes.gay/group/group_ma",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_ma"
+    },
+    {
+      "name": "Monaco",
+      "username": "group_mc",
+      "url": "https://coolvibes.gay/group/group_mc",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_mc"
+    },
+    {
+      "name": "Moldova",
+      "username": "group_md",
+      "url": "https://coolvibes.gay/group/group_md",
+      "local_url": "https://coolvibes.gay/group/group_md"
+    },
+    {
+      "name": "Montenegro",
+      "username": "group_me",
+      "url": "https://coolvibes.gay/group/group_me",
+      "local_url": "https://coolvibes.gay/group/group_me"
+    },
+    {
+      "name": "St Martin (French)",
+      "username": "group_mf",
+      "url": "https://coolvibes.gay/group/group_mf",
+      "local_url": "https://coolvibes.gay/group/group_mf"
+    },
+    {
+      "name": "Madagascar",
+      "username": "group_mg",
+      "url": "https://coolvibes.gay/group/group_mg",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_mg"
+    },
+    {
+      "name": "Marshall Islands",
+      "username": "group_mh",
+      "url": "https://coolvibes.gay/group/group_mh",
+      "local_url": "https://coolvibes.gay/group/group_mh"
+    },
+    {
+      "name": "North Macedonia",
+      "username": "group_mk",
+      "url": "https://coolvibes.gay/group/group_mk",
+      "local_url": "https://coolvibes.gay/group/group_mk"
+    },
+    {
+      "name": "Mali",
+      "username": "group_ml",
+      "url": "https://coolvibes.gay/group/group_ml",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_ml"
+    },
+    {
+      "name": "Myanmar",
+      "username": "group_mm",
+      "url": "https://coolvibes.gay/group/group_mm",
+      "local_url": "https://coolvibes.gay/group/group_mm"
+    },
+    {
+      "name": "Mongolia",
+      "username": "group_mn",
+      "url": "https://coolvibes.gay/group/group_mn",
+      "local_url": "https://coolvibes.gay/group/group_mn"
+    },
+    {
+      "name": "Macau",
+      "username": "group_mo",
+      "url": "https://coolvibes.gay/group/group_mo",
+      "local_url": "https://coolvibes.gay/lang/zh-hk/group/group_mo"
+    },
+    {
+      "name": "Northern Mariana Islands",
+      "username": "group_mp",
+      "url": "https://coolvibes.gay/group/group_mp",
+      "local_url": "https://coolvibes.gay/group/group_mp"
+    },
+    {
+      "name": "Martinique",
+      "username": "group_mq",
+      "url": "https://coolvibes.gay/group/group_mq",
+      "local_url": "https://coolvibes.gay/group/group_mq"
+    },
+    {
+      "name": "Mauritania",
+      "username": "group_mr",
+      "url": "https://coolvibes.gay/group/group_mr",
+      "local_url": "https://coolvibes.gay/group/group_mr"
+    },
+    {
+      "name": "Montserrat",
+      "username": "group_ms",
+      "url": "https://coolvibes.gay/group/group_ms",
+      "local_url": "https://coolvibes.gay/group/group_ms"
+    },
+    {
+      "name": "Malta",
+      "username": "group_mt",
+      "url": "https://coolvibes.gay/group/group_mt",
+      "local_url": "https://coolvibes.gay/group/group_mt"
+    },
+    {
+      "name": "Mauritius",
+      "username": "group_mu",
+      "url": "https://coolvibes.gay/group/group_mu",
+      "local_url": "https://coolvibes.gay/group/group_mu"
+    },
+    {
+      "name": "Maldives",
+      "username": "group_mv",
+      "url": "https://coolvibes.gay/group/group_mv",
+      "local_url": "https://coolvibes.gay/group/group_mv"
+    },
+    {
+      "name": "Malawi",
+      "username": "group_mw",
+      "url": "https://coolvibes.gay/group/group_mw",
+      "local_url": "https://coolvibes.gay/group/group_mw"
+    },
+    {
+      "name": "Mexico",
+      "username": "group_mx",
+      "url": "https://coolvibes.gay/group/group_mx",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_mx"
+    },
+    {
+      "name": "Malaysia",
+      "username": "group_my",
+      "url": "https://coolvibes.gay/group/group_my",
+      "local_url": "https://coolvibes.gay/group/group_my"
+    },
+    {
+      "name": "Mozambique",
+      "username": "group_mz",
+      "url": "https://coolvibes.gay/group/group_mz",
+      "local_url": "https://coolvibes.gay/lang/pt-br/group/group_mz"
+    },
+    {
+      "name": "Namibia",
+      "username": "group_na",
+      "url": "https://coolvibes.gay/group/group_na",
+      "local_url": "https://coolvibes.gay/group/group_na"
+    },
+    {
+      "name": "New Caledonia",
+      "username": "group_nc",
+      "url": "https://coolvibes.gay/group/group_nc",
+      "local_url": "https://coolvibes.gay/group/group_nc"
+    },
+    {
+      "name": "Niger",
+      "username": "group_ne",
+      "url": "https://coolvibes.gay/group/group_ne",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_ne"
+    },
+    {
+      "name": "Norfolk Island",
+      "username": "group_nf",
+      "url": "https://coolvibes.gay/group/group_nf",
+      "local_url": "https://coolvibes.gay/group/group_nf"
+    },
+    {
+      "name": "Nigeria",
+      "username": "group_ng",
+      "url": "https://coolvibes.gay/group/group_ng",
+      "local_url": "https://coolvibes.gay/group/group_ng"
+    },
+    {
+      "name": "Nicaragua",
+      "username": "group_ni",
+      "url": "https://coolvibes.gay/group/group_ni",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_ni"
+    },
+    {
+      "name": "Netherlands",
+      "username": "group_nl",
+      "url": "https://coolvibes.gay/group/group_nl",
+      "local_url": "https://coolvibes.gay/group/group_nl"
+    },
+    {
+      "name": "Norway",
+      "username": "group_no",
+      "url": "https://coolvibes.gay/group/group_no",
+      "local_url": "https://coolvibes.gay/group/group_no"
+    },
+    {
+      "name": "Nepal",
+      "username": "group_np",
+      "url": "https://coolvibes.gay/group/group_np",
+      "local_url": "https://coolvibes.gay/group/group_np"
+    },
+    {
+      "name": "Nauru",
+      "username": "group_nr",
+      "url": "https://coolvibes.gay/group/group_nr",
+      "local_url": "https://coolvibes.gay/group/group_nr"
+    },
+    {
+      "name": "Niue",
+      "username": "group_nu",
+      "url": "https://coolvibes.gay/group/group_nu",
+      "local_url": "https://coolvibes.gay/group/group_nu"
+    },
+    {
+      "name": "New Zealand",
+      "username": "group_nz",
+      "url": "https://coolvibes.gay/group/group_nz",
+      "local_url": "https://coolvibes.gay/group/group_nz"
+    },
+    {
+      "name": "Oman",
+      "username": "group_om",
+      "url": "https://coolvibes.gay/group/group_om",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_om"
+    },
+    {
+      "name": "Panama",
+      "username": "group_pa",
+      "url": "https://coolvibes.gay/group/group_pa",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_pa"
+    },
+    {
+      "name": "Peru",
+      "username": "group_pe",
+      "url": "https://coolvibes.gay/group/group_pe",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_pe"
+    },
+    {
+      "name": "French Polynesia",
+      "username": "group_pf",
+      "url": "https://coolvibes.gay/group/group_pf",
+      "local_url": "https://coolvibes.gay/group/group_pf"
+    },
+    {
+      "name": "Papua New Guinea",
+      "username": "group_pg",
+      "url": "https://coolvibes.gay/group/group_pg",
+      "local_url": "https://coolvibes.gay/group/group_pg"
+    },
+    {
+      "name": "Philippines",
+      "username": "group_ph",
+      "url": "https://coolvibes.gay/group/group_ph",
+      "local_url": "https://coolvibes.gay/group/group_ph"
+    },
+    {
+      "name": "Pakistan",
+      "username": "group_pk",
+      "url": "https://coolvibes.gay/group/group_pk",
+      "local_url": "https://coolvibes.gay/group/group_pk"
+    },
+    {
+      "name": "Poland",
+      "username": "group_pl",
+      "url": "https://coolvibes.gay/group/group_pl",
+      "local_url": "https://coolvibes.gay/lang/pl-pl/group/group_pl"
+    },
+    {
+      "name": "St Pierre and Miquelon",
+      "username": "group_pm",
+      "url": "https://coolvibes.gay/group/group_pm",
+      "local_url": "https://coolvibes.gay/group/group_pm"
+    },
+    {
+      "name": "Pitcairn",
+      "username": "group_pn",
+      "url": "https://coolvibes.gay/group/group_pn",
+      "local_url": "https://coolvibes.gay/group/group_pn"
+    },
+    {
+      "name": "Puerto Rico",
+      "username": "group_pr",
+      "url": "https://coolvibes.gay/group/group_pr",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_pr"
+    },
+    {
+      "name": "Palestine",
+      "username": "group_ps",
+      "url": "https://coolvibes.gay/group/group_ps",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_ps"
+    },
+    {
+      "name": "Portugal",
+      "username": "group_pt",
+      "url": "https://coolvibes.gay/group/group_pt",
+      "local_url": "https://coolvibes.gay/lang/pt-br/group/group_pt"
+    },
+    {
+      "name": "Palau",
+      "username": "group_pw",
+      "url": "https://coolvibes.gay/group/group_pw",
+      "local_url": "https://coolvibes.gay/group/group_pw"
+    },
+    {
+      "name": "Paraguay",
+      "username": "group_py",
+      "url": "https://coolvibes.gay/group/group_py",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_py"
+    },
+    {
+      "name": "Qatar",
+      "username": "group_qa",
+      "url": "https://coolvibes.gay/group/group_qa",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_qa"
+    },
+    {
+      "name": "Réunion",
+      "username": "group_re",
+      "url": "https://coolvibes.gay/group/group_re",
+      "local_url": "https://coolvibes.gay/group/group_re"
+    },
+    {
+      "name": "Romania",
+      "username": "group_ro",
+      "url": "https://coolvibes.gay/group/group_ro",
+      "local_url": "https://coolvibes.gay/group/group_ro"
+    },
+    {
+      "name": "Serbia",
+      "username": "group_rs",
+      "url": "https://coolvibes.gay/group/group_rs",
+      "local_url": "https://coolvibes.gay/group/group_rs"
+    },
+    {
+      "name": "Russia",
+      "username": "group_ru",
+      "url": "https://coolvibes.gay/group/group_ru",
+      "local_url": "https://coolvibes.gay/lang/ru-ru/group/group_ru"
+    },
+    {
+      "name": "Rwanda",
+      "username": "group_rw",
+      "url": "https://coolvibes.gay/group/group_rw",
+      "local_url": "https://coolvibes.gay/group/group_rw"
+    },
+    {
+      "name": "Saudi Arabia",
+      "username": "group_sa",
+      "url": "https://coolvibes.gay/group/group_sa",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_sa"
+    },
+    {
+      "name": "Solomon Islands",
+      "username": "group_sb",
+      "url": "https://coolvibes.gay/group/group_sb",
+      "local_url": "https://coolvibes.gay/group/group_sb"
+    },
+    {
+      "name": "Seychelles",
+      "username": "group_sc",
+      "url": "https://coolvibes.gay/group/group_sc",
+      "local_url": "https://coolvibes.gay/group/group_sc"
+    },
+    {
+      "name": "Sudan",
+      "username": "group_sd",
+      "url": "https://coolvibes.gay/group/group_sd",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_sd"
+    },
+    {
+      "name": "Sweden",
+      "username": "group_se",
+      "url": "https://coolvibes.gay/group/group_se",
+      "local_url": "https://coolvibes.gay/group/group_se"
+    },
+    {
+      "name": "Singapore",
+      "username": "group_sg",
+      "url": "https://coolvibes.gay/group/group_sg",
+      "local_url": "https://coolvibes.gay/group/group_sg"
+    },
+    {
+      "name": "St Helena",
+      "username": "group_sh",
+      "url": "https://coolvibes.gay/group/group_sh",
+      "local_url": "https://coolvibes.gay/group/group_sh"
+    },
+    {
+      "name": "Slovenia",
+      "username": "group_si",
+      "url": "https://coolvibes.gay/group/group_si",
+      "local_url": "https://coolvibes.gay/group/group_si"
+    },
+    {
+      "name": "Svalbard and Jan Mayen",
+      "username": "group_sj",
+      "url": "https://coolvibes.gay/group/group_sj",
+      "local_url": "https://coolvibes.gay/group/group_sj"
+    },
+    {
+      "name": "Slovakia",
+      "username": "group_sk",
+      "url": "https://coolvibes.gay/group/group_sk",
+      "local_url": "https://coolvibes.gay/group/group_sk"
+    },
+    {
+      "name": "Sierra Leone",
+      "username": "group_sl",
+      "url": "https://coolvibes.gay/group/group_sl",
+      "local_url": "https://coolvibes.gay/group/group_sl"
+    },
+    {
+      "name": "San Marino",
+      "username": "group_sm",
+      "url": "https://coolvibes.gay/group/group_sm",
+      "local_url": "https://coolvibes.gay/group/group_sm"
+    },
+    {
+      "name": "Senegal",
+      "username": "group_sn",
+      "url": "https://coolvibes.gay/group/group_sn",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_sn"
+    },
+    {
+      "name": "Somalia",
+      "username": "group_so",
+      "url": "https://coolvibes.gay/group/group_so",
+      "local_url": "https://coolvibes.gay/group/group_so"
+    },
+    {
+      "name": "Suriname",
+      "username": "group_sr",
+      "url": "https://coolvibes.gay/group/group_sr",
+      "local_url": "https://coolvibes.gay/group/group_sr"
+    },
+    {
+      "name": "South Sudan",
+      "username": "group_ss",
+      "url": "https://coolvibes.gay/group/group_ss",
+      "local_url": "https://coolvibes.gay/group/group_ss"
+    },
+    {
+      "name": "Sao Tome and Principe",
+      "username": "group_st",
+      "url": "https://coolvibes.gay/group/group_st",
+      "local_url": "https://coolvibes.gay/group/group_st"
+    },
+    {
+      "name": "El Salvador",
+      "username": "group_sv",
+      "url": "https://coolvibes.gay/group/group_sv",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_sv"
+    },
+    {
+      "name": "St Maarten (Dutch)",
+      "username": "group_sx",
+      "url": "https://coolvibes.gay/group/group_sx",
+      "local_url": "https://coolvibes.gay/group/group_sx"
+    },
+    {
+      "name": "Syria",
+      "username": "group_sy",
+      "url": "https://coolvibes.gay/group/group_sy",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_sy"
+    },
+    {
+      "name": "Eswatini",
+      "username": "group_sz",
+      "url": "https://coolvibes.gay/group/group_sz",
+      "local_url": "https://coolvibes.gay/group/group_sz"
+    },
+    {
+      "name": "Turks and Caicos Is",
+      "username": "group_tc",
+      "url": "https://coolvibes.gay/group/group_tc",
+      "local_url": "https://coolvibes.gay/group/group_tc"
+    },
+    {
+      "name": "Chad",
+      "username": "group_td",
+      "url": "https://coolvibes.gay/group/group_td",
+      "local_url": "https://coolvibes.gay/group/group_td"
+    },
+    {
+      "name": "French S. Terr.",
+      "username": "group_tf",
+      "url": "https://coolvibes.gay/group/group_tf",
+      "local_url": "https://coolvibes.gay/group/group_tf"
+    },
+    {
+      "name": "Togo",
+      "username": "group_tg",
+      "url": "https://coolvibes.gay/group/group_tg",
+      "local_url": "https://coolvibes.gay/lang/fr/group/group_tg"
+    },
+    {
+      "name": "Thailand",
+      "username": "group_th",
+      "url": "https://coolvibes.gay/group/group_th",
+      "local_url": "https://coolvibes.gay/lang/th-th/group/group_th"
+    },
+    {
+      "name": "Tajikistan",
+      "username": "group_tj",
+      "url": "https://coolvibes.gay/group/group_tj",
+      "local_url": "https://coolvibes.gay/group/group_tj"
+    },
+    {
+      "name": "Tokelau",
+      "username": "group_tk",
+      "url": "https://coolvibes.gay/group/group_tk",
+      "local_url": "https://coolvibes.gay/group/group_tk"
+    },
+    {
+      "name": "Timor-Leste",
+      "username": "group_tl",
+      "url": "https://coolvibes.gay/group/group_tl",
+      "local_url": "https://coolvibes.gay/group/group_tl"
+    },
+    {
+      "name": "Turkmenistan",
+      "username": "group_tm",
+      "url": "https://coolvibes.gay/group/group_tm",
+      "local_url": "https://coolvibes.gay/group/group_tm"
+    },
+    {
+      "name": "Tunisia",
+      "username": "group_tn",
+      "url": "https://coolvibes.gay/group/group_tn",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_tn"
+    },
+    {
+      "name": "Tonga",
+      "username": "group_to",
+      "url": "https://coolvibes.gay/group/group_to",
+      "local_url": "https://coolvibes.gay/group/group_to"
+    },
+    {
+      "name": "Türkiye",
+      "username": "group_tr",
+      "url": "https://coolvibes.gay/group/group_tr",
+      "local_url": "https://coolvibes.gay/lang/tr/group/group_tr"
+    },
+    {
+      "name": "Trinidad and Tobago",
+      "username": "group_tt",
+      "url": "https://coolvibes.gay/group/group_tt",
+      "local_url": "https://coolvibes.gay/group/group_tt"
+    },
+    {
+      "name": "Tuvalu",
+      "username": "group_tv",
+      "url": "https://coolvibes.gay/group/group_tv",
+      "local_url": "https://coolvibes.gay/group/group_tv"
+    },
+    {
+      "name": "Taiwan",
+      "username": "group_tw",
+      "url": "https://coolvibes.gay/group/group_tw",
+      "local_url": "https://coolvibes.gay/lang/zh-tw/group/group_tw"
+    },
+    {
+      "name": "Tanzania",
+      "username": "group_tz",
+      "url": "https://coolvibes.gay/group/group_tz",
+      "local_url": "https://coolvibes.gay/group/group_tz"
+    },
+    {
+      "name": "Ukraine",
+      "username": "group_ua",
+      "url": "https://coolvibes.gay/group/group_ua",
+      "local_url": "https://coolvibes.gay/group/group_ua"
+    },
+    {
+      "name": "Uganda",
+      "username": "group_ug",
+      "url": "https://coolvibes.gay/group/group_ug",
+      "local_url": "https://coolvibes.gay/group/group_ug"
+    },
+    {
+      "name": "US minor outlying islands",
+      "username": "group_um",
+      "url": "https://coolvibes.gay/group/group_um",
+      "local_url": "https://coolvibes.gay/group/group_um"
+    },
+    {
+      "name": "United States",
+      "username": "group_us",
+      "url": "https://coolvibes.gay/group/group_us",
+      "local_url": "https://coolvibes.gay/group/group_us"
+    },
+    {
+      "name": "Uruguay",
+      "username": "group_uy",
+      "url": "https://coolvibes.gay/group/group_uy",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_uy"
+    },
+    {
+      "name": "Uzbekistan",
+      "username": "group_uz",
+      "url": "https://coolvibes.gay/group/group_uz",
+      "local_url": "https://coolvibes.gay/group/group_uz"
+    },
+    {
+      "name": "Vatican City",
+      "username": "group_va",
+      "url": "https://coolvibes.gay/group/group_va",
+      "local_url": "https://coolvibes.gay/group/group_va"
+    },
+    {
+      "name": "Saint Vincent and the Grenadines",
+      "username": "group_vc",
+      "url": "https://coolvibes.gay/group/group_vc",
+      "local_url": "https://coolvibes.gay/group/group_vc"
+    },
+    {
+      "name": "Venezuela",
+      "username": "group_ve",
+      "url": "https://coolvibes.gay/group/group_ve",
+      "local_url": "https://coolvibes.gay/lang/es/group/group_ve"
+    },
+    {
+      "name": "Virgin Islands (UK)",
+      "username": "group_vg",
+      "url": "https://coolvibes.gay/group/group_vg",
+      "local_url": "https://coolvibes.gay/group/group_vg"
+    },
+    {
+      "name": "Virgin Islands (US)",
+      "username": "group_vi",
+      "url": "https://coolvibes.gay/group/group_vi",
+      "local_url": "https://coolvibes.gay/group/group_vi"
+    },
+    {
+      "name": "Vietnam",
+      "username": "group_vn",
+      "url": "https://coolvibes.gay/group/group_vn",
+      "local_url": "https://coolvibes.gay/group/group_vn"
+    },
+    {
+      "name": "Vanuatu",
+      "username": "group_vu",
+      "url": "https://coolvibes.gay/group/group_vu",
+      "local_url": "https://coolvibes.gay/group/group_vu"
+    },
+    {
+      "name": "Wallis and Futuna",
+      "username": "group_wf",
+      "url": "https://coolvibes.gay/group/group_wf",
+      "local_url": "https://coolvibes.gay/group/group_wf"
+    },
+    {
+      "name": "Samoa",
+      "username": "group_ws",
+      "url": "https://coolvibes.gay/group/group_ws",
+      "local_url": "https://coolvibes.gay/group/group_ws"
+    },
+    {
+      "name": "Abkhazia",
+      "username": "group_xa",
+      "url": "https://coolvibes.gay/group/group_xa",
+      "local_url": "https://coolvibes.gay/group/group_xa"
+    },
+    {
+      "name": "Kosovo",
+      "username": "group_xk",
+      "url": "https://coolvibes.gay/group/group_xk",
+      "local_url": "https://coolvibes.gay/group/group_xk"
+    },
+    {
+      "name": "Northern Cyprus",
+      "username": "group_xn",
+      "url": "https://coolvibes.gay/group/group_xn",
+      "local_url": "https://coolvibes.gay/group/group_xn"
+    },
+    {
+      "name": "South Ossetia",
+      "username": "group_xo",
+      "url": "https://coolvibes.gay/group/group_xo",
+      "local_url": "https://coolvibes.gay/group/group_xo"
+    },
+    {
+      "name": "Somaliland",
+      "username": "group_xs",
+      "url": "https://coolvibes.gay/group/group_xs",
+      "local_url": "https://coolvibes.gay/group/group_xs"
+    },
+    {
+      "name": "Transnistria",
+      "username": "group_xt",
+      "url": "https://coolvibes.gay/group/group_xt",
+      "local_url": "https://coolvibes.gay/group/group_xt"
+    },
+    {
+      "name": "Yemen",
+      "username": "group_ye",
+      "url": "https://coolvibes.gay/group/group_ye",
+      "local_url": "https://coolvibes.gay/lang/ar-sa/group/group_ye"
+    },
+    {
+      "name": "Mayotte",
+      "username": "group_yt",
+      "url": "https://coolvibes.gay/group/group_yt",
+      "local_url": "https://coolvibes.gay/group/group_yt"
+    },
+    {
+      "name": "South Africa",
+      "username": "group_za",
+      "url": "https://coolvibes.gay/group/group_za",
+      "local_url": "https://coolvibes.gay/group/group_za"
+    },
+    {
+      "name": "Zambia",
+      "username": "group_zm",
+      "url": "https://coolvibes.gay/group/group_zm",
+      "local_url": "https://coolvibes.gay/group/group_zm"
+    },
+    {
+      "name": "Zimbabwe",
+      "username": "group_zw",
+      "url": "https://coolvibes.gay/group/group_zw",
+      "local_url": "https://coolvibes.gay/group/group_zw"
+    }
+  ],
+  "profile_audiences": {
+    "public": [
+      "public",
+      "community",
+      "friends_only",
+      "followers_only",
+      "mutuals_only",
+      "private"
+    ],
+    "friends_only": [
+      "friends_only",
+      "private"
+    ],
+    "followers_only": [
+      "followers_only",
+      "private"
+    ],
+    "mutuals_only": [
+      "mutuals_only",
+      "private"
+    ],
+    "private": [
+      "private"
+    ]
+  },
+  "location_post_default": "private",
+  "web_feature_defaults": {
+    "premium_membership": false,
+    "ads_enabled": false,
+    "ads_in_flows": false,
+    "ads_in_nearby": false,
+    "ads_in_live": false,
+    "live_enabled": true,
+    "captcha_enabled": false
+  },
+  "mcp_tools_in_source": [
+    {
+      "name": "news.fetch",
+      "purpose": "List news records using supported filters."
+    },
+    {
+      "name": "news.get",
+      "purpose": "Retrieve one available news item by its identifier."
+    },
+    {
+      "name": "news.categories",
+      "purpose": "List available news categories."
+    },
+    {
+      "name": "place.fetch",
+      "purpose": "Look up places using supported directory filters."
+    },
+    {
+      "name": "place.categories",
+      "purpose": "List place categories."
+    },
+    {
+      "name": "ai.generate_text",
+      "purpose": "Generate text when the service has a configured provider."
+    }
+  ],
+  "reviewed_on": "2026-12-30",
+  "core_reference": {
+    "url": "https://api.coolvibes.gay/docs/openapi.json",
+    "openapi": "3.0.3",
+    "paths": 154,
+    "operations": 158,
+    "operation_index": "https://coolvibes.gay/llms/api.md",
+    "client_identifiers_without_alias": [
+      "chat.edit_message",
+      "chat.forward_messages",
+      "chat.group.invite",
+      "chat.group.join",
+      "chat.group.list",
+      "chat.group.preview",
+      "chat.group.update",
+      "chat.message.open",
+      "chat.message_expired",
+      "chat.message_opened",
+      "chat.set_muted",
+      "post.event_rsvp",
+      "user.friend.status",
+      "user.photos.move",
+      "user.private_photos.access.grant",
+      "user.private_photos.access.status",
+      "user.profile_photos.fetch",
+      "user.view_profile"
+    ]
+  },
+  "guide_sections": [
+    {
+      "id": "overview",
+      "title": "Who uses CoolVibes and where to start",
+      "summary": "Adults can follow the community feed, meet friends, explore dating or find venues. Guests can read the policies and explore places. Sign in to participate.",
+      "url": "https://coolvibes.gay/llms/overview.md"
+    },
+    {
+      "id": "platforms",
+      "title": "Web, installed web app, mobile and editor clients",
+      "summary": "Use the responsive website on a phone or computer, install the web app in a compatible browser, or use the published Visual Studio Code extension. Flutter, desktop and other client projects have separate release status.",
+      "url": "https://coolvibes.gay/llms/platforms.md"
+    },
+    {
+      "id": "accounts",
+      "title": "Guest access, registration, sign-in and account lifecycle",
+      "summary": "Registration uses a username, password, confirmation and terms acceptance. A deployment may add CAPTCHA. Authentication can resume a requested support conversation. Data requests, sign-out and account deletion have different effects.",
+      "url": "https://coolvibes.gay/llms/accounts.md"
+    },
+    {
+      "id": "profiles",
+      "title": "Profile editor, tabs and relationship lists",
+      "summary": "Profiles combine a biography, languages, optional attributes, interests and personal preferences. Photos, friends and activity live in profile tabs. A public preview can display locked tabs without revealing their contents.",
+      "url": "https://coolvibes.gay/llms/profiles.md"
+    },
+    {
+      "id": "privacy",
+      "title": "Profile visibility, post audiences and location privacy",
+      "summary": "Five profile settings limit what other people can see. Public profiles can choose six post audiences. A post can narrow the profile audience. Check-ins and posts with a newly selected location start private.",
+      "url": "https://coolvibes.gay/llms/privacy.md"
+    },
+    {
+      "id": "albums",
+      "title": "Profile photos, restricted albums and media access",
+      "summary": "Members can upload, move and remove photos. Owners can grant, review or revoke private-album access independently from following, friendship or dating.",
+      "url": "https://coolvibes.gay/llms/albums.md"
+    },
+    {
+      "id": "publishing",
+      "title": "Cool feed, Vibes, stories, articles and post actions",
+      "summary": "Read the Cool timeline or media-focused Vibes feed. Compose text, rich articles, photos, video and links. Check the audience before posting. Replies, reactions, bookmarks, reports and deletion each have their own action.",
+      "url": "https://coolvibes.gay/llms/publishing.md"
+    },
+    {
+      "id": "polls-events",
+      "title": "Polls, event planning and attendance",
+      "summary": "Polls support text or image choices and four composer modes. Events need a title, description, type and future date and time. Attendance responses are Going, Maybe and Not going.",
+      "url": "https://coolvibes.gay/llms/polls-events.md"
+    },
+    {
+      "id": "connections",
+      "title": "Following, friendship, matching and blocking",
+      "summary": "Following is directional, friendship needs acceptance, mutuals follow one another and a match is a dating outcome. A private-photo grant and group membership are separate permissions.",
+      "url": "https://coolvibes.gay/llms/connections.md"
+    },
+    {
+      "id": "discovery",
+      "title": "Search, Nearby and Match",
+      "summary": "Search people, groups, events, posts and locations. Nearby offers grid, list, card and map views. Match supports age and distance criteria and separate candidate, liked, passed and matched collections.",
+      "url": "https://coolvibes.gay/llms/discovery.md"
+    },
+    {
+      "id": "messages",
+      "title": "Direct messages, voice, attachments and temporary media",
+      "summary": "Open an eligible conversation, reply, edit, forward, pin, mute or clear history. Voice notes, GIFs, stickers, media previews, spoilers and view-once items have different delivery and access behavior.",
+      "url": "https://coolvibes.gay/llms/messages.md"
+    },
+    {
+      "id": "groups",
+      "title": "Public groups, invitations and member roles",
+      "summary": "Discover public groups, filter joined or unjoined groups, create conversations, preview invitations and manage details and participants within the current role.",
+      "url": "https://coolvibes.gay/llms/groups.md"
+    },
+    {
+      "id": "places",
+      "title": "Venues, maps and check-ins",
+      "summary": "Guests can explore Places and open a venue. Members can publish a location-based check-in with optional tags, inspect list and map views and remove an eligible post. A venue entry and a person’s presence are separate.",
+      "url": "https://coolvibes.gay/llms/places.md"
+    },
+    {
+      "id": "classifieds",
+      "title": "Community listings, offers and requests",
+      "summary": "Browse hiring and job-seeking collections, start a listing from an idea and open an individual offer. A template, a published listing and a verified transaction are different things.",
+      "url": "https://coolvibes.gay/llms/classifieds.md"
+    },
+    {
+      "id": "live",
+      "title": "Live broadcasts, device access and gifts",
+      "summary": "Browse broadcasts, review camera and microphone settings and use available host or guest controls. Broadcast transport, account eligibility and gift sessions are separate services.",
+      "url": "https://coolvibes.gay/llms/live.md"
+    },
+    {
+      "id": "payments",
+      "title": "Wallet, post tips, referrals and Premium",
+      "summary": "Review balance and transaction history, distinguish tips from broadcast gifts, follow referral review and check Premium eligibility. Wallet deposits and withdrawals are disabled in the reviewed Core configuration.",
+      "url": "https://coolvibes.gay/llms/payments.md"
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications, push, safety and moderation",
+      "summary": "Review interaction notifications, handle photo requests and manage device alerts. Reporting an item, blocking a person, hiding content and resolving a report are distinct operations.",
+      "url": "https://coolvibes.gay/llms/notifications.md"
+    },
+    {
+      "id": "appearance",
+      "title": "Settings, themes, accessibility and languages",
+      "summary": "The web client has 23 language and region variants, including Arabic, Persian and Hebrew in right-to-left layout. Members can adjust theme, accent, chat presentation, backgrounds, blur and notifications.",
+      "url": "https://coolvibes.gay/llms/appearance.md"
+    },
+    {
+      "id": "help",
+      "title": "Contact, support, public policies and brand",
+      "summary": "After sign-in, @support handles help, accessibility and personal data, @moderator handles community issues and @core handles press, partnerships and editorial corrections. The website has policy, team, contact, imprint and brand pages.",
+      "url": "https://coolvibes.gay/llms/help.md"
+    },
+    {
+      "id": "architecture",
+      "title": "Web client, Core services, media and real-time behavior",
+      "summary": "The React and TypeScript client uses Vite, browser-history routes and localized resources. Go Core supplies HTTP actions, service permissions, persistence, workers and real-time integrations. Media and account data remain access-controlled.",
+      "url": "https://coolvibes.gay/llms/architecture.md"
+    },
+    {
+      "id": "integrations",
+      "title": "AI assistants, OpenAPI and Model Context Protocol",
+      "summary": "Core documents HTTP actions and MCP transport. The six source-defined MCP tools cover news, places and conditional text generation. Reading these guides does not connect an assistant to a member account.",
+      "url": "https://coolvibes.gay/llms/integrations.md"
+    },
+    {
+      "id": "measurement",
+      "title": "Public discovery, participation and evidence for partners",
+      "summary": "Public acquisition counters, participation cohorts and verified invoice totals answer different questions. The guide publishes no member counts, personal activity, investment projections or revenue claims.",
+      "url": "https://coolvibes.gay/llms/measurement.md"
+    },
+    {
+      "id": "routes",
+      "title": "Page addresses, navigation and access matrix",
+      "summary": "Use these route patterns to locate a feature and distinguish guest previews from account-only tools. An address alone gives no permission to read a record.",
+      "url": "https://coolvibes.gay/llms/routes.md"
+    },
+    {
+      "id": "regions",
+      "title": "Languages, regional pages and city directory",
+      "summary": "Find all 23 language editions and 15 city guides. The city pages use directory examples and a city map center. They do not require or publish a visitor’s location.",
+      "url": "https://coolvibes.gay/llms/regions.md"
+    },
+    {
+      "id": "country-groups",
+      "title": "Public country and territory chats",
+      "summary": "Explore 259 verified public group entry points. Guests can read names and descriptions with concealed images. Joining and reading the conversation require the appropriate account and membership.",
+      "url": "https://coolvibes.gay/llms/country-groups.md"
+    },
+    {
+      "id": "profile-catalog",
+      "title": "Profile catalog and selection rules",
+      "summary": "The source catalog contains 32 attribute categories, 13 interest categories and five adult preference categories. The 850 options below describe possible selections and never identify a member.",
+      "url": "https://coolvibes.gay/llms/profile-catalog.md"
+    },
+    {
+      "id": "api",
+      "title": "Core API surface and web client coverage",
+      "summary": "The public OpenAPI snapshot contains 154 paths and 158 HTTP operations in 20 groups. Client identifiers absent from that snapshot are listed separately. Live support still requires the correct deployment and permissions.",
+      "url": "https://coolvibes.gay/llms/api.md"
+    },
+    {
+      "id": "questions",
+      "title": "Questions, examples and limits of the evidence",
+      "summary": "Read the five website FAQs and practical answers about privacy, group entry, payment state, accessibility, missing information and partnerships.",
+      "url": "https://coolvibes.gay/llms/questions.md"
+    },
+    {
+      "id": "turkce",
+      "title": "Türkçe kullanım ve gizlilik rehberi",
+      "summary": "CoolVibes’ın Türkçe kullanım özeti. Üyelik, görünürlük, özel albümler, İstanbul mekânları, ülke sohbetleri ve destek yolları.",
+      "url": "https://coolvibes.gay/llms/turkce.md"
+    }
+  ]
 }

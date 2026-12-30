@@ -5,6 +5,9 @@ import { useApp } from '../../contexts/AppContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Check, Globe, Search } from 'lucide-react';
 import { Sheet } from '@/components/ui/Interface';
+import { useLocation, useNavigate } from '@/router';
+import { useAuth } from '@/contexts/AuthContext';
+import { localePath, publicRoute, variants } from '@/seo/publicLocales';
 import { setLanguage } from '../../i18n';
 import { resolvePublicAssetUrl } from '../../platform/runtime';
 import { useTranslation } from 'react-i18next';
@@ -144,9 +147,13 @@ const LanguageItem = memo(({ lang, isSelected, onClick, theme }: any) => {
 LanguageItem.displayName = 'LanguageItem';
 
 const LanguageSelectorModal: React.FC<Props> = ({ isOpen, onClose }) => {
-  const { data, defaultLanguage, setDefaultLanguage } = useApp();
+  const { data, setDefaultLanguage } = useApp();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const { theme } = useTheme();
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
+  const defaultLanguage = normalizeLanguage(i18n.language);
   const [search, setSearch] = useState('');
   useEffect(() => { if (!isOpen) setSearch(''); }, [isOpen]);
 
@@ -154,6 +161,11 @@ const LanguageSelectorModal: React.FC<Props> = ({ isOpen, onClose }) => {
     const locale = normalizeLanguage(langCode);
     setDefaultLanguage(locale);
     setLanguage(locale);
+    const route = publicRoute(location.pathname);
+    if (route && location.pathname !== '/landing' && (route.base !== '/' || !isAuthenticated)) {
+      const variant = variants(route.base).find(item => item.lang === locale);
+      navigate((variant ? localePath(route.base, variant) : route.base) + location.search + location.hash, { replace: true });
+    }
     onClose();
   };
 

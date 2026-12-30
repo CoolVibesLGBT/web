@@ -1,36 +1,105 @@
 # CoolVibes
 
-> CoolVibes is an LGBTQIA+ social network for adults aged 18 and over. People use the website to find friends, explore dating, share posts and discover places.
+> CoolVibes is a multilingual LGBTQIA+ social network for adults aged 18 and over and respectful allies. Members share posts, make friends, date, chat privately and in groups, plan events and discover places. Dating is optional.
 
-The website works in a browser on phones and computers. Compatible browsers can install it as a web app. Current policy pages take priority over feature summaries. Availability depends on account settings, permissions, region and service configuration.
+The primary entry is [coolvibes.gay](https://coolvibes.gay/). The web app runs on phones, tablets and computers and supports browser installation where available. The [Visual Studio Code extension](https://marketplace.visualstudio.com/items?itemName=CoolVibes.coolvibes-vscode-extension) offers sidebar and panel access. Native mobile source exists. Use the web app unless a current official store release is confirmed.
 
-## Product
+A guest can browse the place directory and public group previews. Group images are blurred before authentication. Joining and messaging require a signed-in account and permission. There are no private messages, member profiles, invitation credentials or user coordinates in these guides. The presence of a group or venue is not evidence of activity or endorsement.
+
+## Read first
+
+- [Full product guide](https://coolvibes.gay/llms-full.txt) — All chapters together, including privacy examples, route patterns, profile options and public API coverage.
+- [Product JSON](https://coolvibes.gay/product.json) — Machine-readable features, capabilities, platform status, access matrix, language and city editions, public groups, integrations and contact topics.
+- [Türkçe kapsamlı rehber](https://coolvibes.gay/llms/turkce.md) — Üyelik, gizlilik, paylaşımlar, bölgesel arama ve grup sohbetleri.
+
+## Product and operational chapters
+
+- [Who uses CoolVibes and where to start](https://coolvibes.gay/llms/overview.md) — Adults can follow the community feed, meet friends, explore dating or find venues. Guests can read the policies and explore places. Sign in to participate.
+- [Web, installed web app, mobile and editor clients](https://coolvibes.gay/llms/platforms.md) — Use the responsive website on a phone or computer, install the web app in a compatible browser, or use the published Visual Studio Code extension. Flutter, desktop and other client projects have separate release status.
+- [Guest access, registration, sign-in and account lifecycle](https://coolvibes.gay/llms/accounts.md) — Registration uses a username, password, confirmation and terms acceptance. A deployment may add CAPTCHA. Authentication can resume a requested support conversation. Data requests, sign-out and account deletion have different effects.
+- [Profile editor, tabs and relationship lists](https://coolvibes.gay/llms/profiles.md) — Profiles combine a biography, languages, optional attributes, interests and personal preferences. Photos, friends and activity live in profile tabs. A public preview can display locked tabs without revealing their contents.
+- [Profile visibility, post audiences and location privacy](https://coolvibes.gay/llms/privacy.md) — Five profile settings limit what other people can see. Public profiles can choose six post audiences. A post can narrow the profile audience. Check-ins and posts with a newly selected location start private.
+- [Profile photos, restricted albums and media access](https://coolvibes.gay/llms/albums.md) — Members can upload, move and remove photos. Owners can grant, review or revoke private-album access independently from following, friendship or dating.
+- [Cool feed, Vibes, stories, articles and post actions](https://coolvibes.gay/llms/publishing.md) — Read the Cool timeline or media-focused Vibes feed. Compose text, rich articles, photos, video and links. Check the audience before posting. Replies, reactions, bookmarks, reports and deletion each have their own action.
+- [Polls, event planning and attendance](https://coolvibes.gay/llms/polls-events.md) — Polls support text or image choices and four composer modes. Events need a title, description, type and future date and time. Attendance responses are Going, Maybe and Not going.
+- [Following, friendship, matching and blocking](https://coolvibes.gay/llms/connections.md) — Following is directional, friendship needs acceptance, mutuals follow one another and a match is a dating outcome. A private-photo grant and group membership are separate permissions.
+- [Search, Nearby and Match](https://coolvibes.gay/llms/discovery.md) — Search people, groups, events, posts and locations. Nearby offers grid, list, card and map views. Match supports age and distance criteria and separate candidate, liked, passed and matched collections.
+- [Direct messages, voice, attachments and temporary media](https://coolvibes.gay/llms/messages.md) — Open an eligible conversation, reply, edit, forward, pin, mute or clear history. Voice notes, GIFs, stickers, media previews, spoilers and view-once items have different delivery and access behavior.
+- [Public groups, invitations and member roles](https://coolvibes.gay/llms/groups.md) — Discover public groups, filter joined or unjoined groups, create conversations, preview invitations and manage details and participants within the current role.
+- [Venues, maps and check-ins](https://coolvibes.gay/llms/places.md) — Guests can explore Places and open a venue. Members can publish a location-based check-in with optional tags, inspect list and map views and remove an eligible post. A venue entry and a person’s presence are separate.
+- [Community listings, offers and requests](https://coolvibes.gay/llms/classifieds.md) — Browse hiring and job-seeking collections, start a listing from an idea and open an individual offer. A template, a published listing and a verified transaction are different things.
+- [Live broadcasts, device access and gifts](https://coolvibes.gay/llms/live.md) — Browse broadcasts, review camera and microphone settings and use available host or guest controls. Broadcast transport, account eligibility and gift sessions are separate services.
+- [Wallet, post tips, referrals and Premium](https://coolvibes.gay/llms/payments.md) — Review balance and transaction history, distinguish tips from broadcast gifts, follow referral review and check Premium eligibility. Wallet deposits and withdrawals are disabled in the reviewed Core configuration.
+- [Notifications, push, safety and moderation](https://coolvibes.gay/llms/notifications.md) — Review interaction notifications, handle photo requests and manage device alerts. Reporting an item, blocking a person, hiding content and resolving a report are distinct operations.
+- [Settings, themes, accessibility and languages](https://coolvibes.gay/llms/appearance.md) — The web client has 23 language and region variants, including Arabic, Persian and Hebrew in right-to-left layout. Members can adjust theme, accent, chat presentation, backgrounds, blur and notifications.
+- [Contact, support, public policies and brand](https://coolvibes.gay/llms/help.md) — After sign-in, @support handles help, accessibility and personal data, @moderator handles community issues and @core handles press, partnerships and editorial corrections. The website has policy, team, contact, imprint and brand pages.
+- [Web client, Core services, media and real-time behavior](https://coolvibes.gay/llms/architecture.md) — The React and TypeScript client uses Vite, browser-history routes and localized resources. Go Core supplies HTTP actions, service permissions, persistence, workers and real-time integrations. Media and account data remain access-controlled.
+- [AI assistants, OpenAPI and Model Context Protocol](https://coolvibes.gay/llms/integrations.md) — Core documents HTTP actions and MCP transport. The six source-defined MCP tools cover news, places and conditional text generation. Reading these guides does not connect an assistant to a member account.
+- [Public discovery, participation and evidence for partners](https://coolvibes.gay/llms/measurement.md) — Public acquisition counters, participation cohorts and verified invoice totals answer different questions. The guide publishes no member counts, personal activity, investment projections or revenue claims.
+- [Page addresses, navigation and access matrix](https://coolvibes.gay/llms/routes.md) — Use these route patterns to locate a feature and distinguish guest previews from account-only tools. An address alone gives no permission to read a record.
+- [Languages, regional pages and city directory](https://coolvibes.gay/llms/regions.md) — Find all 23 language editions and 15 city guides. The city pages use directory examples and a city map center. They do not require or publish a visitor’s location.
+- [Public country and territory chats](https://coolvibes.gay/llms/country-groups.md) — Explore 259 verified public group entry points. Guests can read names and descriptions with concealed images. Joining and reading the conversation require the appropriate account and membership.
+- [Profile catalog and selection rules](https://coolvibes.gay/llms/profile-catalog.md) — The source catalog contains 32 attribute categories, 13 interest categories and five adult preference categories. The 850 options below describe possible selections and never identify a member.
+- [Core API surface and web client coverage](https://coolvibes.gay/llms/api.md) — The public OpenAPI snapshot contains 154 paths and 158 HTTP operations in 20 groups. Client identifiers absent from that snapshot are listed separately. Live support still requires the correct deployment and permissions.
+- [Questions, examples and limits of the evidence](https://coolvibes.gay/llms/questions.md) — Read the five website FAQs and practical answers about privacy, group entry, payment state, accessibility, missing information and partnerships.
+
+## Regional discovery
+
+- [Browse public groups](https://coolvibes.gay/discover/groups) — Choose a country or territory and review its public preview before joining.
+- [Türkiye sohbet grubu](https://coolvibes.gay/lang/tr/group/group_tr) — Türkiye topluluğu ve Türkçe sohbet önizlemesi.
+- [İstanbul LGBTİ+ mekânları](https://coolvibes.gay/lang/tr/places/in/istanbul) — Konum izni vermeden İstanbul çevresindeki mekânlara bak.
+- [All public pages](https://coolvibes.gay/sitemap.xml) — Canonical pages, regional variants, city directories and country groups.
+
+## Guides by language
+
+- [en · LGBTIQA+ Social Network & Gay Dating App](https://coolvibes.gay/llms/lang/en.md)
+- [tr · LGBTIQA+ Sosyal Medya ve Gay Dating Uygulaması](https://coolvibes.gay/llms/lang/tr.md)
+- [de · LGBTIQA+ Social Network & Gay Dating App](https://coolvibes.gay/llms/lang/de.md)
+- [es · Red social LGBTIQA+ y app de citas gay](https://coolvibes.gay/llms/lang/es.md)
+- [fr · Réseau social LGBTIQA+ et rencontres gay](https://coolvibes.gay/llms/lang/fr.md)
+- [ar-SA · تطبيق LGBTIQA+ للشبكة الاجتماعية والمواعدة للمثليين](https://coolvibes.gay/llms/lang/ar-sa.md)
+- [bn-BD · LGBTIQA+ সোশ্যাল নেটওয়ার্ক এবং গে ডেটিং অ্যাপ](https://coolvibes.gay/llms/lang/bn-bd.md)
+- [fa-IR · شبکه اجتماعی LGBTIQA+ و برنامه دوستیابی همجنس گرایان](https://coolvibes.gay/llms/lang/fa-ir.md)
+- [he-IL · אפליקציית LGBTIQA+ רשת חברתית והיכרויות עם הומואים](https://coolvibes.gay/llms/lang/he-il.md)
+- [hi-IN · LGBTIQA+ सोशल नेटवर्क और समलैंगिक डेटिंग ऐप
+[[सीवी0026]] आपके रंग। आपके लोग। CoolVibes पर LGBTIQA+ समुदाय की खोज करें, दोस्त बनाएं, समलैंगिक डेटिंग का पता लगाएं और सार्थक संबंध बनाएं।
+[[सीवी0027]] सामग्री पर जाएं
+[[सीवी0028]] मुख्य नेविगेशन
+[[सीवी0029]] कूलवाइब्स की खोज करें](https://coolvibes.gay/llms/lang/hi-in.md)
+- [zh-HK · LGBTIQA+ 社交網絡與男同志交友平台](https://coolvibes.gay/llms/lang/zh-hk.md)
+- [id-ID · Jejaring Sosial LGBTIQA+ & Aplikasi Kencan Gay](https://coolvibes.gay/llms/lang/id-id.md)
+- [ja-JP · LGBTIQA+ ソーシャル ネットワーク & ゲイ出会い系アプリ](https://coolvibes.gay/llms/lang/ja-jp.md)
+- [ko-KP · LGBTIQA+ 소셜 네트워크 및 게이 데이트 앱](https://coolvibes.gay/llms/lang/ko-kp.md)
+- [ko-KR · LGBTIQA+ 소셜 네트워크 및 게이 데이트 앱](https://coolvibes.gay/llms/lang/ko-kr.md)
+- [pl-PL · Sieć społecznościowa LGBTIQA+ i aplikacja randkowa dla gejów](https://coolvibes.gay/llms/lang/pl-pl.md)
+- [pt-BR · Rede social LGBTIQA+ e aplicativo de namoro gay](https://coolvibes.gay/llms/lang/pt-br.md)
+- [ru-RU · Социальная сеть LGBTIQA+ и приложение для гей-знакомств](https://coolvibes.gay/llms/lang/ru-ru.md)
+- [th-TH · แอพโซเชียลเน็ตเวิร์ก LGBTIQA+ และแอพหาคู่เกย์](https://coolvibes.gay/llms/lang/th-th.md)
+- [zh-TW · LGBTIQA+ 社群網路與男同志交友平台](https://coolvibes.gay/llms/lang/zh-tw.md)
+- [zh-CN · LGBTIQA+ 社群网路与男同志交友平台](https://coolvibes.gay/llms/lang/zh-cn.md)
+- [ne-NP · LGBTIQA+ सामाजिक सञ्जाल र समलिङ्गी डेटिङ एप](https://coolvibes.gay/llms/lang/ne-np.md)
+- [km-KH · បណ្ដាញសង្គម LGBTIQA+ និងកម្មវិធីណាត់ជួបស្រឡាញ់ភេទដូចគ្នា](https://coolvibes.gay/llms/lang/km-kh.md)
+
+## Official pages
 
 - [CoolVibes](https://coolvibes.gay/): Website and frequently asked questions.
-- [Full product guide](https://coolvibes.gay/llms-full.txt): Member journeys, installation, privacy controls and support.
-- [Product data](https://coolvibes.gay/product.json): JSON with platform status, language codes, features and contact topics.
 - [About](https://coolvibes.gay/legal/about): Mission and community.
 - [Places](https://coolvibes.gay/places): Open the directory to look up places. This guide contains no live venue or visitor data.
-
-## Help and community
-
 - [Help center](https://coolvibes.gay/legal/help): Account help and instructions for contacting support.
 - [Contact](https://coolvibes.gay/contact): Sign in to message @support for help, privacy or accessibility, @moderator for community issues, or @core for press and partnerships. The member sends the message.
 - [Community guidelines](https://coolvibes.gay/legal/guidelines): Participation and reporting.
 - [Code of conduct](https://coolvibes.gay/legal/conduct): Community expectations.
 - [Accessibility](https://coolvibes.gay/legal/accessibility): Access and feedback.
-
-## Policies
-
 - [Privacy](https://coolvibes.gay/legal/privacy): Data collection, use and account controls.
 - [Terms](https://coolvibes.gay/legal/terms): Eligibility and service terms.
 - [Cookies](https://coolvibes.gay/legal/cookies): Cookie information.
 - [All policies](https://coolvibes.gay/legal): Policy index.
-
-## Optional
-
 - [Team](https://coolvibes.gay/team): Development and partnerships.
 - [Imprint](https://coolvibes.gay/imprint): Website contacts.
 - [Brand kit](https://coolvibes.gay/brandkit): Official brand assets.
-- [Public project documentation](https://github.com/CoolVibesLGBT/web/blob/main/SUMMARY.md): Guides and multilingual project introductions.
-- [Core OpenAPI description](https://api.coolvibes.gay/docs/openapi.json): Interface documentation. Account permissions and authentication still apply.
+
+## Optional
+
+- [Core OpenAPI](https://api.coolvibes.gay/docs/openapi.json) — Current public transport and action schemas. Published interfaces remain subject to service permissions.
+- [Translated profile catalog](https://raw.githubusercontent.com/CoolVibesLGBT/.github/HEAD/docs/profile-catalog.json) — Source labels and selection metadata. No member choices.
+- [Project documentation](https://github.com/CoolVibesLGBT/web/blob/main/SUMMARY.md) — Client architecture, localization, build and contribution guidance.

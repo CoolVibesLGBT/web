@@ -8,6 +8,10 @@ import { NavigationBar } from '@/components/ui/Interface';
 import AuthWizard from '@/features/auth/AuthWizard';
 import ChatAvatarImage from '@/features/chat/ChatAvatarImage';
 import ChatWallpaper from '@/features/appearance/ChatWallpaper';
+import ViewOnceDust from '@/features/chat/ViewOnceDust';
+import { useSEO } from '@/hooks/useSEO';
+import { localLink, publicRoute } from '@/seo/publicLocales';
+import '@/features/post/photo-concealment.css';
 import TelegramIcon from '@/features/chat/TelegramIcon';
 import { buildGroupChatItem, type PublicGroupPreview } from '@/features/chat/groupChatItem';
 import '@/features/chat/group-details.css';
@@ -17,9 +21,25 @@ export default function GroupInviteScreen({ token, username }: { token?: string;
  const { t, i18n } = useTranslation('common'); const navigate = useNavigate(); const { user, isAuthenticated } = useAuth();
  const [group, setGroup] = useState<PublicGroupPreview | null>(null), [failed, setFailed] = useState(false), [busy, setBusy] = useState(false), [auth, setAuth] = useState(false), [retry, setRetry] = useState(0);
  const text = (value?: Record<string, string>) => String(getLocalizedContent(value, i18n.language) || '');
+ const official = username && publicRoute('/group/' + username);
+ const preview = group?.visibility === 'public' && !token && group.public_username === username;
+ useSEO({
+  title: preview ? text(group.title) + ' · LGBTQ+ ' + t('messages.groups') : t('chat_actions.group_info'),
+  description: preview ? text(group.description) : t('chat_actions.group_info'),
+  canonical: username ? '/group/' + username : '/discover/groups',
+  noindex: !official || !preview,
+ }, !official || !!group || failed);
  useEffect(() => {
   let active = true; setFailed(false); setGroup(null);
-  void api.previewGroup({ invite_token: token, public_username: username }).then(response => { if (active) setGroup(response.group); }).catch(() => { if (active) setFailed(true); });
+  void api.previewGroup({ invite_token: token, public_username: username }).then(response => {
+   if (!active) return;
+   const result = response?.group;
+   if (!result || (username && (result.visibility !== 'public' || result.public_username !== username))) {
+    setFailed(true);
+    return;
+   }
+   setGroup(result);
+  }).catch(() => { if (active) setFailed(true); });
   return () => { active = false; };
  }, [token, username, retry]);
  const join = async () => {
@@ -49,16 +69,22 @@ export default function GroupInviteScreen({ token, username }: { token?: string;
    : null
   : null;
  return <section className="cv-group-invitation">
-  {wallpaperUrl ? <div className="cv-group-invitation-wallpaper" style={{ backgroundImage: `url("${wallpaperUrl}")` }} aria-hidden="true" /> : <ChatWallpaper />}
-  <NavigationBar title={t('chat_actions.group_info')} onBack={() => navigate('/messages')} backIcon={<TelegramIcon name="arrow_prev" />} />
+  {wallpaperUrl ? <div className="cv-group-invitation-wallpaper" data-concealed={!isAuthenticated || undefined} aria-hidden="true">
+   <img className="size-full object-cover" src={wallpaperUrl} alt="" />
+  </div> : <ChatWallpaper />}
+  <NavigationBar title={t('chat_actions.group_info')} onBack={() => navigate(isAuthenticated ? '/messages' : localLink('/discover/groups', window.location.pathname))} backIcon={<TelegramIcon name="arrow_prev" />} />
   <div className="cv-group-invitation-body">
    <div className="cv-group-invitation-card">
     {!group && !failed && <p role="status">{t('emoticons.loading')}</p>}
     {group && <>
-     {coverUrl && <div className="cv-group-invitation-cover" style={{ backgroundImage: `url("${coverUrl}")` }} />}
-     <div className={`cv-group-info-avatar${coverUrl ? ' cv-group-info-avatar--overlap' : ''}`}>
+     {coverUrl && <div className="cv-group-invitation-cover relative overflow-hidden" data-concealed={!isAuthenticated || undefined}>
+      <img className="size-full object-cover" src={coverUrl} alt="" />
+      {!isAuthenticated && <ViewOnceDust />}
+     </div>}
+     <div className={`cv-group-info-avatar${coverUrl ? ' cv-group-info-avatar--overlap' : ''}`} data-concealed={!isAuthenticated || undefined}>
       <span>{text(group.title).charAt(0)}</span>
       {avatarUrl && <ChatAvatarImage protectedMedia src={avatarUrl} alt="" />}
+      {avatarUrl && !isAuthenticated && <ViewOnceDust />}
      </div>
      <h1><bdi>{text(group.title)}</bdi></h1>
      <p>{t('chat_actions.member_count', { count: group.member_count })}</p>

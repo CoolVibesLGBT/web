@@ -1,4 +1,13 @@
 {
+  "regionalDiscoveryReview": {
+    "date": "2026-12-30",
+    "routes": ["/lang/:locale", "/lang/:locale/:publicPage", "/places", "/places/in/:city", "/discover/groups", "/messages/groups", "/group/:username", "/invite/:token"],
+    "scope": ["Localized document and language links", "Guest city browsing without requesting device location", "Public group directory and preview", "Sign-in and registration choices on Join", "Private preview rejection"],
+    "assets": ["Existing landing artwork and translated dictionaries", "Shared post photo blur and chat dust overlay", "Fixture icon in the avatar, cover and backdrop", "Curated public venue and country group text"],
+    "verification": ["scripts/ui/regional-pages.mjs", "scripts/check-built-assets.mjs", "scripts/ui/public-pages.mjs", "scripts/ui/contact-chat.mjs"],
+    "checks": ["390 px Turkish dark guest, 320 px English guest and 820 px enlarged Arabic RTL guest", "1440 px English signed-in preview", "Guest avatar click and keyboard Join, Escape and private group response", "City center sent to place lookup without a location prompt", "Static canonical, language alternates, structured data, sitemap and Markdown files"],
+    "limits": "Chromium with intercepted APIs and a blank map style. No physical device, private invitation, actual group join or live message was tested. The guest blur is visual. Media permissions remain with Core."
+  },
   "contactChatReview": {
     "date": "2026-12-30",
     "routes": ["/contact", "/contact-us", "/legal/contact", "/team", "/imprint", "/impressum", "/support", "/privacy", "/privacy-policy", "/about", "/legal/help", "/legal/privacy", "/legal/about", "/legal/accessibility", "/settings", "/messages"],

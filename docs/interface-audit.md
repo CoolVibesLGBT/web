@@ -1,5 +1,13 @@
 # Web interface design record
 
+## Regional discovery and public groups — 2026-12-30
+
+The [public route list](../src/seo/publicLocales.ts) selects language editions for landing, legal, organization, brand, venue and group pages. The [build plugin](../scripts/public-pages.tsx) emits the corresponding HTML, alternate links, page schema, sitemap and localized Markdown. The public catalog uses [curated city examples](../src/seo/cities.json) and [official country group copy](../scripts/country-groups.json) checked against the public Core directory on 2026-12-30. Recheck the public usernames, visibility and official translations against Core before refreshing these snapshots. Actual group participation and venue opening status can change.
+
+The landing chat link opens the virtualized directory. Guests see public titles and descriptions. Directory photos, preview avatars, covers and backgrounds share the [post blur](../src/features/post/photo-concealment.css). A click leaves the image concealed. Join opens the existing sign-in and registration choices. Only signed-in accounts request their group membership list. The public interface does not fetch message history. Image concealment is a display effect and public image data can still reach the browser.
+
+The [regional fixture](../scripts/ui/regional-pages.mjs) checked the group directory, legacy address, guest and member image styles, keyboard Join, Escape, a rejected private preview and the İstanbul query coordinates. Runs covered English at 320 and 1440 px, dark Turkish at 390 px and enlarged dark Arabic RTL at 820 px. These were DOM checks with intercepted services, an existing icon as sample media and a blank map style. Private invitation use, actual joining, device location, physical hardware and live messaging were outside these checks.
+
 ## Private support conversations — 2026-12-30
 
 The [contact directory](../src/features/legal/contacts.ts) routes help, accessibility and privacy to @support, safety questions to @moderator and team, press and editorial inquiries to @core. Settings uses the same privacy destination for data requests. All 23 legal dictionaries and the static documents use these contact channels. Existing AVIF illustrations and the shared message label are reused.

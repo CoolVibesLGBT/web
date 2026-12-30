@@ -1,0 +1,432 @@
+[
+  {
+    "slug": "istanbul",
+    "name": "İstanbul",
+    "country": "Türkiye",
+    "lang": "tr",
+    "latitude": 41.034,
+    "longitude": 28.98,
+    "english": {
+      "title": "LGBTQ+ places in İstanbul",
+      "description": "Explore the European side of İstanbul, starting around Beyoğlu and Şişli. Compare the map pins before planning a trip across the Bosphorus."
+    },
+    "local": {
+      "title": "İstanbul’daki LGBTİ+ mekânları",
+      "description": "Beyoğlu ve Şişli çevresindeki LGBTİ+ barlarını ve kulüplerini keşfet. Karşı yakadan geleceksen haritadaki konumları karşılaştırıp ulaşımını planla."
+    },
+    "examples": [
+      {
+        "name": "ExBar",
+        "id": "2116917947409633280"
+      },
+      {
+        "name": "Club Tekyon",
+        "id": "2116917948391100416"
+      },
+      {
+        "name": "Love Dance Point",
+        "id": "2116917948739227648"
+      }
+    ]
+  },
+  {
+    "slug": "berlin",
+    "name": "Berlin",
+    "country": "Germany",
+    "lang": "de",
+    "latitude": 52.51,
+    "longitude": 13.4,
+    "english": {
+      "title": "LGBTQ+ places in Berlin",
+      "description": "Explore the Berlin directory and compare venue addresses across the city. Similar bar names can refer to the same place, so check the street before heading out."
+    },
+    "local": {
+      "title": "LGBTQ+ Orte in Berlin",
+      "description": "Entdecke Berliner Bars und vergleiche die Adressen auf der Karte. Ähnliche Namen können denselben Ort bezeichnen. Prüfe vor dem Besuch die Straße und die aktuellen Öffnungszeiten."
+    },
+    "examples": [
+      {
+        "name": "WOOF Berlin",
+        "id": "2116917958176411648"
+      },
+      {
+        "name": "Bärenhöhle Berlin",
+        "id": "2116917958725865472"
+      }
+    ]
+  },
+  {
+    "slug": "tokyo",
+    "name": "Tokyo",
+    "country": "Japan",
+    "lang": "ja",
+    "latitude": 35.69,
+    "longitude": 139.7,
+    "english": {
+      "title": "LGBTQ+ places in Tokyo",
+      "description": "Start in Shinjuku and compare nearby Shibuya listings. Tokyo entries include studios and salons as well as nightlife. Check the building and floor in each listing."
+    },
+    "local": {
+      "title": "東京のLGBTQ+スポット",
+      "description": "新宿を中心に渋谷周辺のスポットも地図で比較できます。バーのほか、スタジオやヘアサロンも掲載しています。訪問前にビル名と階数をご確認ください。"
+    },
+    "examples": [
+      {
+        "name": "ensemble MEMORY",
+        "id": "2116918473295663104"
+      },
+      {
+        "name": "STUDIO FORWARD",
+        "id": "2116918468115697664"
+      },
+      {
+        "name": "ar+　hair salon 新宿3丁目店",
+        "id": "2116918479226408960"
+      }
+    ]
+  },
+  {
+    "slug": "osaka",
+    "name": "Osaka",
+    "country": "Japan",
+    "lang": "ja",
+    "latitude": 34.7,
+    "longitude": 135.5,
+    "english": {
+      "title": "LGBTQ+ places in Osaka",
+      "description": "Browse Osaka venues and compare listings around the city centre. Use the Japanese names when looking up a bar and confirm the building before travelling."
+    },
+    "local": {
+      "title": "大阪のLGBTQ+スポット",
+      "description": "大阪市内のバーなどを地図と一覧で探せます。店名を日本語で検索し、最寄り駅からの道順や建物の場所を確認してから出かけましょう。"
+    },
+    "examples": [
+      {
+        "name": "キタオソウコ",
+        "id": "2116918315770187776"
+      },
+      {
+        "name": "ゲイバーやる気",
+        "id": "2116918315455614976"
+      },
+      {
+        "name": "V.JAMZ",
+        "id": "2116918317473075200"
+      }
+    ]
+  },
+  {
+    "slug": "seoul",
+    "name": "Seoul",
+    "country": "South Korea",
+    "lang": "kr",
+    "latitude": 37.57,
+    "longitude": 126.99,
+    "english": {
+      "title": "LGBTQ+ places in Seoul",
+      "description": "Explore Seoul venues, from board game spaces to bars. Compare Korean and English names and check each address on the map."
+    },
+    "local": {
+      "title": "서울의 LGBTQ+ 공간",
+      "description": "보드게임 공간부터 바까지 서울의 다양한 장소를 둘러보세요. 한글과 영문 상호를 비교하고 지도에서 주소를 확인할 수 있어요."
+    },
+    "examples": [
+      {
+        "name": "인생이 보드게임 Life is a Board Game",
+        "id": "2116918194085040128"
+      },
+      {
+        "name": "BIGBAR",
+        "id": "2116918192323432448"
+      },
+      {
+        "name": "쿠쥬 Could you?",
+        "id": "2116918196073140224"
+      }
+    ]
+  },
+  {
+    "slug": "barcelona",
+    "name": "Barcelona",
+    "country": "Spain",
+    "lang": "es",
+    "latitude": 41.389,
+    "longitude": 2.16,
+    "english": {
+      "title": "LGBTQ+ places in Barcelona",
+      "description": "Compare Barcelona bars by name and location. Use the map to group nearby stops, then check the opening times directly with each venue."
+    },
+    "local": {
+      "title": "Lugares LGBTQ+ en Barcelona",
+      "description": "Explora los bares de Barcelona y compara sus ubicaciones. Agrupa las paradas cercanas en el mapa y consulta los horarios con cada local antes de salir."
+    },
+    "examples": [
+      {
+        "name": "Teddy Bar",
+        "id": "2116917970339893248"
+      },
+      {
+        "name": "Dos+1 Bar",
+        "id": "2116917970004348928"
+      },
+      {
+        "name": "Bacon Bear Bar",
+        "id": "2116917968901246976"
+      }
+    ]
+  },
+  {
+    "slug": "madrid",
+    "name": "Madrid",
+    "country": "Spain",
+    "lang": "es",
+    "latitude": 40.42,
+    "longitude": -3.7,
+    "english": {
+      "title": "LGBTQ+ places in Madrid",
+      "description": "Find Madrid bars and clubs, including entries in the bear scene. Compare locations and check whether a listing refers to a recurring event or a permanent venue."
+    },
+    "local": {
+      "title": "Lugares LGBTQ+ en Madrid",
+      "description": "Busca bares y clubes de Madrid, incluidos locales de ambiente oso. Antes de quedar, comprueba si la ficha corresponde a una fiesta periódica o a un local permanente."
+    },
+    "examples": [
+      {
+        "name": "Hot Bar",
+        "id": "2116917988207628288"
+      },
+      {
+        "name": "Zarpa Bear de Copas",
+        "id": "2116917987897249792"
+      },
+      {
+        "name": "BEARS BAR",
+        "id": "2116917987549122560"
+      }
+    ]
+  },
+  {
+    "slug": "paris",
+    "name": "Paris",
+    "country": "France",
+    "lang": "fr",
+    "latitude": 48.86,
+    "longitude": 2.35,
+    "english": {
+      "title": "LGBTQ+ places in Paris",
+      "description": "Compare the Paris bar listings and open each venue to check the address. The directory covers a selection of places across the city."
+    },
+    "local": {
+      "title": "Lieux LGBTQ+ à Paris",
+      "description": "Compare les bars parisiens de cette sélection. Ouvre chaque fiche pour repérer la rue sur la carte et vérifie les horaires auprès du lieu avant de te déplacer."
+    },
+    "examples": [
+      {
+        "name": "el Hombre",
+        "id": "2116917971015176192"
+      },
+      {
+        "name": "BEARS'DEN",
+        "id": "2116917970688020480"
+      }
+    ]
+  },
+  {
+    "slug": "lisbon",
+    "name": "Lisbon",
+    "country": "Portugal",
+    "lang": "pt",
+    "latitude": 38.72,
+    "longitude": -9.14,
+    "english": {
+      "title": "LGBTQ+ places in Lisbon",
+      "description": "Discover bars and clubs in Lisbon. Compare their locations before choosing a meeting point, and check event times with the venue."
+    },
+    "local": {
+      "title": "Espaços LGBTQ+ em Lisboa",
+      "description": "Descobre bares e discotecas em Lisboa. Compara os locais no mapa antes de escolheres um ponto de encontro e confirma os horários dos eventos com cada espaço."
+    },
+    "examples": [
+      {
+        "name": "Construction Lisbon Club",
+        "id": "2116917995384082432"
+      },
+      {
+        "name": "TR3S Lisboa",
+        "id": "2116917996394909696"
+      },
+      {
+        "name": "Shelter Bar",
+        "id": "2116917996701093888"
+      }
+    ]
+  },
+  {
+    "slug": "sao-paulo",
+    "name": "São Paulo",
+    "country": "Brazil",
+    "lang": "pt",
+    "latitude": -23.55,
+    "longitude": -46.65,
+    "english": {
+      "title": "LGBTQ+ places in São Paulo",
+      "description": "Browse the São Paulo directory for bars and nightlife. Check the neighborhood and travel distance before combining more than one stop."
+    },
+    "local": {
+      "title": "Lugares LGBTQ+ em São Paulo",
+      "description": "Conheça bares e espaços da noite LGBTQ+ em São Paulo. Confira o bairro e a distância entre os endereços antes de incluir mais de uma parada no seu roteiro."
+    },
+    "examples": [
+      {
+        "name": "Eagle São Paulo",
+        "id": "2116918119535480832"
+      },
+      {
+        "name": "Bear Cantho",
+        "id": "2116918118541430784"
+      },
+      {
+        "name": "Caneca De Prata",
+        "id": "2116918118222663680"
+      }
+    ]
+  },
+  {
+    "slug": "taipei",
+    "name": "Taipei",
+    "country": "Taiwan",
+    "lang": "tw",
+    "latitude": 25.04,
+    "longitude": 121.51,
+    "english": {
+      "title": "LGBTQ+ places in Taipei",
+      "description": "Explore Taipei venues including karaoke bars. The map can also show results in New Taipei City. Check the municipality and address before travelling."
+    },
+    "local": {
+      "title": "台北 LGBTQ+ 友善場所",
+      "description": "在地圖上探索台北市的酒吧和卡拉 OK 場所。搜尋結果也可能包含新北市的地點，出發前請確認所在縣市與地址。"
+    },
+    "examples": [
+      {
+        "name": "Wink1号店 Karaoke bar",
+        "id": "2116918182726864896"
+      },
+      {
+        "name": "Hunt Taipei",
+        "id": "2116918182391320576"
+      },
+      {
+        "name": "G-mixi",
+        "id": "2116918031497039872"
+      }
+    ]
+  },
+  {
+    "slug": "london",
+    "name": "London",
+    "country": "United Kingdom",
+    "lang": "en",
+    "latitude": 51.51,
+    "longitude": -0.135,
+    "english": {
+      "title": "LGBTQ+ places in London",
+      "description": "Browse London listings across Westminster and Greater London. Some entries refer to nights hosted at another venue. Check the host address and date."
+    },
+    "local": null,
+    "examples": [
+      {
+        "name": "Duke Of Wellington",
+        "id": "2116917979089211392"
+      },
+      {
+        "name": "The Kings Arms",
+        "id": "2116917979420561408"
+      },
+      {
+        "name": "Tonker @ The Eagle London",
+        "id": "2116917977201774592"
+      }
+    ]
+  },
+  {
+    "slug": "atlanta",
+    "name": "Atlanta",
+    "country": "United States",
+    "lang": "en",
+    "latitude": 33.78,
+    "longitude": -84.38,
+    "english": {
+      "title": "LGBTQ+ places in Atlanta",
+      "description": "Compare Atlanta bar listings on the map. A familiar venue may have moved, so check its current street address before picking a meeting point."
+    },
+    "local": null,
+    "examples": [
+      {
+        "name": "MIXX Atlanta",
+        "id": "2116918072664133632"
+      },
+      {
+        "name": "Atlanta Eagle",
+        "id": "2116918071963684864"
+      },
+      {
+        "name": "Oscars Atlanta",
+        "id": "2116918071623946240"
+      }
+    ]
+  },
+  {
+    "slug": "new-york",
+    "name": "New York",
+    "country": "United States",
+    "lang": "en",
+    "latitude": 40.74,
+    "longitude": -73.995,
+    "english": {
+      "title": "LGBTQ+ places in New York",
+      "description": "Explore New York listings around Chelsea and lower Manhattan. Nearby results can extend across the Hudson. Compare the city and address on each entry."
+    },
+    "local": null,
+    "examples": [
+      {
+        "name": "REBAR Chelsea",
+        "id": "2116918014644326400"
+      },
+      {
+        "name": "Stonewall",
+        "id": "2116918014954704896"
+      },
+      {
+        "name": "Ty's",
+        "id": "2116918015634182144"
+      }
+    ]
+  },
+  {
+    "slug": "toronto",
+    "name": "Toronto",
+    "country": "Canada",
+    "lang": "en",
+    "latitude": 43.66,
+    "longitude": -79.38,
+    "english": {
+      "title": "LGBTQ+ places in Toronto",
+      "description": "Browse the Toronto directory for local bars and social venues. Use the map to compare stops and check the current program before planning a night out."
+    },
+    "local": null,
+    "examples": [
+      {
+        "name": "Black Eagle",
+        "id": "2116918019480358912"
+      },
+      {
+        "name": "The Drink",
+        "id": "2116918019157397504"
+      },
+      {
+        "name": "O'Grady's",
+        "id": "2116918019815903232"
+      }
+    ]
+  }
+]

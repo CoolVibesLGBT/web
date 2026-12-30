@@ -10,7 +10,9 @@ import type { Place } from '../types/places';
 import PlaceCard from '../features/discovery/PlaceCard';
 import { DEFAULT_LIMIT } from '../constants/constants';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from '@/router';
+import { Link, useNavigate } from '@/router';
+import { cityCopy, cityPath, type City } from '@/seo/publicLocales';
+import cities from '@/seo/cities.json';
 import { useSEO } from '../hooks/useSEO';
 import GameMap, { type GameMarkerContent } from '../features/map/Map/game/GameMap';
 import { generatePlaceImage } from '../helpers/helpers';
@@ -37,17 +39,18 @@ const PlaceCardSkeleton = () => {
   );
 };
 
-const PlacesScreen: React.FC = () => {
+const PlacesScreen: React.FC<{ city?: City }> = ({ city }) => {
   usePublicMetrics()
   const { t, i18n } = useTranslation('common');
   const { theme } = useTheme();
   const navigate = useNavigate();
 
+  const region = city && cityCopy(city, i18n.language);
   useSEO({
-    title: 'Discover LGBTQ+ Places Near You',
-    description: t('nearby_detail', { ns: 'landing' }),
+    title: region?.title ?? t('places_seo_title', { ns: 'landing' }),
+    description: region?.description ?? t('nearby_detail', { ns: 'landing' }),
     keywords: 'LGBTQ+ places, gay bars, queer friendly cafes, LGBTQ friendly venues, gay clubs near me',
-    canonical: '/places',
+    canonical: city ? cityPath(city) : '/places',
     type: 'website',
   });
 
@@ -60,7 +63,7 @@ const PlacesScreen: React.FC = () => {
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [location, setLocation] = useState(defaultArea);
+  const [location, setLocation] = useState(city ?? defaultArea);
   const [position, setPosition] = useState<[number, number] | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
@@ -137,7 +140,7 @@ const PlacesScreen: React.FC = () => {
 
   // Browsing the public directory must not prompt for location on entry.
   useEffect(() => {
-    void fetchNearbyPlaces({ center: defaultArea, reset: true });
+    void fetchNearbyPlaces({ center: city ?? defaultArea, reset: true });
     return () => { generation.current++; locationRequest.current++; };
   }, []);
 
@@ -462,7 +465,7 @@ const PlacesScreen: React.FC = () => {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
     >
-      <h1 className="sr-only">{t('app.nav.places')}</h1>
+      <h1 className="sr-only">{region?.title ?? t('app.nav.places')}</h1>
       {/* Map layer — always mounted but only visible in map mode */}
       <motion.div
         animate={{ opacity: viewMode === 'map' ? 1 : 0, pointerEvents: viewMode === 'map' ? 'auto' : 'none' }}
@@ -480,7 +483,7 @@ const PlacesScreen: React.FC = () => {
           viewMode === 'map' ? 'pointer-events-none min-h-full' : 'min-h-full'
         }`}>
 
-        <div className="pointer-events-auto z-50 mx-auto w-full max-w-7xl">
+        <div className="pointer-events-auto z-50 mx-auto w-full min-w-0 max-w-7xl">
           <section className="relative">
 
             {/* ── View Mode Bar ──────────────────────────────────────────────── */}
@@ -492,6 +495,19 @@ const PlacesScreen: React.FC = () => {
 ]} activeId={viewMode} onSelect={id => setViewMode(id as 'grid' | 'map')} label={t('app.nav.places')} />
             </div>
 
+            {viewMode === 'grid' && <div className="px-2 pt-2">
+              {city && region && !position && <>
+                <h2 className="font-medium text-[1.176rem]">{region.title}</h2>
+                <p className="text-[.882rem] text-[var(--cv-neutral-2)]">{region.description}</p>
+                <div className="flex flex-wrap gap-x-4">
+                  {city.examples.map(place => <Link className="inline-flex min-h-11 items-center text-[var(--color-brand)]" key={place.id} to={'/places/' + place.id}>{place.name}</Link>)}
+                </div>
+              </>}
+              <nav className="flex max-w-full gap-4 overflow-x-auto whitespace-nowrap text-[.882rem]" aria-label={t('app.nav.places')}>
+                {city && <Link className="inline-flex min-h-11 items-center" to="/places">{t('app.nav.places')}</Link>}
+                {cities.filter(item => item !== city).map(item => <Link key={item.slug} className="inline-flex min-h-11 items-center text-[var(--color-brand)]" to={cityPath(item)}>{item.name}</Link>)}
+              </nav>
+            </div>}
             <div className="flex items-center gap-2 px-1 pt-3 md:px-2">
               <SearchField className="flex-1" value={searchQuery} onChange={setSearchQuery}
                 label={t('places.search_placeholder')} />

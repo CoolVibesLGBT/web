@@ -13,6 +13,6 @@ Disallow: /search
 Disallow: /nearby
 Disallow: /premium
 Disallow: /ref/
+Disallow: /invite/
 
 Sitemap: https://coolvibes.gay/sitemap.xml
-Sitemap: https://api.coolvibes.gay/sitemap.xml

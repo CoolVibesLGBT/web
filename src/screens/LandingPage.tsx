@@ -1,3 +1,4 @@
+import { PROJECT_GUIDES_URL } from '@/constants/constants'
 import { usePublicMetrics } from '@/hooks/usePublicMetrics'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -248,9 +249,9 @@ export default function LandingPage() {
                       </li>
                     ))}
                   </ul>
-                  {id === 'nearby' ? (
-                    <Link className="cv-landing-text-link" to="/places">
-                      {t('nearby_cta')}
+                  {id === 'nearby' || id === 'chat' ? (
+                    <Link className="cv-landing-text-link" to={id === 'nearby' ? '/places' : '/discover/groups'}>
+                      {id === 'nearby' ? t('nearby_cta') : t('messages.discover_groups', { ns: 'common' })}
                       <ArrowRight size={17} />
                     </Link>
                   ) : (
@@ -386,9 +387,10 @@ export default function LandingPage() {
             <p>{t('footer_motto')}</p>
           </div>
           <nav aria-label={t('footer_nav')}>
-            <a href="https://docs.coolvibes.gay/">{t('documentation')}</a>
+            <a href={PROJECT_GUIDES_URL}>{t('documentation')}</a>
             <Link to="/about">{t('pages.about.title', { ns: 'legal' })}</Link>
             <Link to="/team">{t('organization.team', { ns: 'legal' })}</Link>
+            <Link to="/discover/groups">{t('messages.discover_groups', { ns: 'common' })}</Link>
             <Link to="/support">{t('pages.help.title', { ns: 'legal' })}</Link>
             <Link to="/contact">{t('places.contact', { ns: 'common' })}</Link>
             <Link to="/brandkit">{t('brandkit.title')}</Link>

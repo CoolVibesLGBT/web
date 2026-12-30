@@ -1,8 +1,10 @@
+import { PROJECT_GUIDES_URL } from '@/constants/constants'
 import { useState } from 'react'
 import { Download, ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from '@/router'
 import { useAuth } from '@/contexts/AuthContext'
+import { localLink } from '@/seo/publicLocales'
 import { useSEO } from '@/hooks/useSEO'
 import { getLanguageTag, normalizeLanguage } from '@/i18n/language'
 import PublicHeader from '@/features/landing/PublicHeader'
@@ -33,7 +35,7 @@ export default function BrandkitScreen() {
 
   return <div className="cv-landing cv-brandkit" lang={getLanguageTag(i18n.language)} dir={i18n.dir()}>
     <a className="cv-landing-skip" href="#brandkit-content">{t('skip')}</a>
-    <PublicHeader onHome={() => navigate('/')} onLogin={join} loginLabel={t(isAuthenticated ? 'open_app' : 'login')} onLanguage={() => setLanguageOpen(true)} language={language} flag={flag.src} navigation={[]} />
+    <PublicHeader onHome={() => navigate(localLink('/', window.location.pathname))} onLogin={join} loginLabel={t(isAuthenticated ? 'open_app' : 'login')} onLanguage={() => setLanguageOpen(true)} language={language} flag={flag.src} navigation={[]} />
     <main id="brandkit-content" className="cv-brandkit-main">
       <Link to="/" className="cv-brandkit-back"><ArrowLeft size={18} aria-hidden="true" />{t('home_label')}</Link>
       <header className="cv-brandkit-heading">
@@ -63,7 +65,7 @@ export default function BrandkitScreen() {
         <ul>{['spacing', 'preserve', 'contrast'].map(key => <li key={key}>{t(`brandkit.${key}`)}</li>)}</ul>
       </section>
     </main>
-    <footer className="cv-brandkit-footer"><Brand onClick={() => navigate('/')} /><nav aria-label={t('footer_nav')}><Link to="/legal/terms">{t('terms')}</Link><Link to="/legal/privacy">{t('privacy')}</Link><a href="https://docs.coolvibes.gay/">{t('documentation')}</a><Link to="/brandkit" aria-current="page">{t('brandkit.title')}</Link></nav><p>© {new Date().getFullYear()} CoolVibes</p></footer>
+    <footer className="cv-brandkit-footer"><Brand onClick={() => navigate(localLink('/', window.location.pathname))} /><nav aria-label={t('footer_nav')}><Link to="/legal/terms">{t('terms')}</Link><Link to="/legal/privacy">{t('privacy')}</Link><a href={PROJECT_GUIDES_URL}>{t('documentation')}</a><Link to="/brandkit" aria-current="page">{t('brandkit.title')}</Link></nav><p>© {new Date().getFullYear()} CoolVibes</p></footer>
     <LanguageSelector isOpen={languageOpen} onClose={() => setLanguageOpen(false)} />
     <AuthWizard isOpen={authOpen} onClose={() => setAuthOpen(false)} />
   </div>

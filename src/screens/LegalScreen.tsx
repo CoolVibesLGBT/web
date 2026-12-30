@@ -1,7 +1,9 @@
+import { PROJECT_GUIDES_URL } from '@/constants/constants'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, Link } from '@/router'
 import { useAuth } from '@/contexts/AuthContext'
+import { localLink } from '@/seo/publicLocales'
 import { useSEO } from '@/hooks/useSEO'
 import LegalIllustration from '@/features/legal/LegalIllustration'
 import PublicHeader from '@/features/landing/PublicHeader'
@@ -113,8 +115,8 @@ export default function LegalScreen({ path }: { path: string }) {
       <a className="cv-landing-skip" href="#legal-content">
         {landing('skip')}
       </a>
-      <PublicHeader onHome={() => navigate('/')} onLogin={join} loginLabel={landing(isAuthenticated ? 'open_app' : 'login')} onLanguage={() => setLanguageOpen(true)} language={language} flag={flag.src} navigation={[
-        { label: t('center_title'), onSelect: () => navigate('/legal') },
+      <PublicHeader onHome={() => navigate(localLink('/', window.location.pathname))} onLogin={join} loginLabel={landing(isAuthenticated ? 'open_app' : 'login')} onLanguage={() => setLanguageOpen(true)} language={language} flag={flag.src} navigation={[
+        { label: t('center_title'), onSelect: () => navigate(localLink('/legal', window.location.pathname)) },
       ]} />
 
       <main id="legal-content" className="cv-legal-main">
@@ -297,12 +299,12 @@ export default function LegalScreen({ path }: { path: string }) {
         )}
       </main>
       <footer className="cv-legal-footer">
-        <Brand onClick={() => navigate('/')} />
+        <Brand onClick={() => navigate(localLink('/', window.location.pathname))} />
         <p>
           © {new Date().getFullYear()} {t('copyright')}
         </p>
         <Link to="/">{t('home')}</Link>
-        <a href="https://docs.coolvibes.gay/">{landing('documentation')}</a>
+        <a href={PROJECT_GUIDES_URL}>{landing('documentation')}</a>
         <Link to="/team">{organization['/team'].title}</Link>
         <Link to="/imprint">{organization['/imprint'].title}</Link>
         <Link to="/contact">{t('places.contact', { ns: 'common' })}</Link>

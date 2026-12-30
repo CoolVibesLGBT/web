@@ -10,3 +10,5 @@ export const DEFAULT_APP_TAGLINE = "Connect, Share, Celebrate: A Safe Space for 
 export const DEFAULT_APP_DESCRIPTION = "A safe and inclusive social platform for the LGBTQ+ community to connect, share, and celebrate their identities and experiences."
 export const DEFAULT_APP_URL = "https://coolvibes.gay"
 export const DEFAULT_APP_LOGO_URL = "https://coolvibes.gay/logo.png"
+
+export const PROJECT_GUIDES_URL = "https://github.com/CoolVibesLGBT/web/blob/main/SUMMARY.md"

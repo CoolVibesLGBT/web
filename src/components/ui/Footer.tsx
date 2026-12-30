@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Heart, MessageCircle, Phone, MapPin } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
-import { DEFAULT_APP_MOTTO, DEFAULT_APP_NAME } from '@/constants/constants';
+import { DEFAULT_APP_MOTTO, DEFAULT_APP_NAME, PROJECT_GUIDES_URL } from '@/constants/constants';
 
 const Footer: React.FC = () => {
   const { t } = useTranslation('landing');
@@ -30,7 +30,7 @@ const Footer: React.FC = () => {
       { name: 'Accessibility', href: '/legal/accessibility' },
     ],
     resources: [
-      { name: t('documentation'), href: 'https://docs.coolvibes.gay/' },
+      { name: t('documentation'), href: PROJECT_GUIDES_URL },
       { name: 'Events', href: '#' },
       { name: 'Communities', href: '#' },
       { name: 'Professional Network', href: '#' },

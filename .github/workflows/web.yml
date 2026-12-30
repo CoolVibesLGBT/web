@@ -42,4 +42,4 @@ jobs:
             cat "$RUNNER_TEMP/vite.log"
             exit 1
           }
-          yarn check:ui public-pages contact-chat profile-guest premium tip-dialog wallet-emoji
+          yarn check:ui public-pages regional-pages contact-chat profile-guest premium tip-dialog wallet-emoji

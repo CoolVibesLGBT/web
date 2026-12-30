@@ -1,5 +1,6 @@
 import React from 'react'
 import { openExternalUrl } from '@/platform/runtime'
+import { localLink } from '@/seo/publicLocales'
 
 type NavigateOptions = {
   replace?: boolean
@@ -224,7 +225,7 @@ type AppLinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> 
 
 export const Link = ({ to, replace, state, onClick, target, rel, ...props }: AppLinkProps) => {
   const navigate = useNavigate()
-  const href = normalizeHref(to)
+  const href = localLink(normalizeHref(to), useLocation().pathname)
 
   const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event)

@@ -4,6 +4,7 @@ import AvatarImage from '@/components/ui/AvatarImage'
 import { EmojiNode } from '@/features/editor/Lexical/nodes/EmojiNode';
 import EmojisPlugin from '@/features/editor/Lexical/plugins/EmojisPlugin';
 import './post-card.css';
+import './photo-concealment.css';
 import PostGallery, { type PostGalleryImage } from './PostGallery';
 import { PostMediaContext } from './PostMediaContext';
 import ViewOnceDust from '@/features/chat/ViewOnceDust';

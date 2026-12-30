@@ -4,6 +4,10 @@ import { Virtuoso } from 'react-virtuoso';
 import { useAtom } from 'jotai';
 import { useNavigate } from '@/router';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSEO } from '@/hooks/useSEO';
+import { localLink } from '@/seo/publicLocales';
+import AuthWizard from '@/features/auth/AuthWizard';
+import '@/features/post/photo-concealment.css';
 import { api } from '@/services/api';
 import { getLocalizedContent } from '@/helpers/helpers';
 import { chatStateAtom } from '@/state/chat';
@@ -23,7 +27,9 @@ type GroupScope = 'all' | 'joined' | 'not_joined';
 export default function GroupsBrowseScreen() {
   const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const [auth, setAuth] = useState(false);
+  useSEO({ title: t('messages.discover_groups'), description: t('chat_actions.public_group_hint'), canonical: '/discover/groups' });
   const [chatState, setChatState] = useAtom(chatStateAtom);
   const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
   const [scope, setScope] = useState<GroupScope>('all');
@@ -75,7 +81,7 @@ export default function GroupsBrowseScreen() {
       if (rows.length > 0) {
         setGroups(previous => {
           const known = new Set(previous.map(group => group.id));
-          return [...previous, ...rows.filter(group => !known.has(group.id))];
+          return [...previous, ...rows.filter(group => group.visibility === 'public' && !known.has(group.id))];
         });
       }
       const nextCursor = typeof response?.cursor === 'string' && response.cursor ? response.cursor : null;
@@ -117,12 +123,13 @@ export default function GroupsBrowseScreen() {
   const [joinedIds, setJoinedIds] = useState<Set<string>>(new Set());
   const [membershipLoaded, setMembershipLoaded] = useState(false);
   useEffect(() => {
+    if (!isAuthenticated) return;
     let active = true;
     void fetchJoinedGroupIds()
       .then(({ ids }) => { if (active) setJoinedIds(ids); })
       .finally(() => { if (active) setMembershipLoaded(true); });
     return () => { active = false; };
-  }, []);
+  }, [isAuthenticated]);
 
   const visibleGroups = useMemo(() => {
     if (scope === 'all') return groups;
@@ -160,11 +167,12 @@ export default function GroupsBrowseScreen() {
       }
       return;
     }
-    if (group.public_username) navigate(`/group/${group.public_username}`);
+    if (group.public_username) navigate(localLink(`/group/${group.public_username}`, window.location.pathname));
   }, [joinedIds, chatState.chatsList, navigate, i18n.language, user?.id]);
 
   const join = useCallback(async (group: PublicGroupPreview) => {
     if (!group.public_username || pendingId) return;
+    if (!isAuthenticated) { setAuth(true); return; }
     setPendingId(group.id);
     setErrorId(null);
     try {
@@ -178,7 +186,7 @@ export default function GroupsBrowseScreen() {
     } catch {
       setErrorId(group.id);
     } finally { setPendingId(null); }
-  }, [pendingId, i18n.language, user?.id, setChatState, scope, scheduleRowLeave]);
+  }, [pendingId, isAuthenticated, i18n.language, user?.id, setChatState, scope, scheduleRowLeave]);
 
   const leave = useCallback(async () => {
     const group = leaveTarget;
@@ -208,9 +216,10 @@ export default function GroupsBrowseScreen() {
 
   return (
     <div ref={setScrollParent} className="skyline-page-scroll">
-      <NavigationBar title={t('messages.groups')} onBack={() => navigate('/messages')} backIcon={<TelegramIcon name="arrow_prev" />} />
+      <NavigationBar title={t('messages.groups')} onBack={() => navigate(isAuthenticated ? '/messages' : localLink('/', window.location.pathname))} backIcon={<TelegramIcon name="arrow_prev" />} />
+      <AuthWizard isOpen={auth} onClose={() => setAuth(false)} />
       <div className="cv-groups-browse-content">
-        {!(failed && groups.length === 0) && groups.length > 0 && (
+        {isAuthenticated && groups.length > 0 && (
           <div className="cv-groups-browse-scope">
             <ViewTabs
               variant="segmented"
@@ -230,7 +239,7 @@ export default function GroupsBrowseScreen() {
             <p>{t('chat_actions.action_failed')}</p>
             <button type="button" className="cv-btn cv-discover-retry" onClick={retry}>{t('nearby.try_again', { defaultValue: 'Try Again' })}</button>
           </div>
-        ) : (loading && groups.length === 0) || (!membershipLoaded && groups.length > 0) || (scope !== 'all' && hasMore && visibleGroups.length < GROUPS_BACKFILL_MIN) ? (
+        ) : (loading && groups.length === 0) || (isAuthenticated && !membershipLoaded && groups.length > 0) || (scope !== 'all' && hasMore && visibleGroups.length < GROUPS_BACKFILL_MIN) ? (
           <div className="cv-groups-browse-list" aria-busy="true">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div key={idx} className="cv-groups-browse-skeleton-row" aria-hidden="true"><span /><span /></div>
@@ -269,7 +278,7 @@ export default function GroupsBrowseScreen() {
                       onPointerCancel={() => setPressedRowId(previous => previous === group.id ? null : previous)}
                     >
                       <span className="cv-list-icon" aria-hidden="true">
-                        <span className="cv-group-member-avatar">{title.charAt(0).toLocaleUpperCase()}{avatar && <ChatAvatarImage protectedMedia src={avatar} alt="" loading="lazy" />}</span>
+                        <span className="cv-group-member-avatar" data-concealed={!isAuthenticated || undefined}>{title.charAt(0).toLocaleUpperCase()}{avatar && <ChatAvatarImage protectedMedia src={avatar} alt="" loading="lazy" />}</span>
                       </span>
                       <span className="cv-list-copy">
                         <span className="cv-list-title"><bdi>{title}</bdi></span>
@@ -282,7 +291,7 @@ export default function GroupsBrowseScreen() {
                     <button
                       type="button"
                       className={`cv-btn cv-groups-browse-action${joined ? ' is-leave' : ''}`}
-                      disabled={busy || !membershipLoaded || (!joined && !group.public_username)}
+                      disabled={busy || (isAuthenticated && !membershipLoaded) || (!joined && !group.public_username)}
                       onClick={() => { if (joined) setLeaveTarget(group); else void join(group); }}
                     >
                       {busy

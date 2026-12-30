@@ -51,6 +51,7 @@ import '@/features/illustrations/IllustratedNavigation.css';
 import { getLanguageTag, normalizeLanguage } from '@/i18n/language';
 import { useSEO } from '@/hooks/useSEO';
 import { legalPath } from '@/features/legal/publicRoutes';
+import { cityFor, publicRoute } from '@/seo/publicLocales';
 import { getRouteSeo } from '@/seo/routeSeo';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_APP_MOTTO, DEFAULT_APP_NAME } from './constants/constants';
@@ -123,7 +124,6 @@ const isProtectedRoutePath = (path: string) => {
   if (path === '/') return false;
   if (/^\/checkin\/[^/]+$/.test(path)) return true;
   if (/^\/classifieds\/[^/]+$/.test(path)) return true;
-  if (path === '/messages/groups') return true;
   const segment = path.match(/^\/([^/]+)$/)?.[1] || null;
   return Boolean(segment && PROTECTED_SINGLE_SEGMENT_ROUTES.has(segment));
 };
@@ -249,7 +249,9 @@ function AppContent() {
   const { theme, toggleTheme } = useTheme();
   const { user, isAuthenticated, isAuthReady, restoreFailed, retryAuthentication, logout } = useAuth();
   const { showBottomBar, setShowBottomBar } = useSettings();
-  const location = useLocation();
+  const address = useLocation();
+  const regional = publicRoute(address.pathname);
+  const location = regional && regional.locale.lang !== 'en' ? { ...address, pathname: regional.base } : address;
   const navigate = useNavigate();
   const prefetch = usePrefetch();
   const { t, i18n } = useTranslation('common');
@@ -368,7 +370,8 @@ function AppContent() {
   );
   const legalRoute = legalPath(normalizedPath);
   // The localized legal screen owns its canonical and metadata on every navigation.
-  useSEO(routeSeo, !legalRoute);
+  useSEO(routeSeo, !legalRoute && (!regional || (isAuthenticated && location.pathname === '/'))
+    && !location.pathname.startsWith('/group/') && !location.pathname.startsWith('/invite/') && location.pathname !== '/messages/groups');
   const isHomePerformanceRoute = normalizedPath === '/' || normalizedPath === '/home' || normalizedPath === '/pride';
 
   React.useEffect(() => {
@@ -404,7 +407,8 @@ function AppContent() {
     // Public routes
     if (path === '/splash') return <SplashScreen autoDismiss={false} animate={true} />;
     if (path === '/landing' || (path === '/' && !isAuthenticated)) return <LandingPage />;
-    if (path === '/places') return <PlacesScreen />;
+    const city = cityFor(path);
+    if (path === '/places' || city) return <PlacesScreen key={path} city={city} />;
     if (/^\/places\/[^/]+$/.test(path)) return <PlaceDetailsScreen />;
     if (/^\/ref\/[^/]+$/.test(path)) return <ReferralHandler />;
     if (/^\/[^/]+\/status\/[^/]+$/.test(path) || /^\/status\/[^/]+$/.test(path)) {
@@ -497,8 +501,8 @@ function AppContent() {
         </ProtectedRoute>
       );
     }
-    if (/^\/invite\/[A-Za-z0-9_-]{43}$/.test(path)) return <GroupInviteScreen token={path.split('/')[2]} />;
-    if (/^\/group\/[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(path)) return <GroupInviteScreen username={path.split('/')[2]} />;
+    if (/^\/invite\/[A-Za-z0-9_-]{43}$/.test(path)) return <GroupInviteScreen key={path} token={path.split('/')[2]} />;
+    if (/^\/group\/[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(path)) return <GroupInviteScreen key={path} username={path.split('/')[2]} />;
     if (path === '/messages') {
       return (
         <ProtectedRoute>
@@ -506,13 +510,7 @@ function AppContent() {
         </ProtectedRoute>
       );
     }
-    if (path === '/messages/groups') {
-      return (
-        <ProtectedRoute>
-          <GroupsBrowseScreen />
-        </ProtectedRoute>
-      );
-    }
+    if (path === '/messages/groups' || path === '/discover/groups') return <GroupsBrowseScreen key={viewerId ?? 'guest'} />;
     if (path === '/notifications') {
       return (
         <ProtectedRoute>
@@ -571,7 +569,7 @@ function AppContent() {
       setActiveScreen(liveEnabled ? 'live' : 'pride');
     } else if (path.startsWith('/settings/')) {
       setActiveScreen('settings');
-    } else if (path.startsWith('/messages/')) {
+    } else if (path.startsWith('/messages/') || path.startsWith('/group/') || path === '/discover/groups') {
       setActiveScreen('messages');
     } else if (nextScreen) {
       setActiveScreen(nextScreen);
@@ -617,7 +615,7 @@ function AppContent() {
     if (preferred && preferred !== i18n?.language) {
       i18n.changeLanguage(preferred);
     }
-  }, [i18n]);
+  }, [i18n, address.pathname]);
 
   React.useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -918,7 +916,8 @@ function AppContent() {
   );
   const showShellHud = !isPublicPage && !isAuthGateRoute;
   const showGuestNavigation = isAuthReady && !isAuthenticated && !isAuthGateRoute &&
-    (isProfileShellRoute || normalizedPath === '/places' || isPlaceDetailRoute);
+    (isProfileShellRoute || normalizedPath === '/places' || isPlaceDetailRoute || !!cityFor(normalizedPath) ||
+      normalizedPath === '/discover/groups' || normalizedPath === '/messages/groups' || normalizedPath.startsWith('/group/'));
   const showLeftRail = showShellHud && (isAuthenticated || showGuestNavigation);
   const showRightRail = showLeftRail && shouldShowRightSidebar;
   // Reserve both widths so full-screen maps do not move the view tabs.

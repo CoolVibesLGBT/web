@@ -31,16 +31,58 @@ const index = inspect('index.html')
 const site = 'https://coolvibes.gay'
 const sitemap = inspect('sitemap.xml')
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
-const publicPaths = ['/', '/places', '/contact', '/team', '/imprint', '/brandkit', '/legal',
+const publicPaths = ['/', '/places', '/discover/groups', '/contact', '/team', '/imprint', '/brandkit', '/legal',
   ...Object.keys(JSON.parse(readFileSync(new URL('../src/locales/en/legal.json', import.meta.url))).pages)
     .map(slug => '/legal/' + slug)]
-assert.deepEqual(locations.sort(), publicPaths.map(route => site + route).sort())
 // A missing static file can still get HTTP 200 from the SPA fallback.
 const product = JSON.parse(inspect('product.json'))
 assert.equal(product.website, site)
 assert.equal(product.documentation.summary, site + '/llms.txt')
 assert.equal(product.documentation.complete_product_guide, site + '/llms-full.txt')
-assert.deepEqual(product.public_pages.sort(), locations)
+assert.deepEqual(product.public_pages.slice().sort(), publicPaths.map(route => site + route).sort())
+const editions = product.regional_editions
+assert.deepEqual(editions.map(item => item.code).sort(), product.locale_codes.slice().sort())
+const expected = new Set()
+const paths = publicPaths.map(route => editions.map(item => route === '/' ? item.home : item.home.replace(/\/$/, '') + route))
+for (const entry of [...product.cities, ...product.public_groups]) {
+  assert.match(entry.url, /^https:\/\/coolvibes\.gay\/(?:group\/group_[a-z0-9_]+|places\/in\/[a-z-]+)$/)
+  paths.push([...new Set([entry.url, entry.local_url])])
+}
+for (const urls of paths) {
+  const versions = urls.map(url => {
+    const prefix = url.match(/\/lang\/([a-z-]+)/)?.[1] ?? 'en'
+    const item = editions.find(ed => ed.hreflang.toLowerCase() === prefix)
+    assert.ok(item, 'Unknown regional URL ' + url)
+    return [item.hreflang, url]
+  })
+  for (const [language, url] of versions) {
+    assert.ok(!expected.has(url), 'Duplicate document ' + url)
+    expected.add(url)
+    const route = url.slice(site.length)
+    const html = route === '/' ? index : inspect(route.slice(1) + '.html')
+    assert.ok(html.includes('rel="canonical" href="' + url + '"'), url)
+    const direction = /^(ar|fa|he)\b/.test(language) ? 'rtl' : 'ltr'
+    assert.ok(html.includes('<html lang="' + language + '" dir="' + direction + '"'), url)
+    const schema = JSON.parse(html.match(/<script id="cv-page-schema"[^>]*>([^<]+)<\/script>/)?.[1] || '{}')
+    assert.equal(schema.inLanguage, language, url)
+    assert.equal(schema.url, url)
+    const alternate = [...html.matchAll(/rel="alternate" hreflang="([^"]+)" href="([^"]+)"/gi)].map(match => match.slice(1))
+    assert.deepEqual(alternate.sort(), [...versions, ['x-default', urls[0]]].sort(), 'Incorrect alternatives on ' + url)
+    assert.doesNotMatch(html, /(?:invite_token|\/invite\/|member_ids|<h1><\/h1>|content="undefined")/i)
+    if (url.includes('/places/in/')) assert.equal(schema.spatialCoverage?.['@type'], 'City', url)
+  }
+}
+assert.deepEqual(locations.sort(), [...expected].sort())
+for (const item of editions) {
+  const markdown = inspect(item.guide.slice(site.length + 1))
+  assert.ok(markdown.startsWith('# CoolVibes · ' + item.hreflang))
+  for (const url of [item.home, item.groups, item.places]) assert.ok(markdown.includes('(' + url + ')'), item.guide)
+  assert.doesNotMatch(markdown, /\bundefined\b|<html\b/)
+}
+for (const { title, id, url } of product.guide_sections) {
+  assert.equal(url, site + '/llms/' + id + '.md')
+  assert.ok(inspect('llms/' + id + '.md').startsWith('# CoolVibes — ' + title + '\n'), id)
+}
 assert.deepEqual(product.locale_codes.slice().sort(), readdirSync(new URL('../src/locales/', import.meta.url), { withFileTypes: true })
   .filter(entry => entry.isDirectory()).map(entry => entry.name).sort())
 const summary = inspect('llms.txt')
@@ -52,7 +94,7 @@ assert.deepEqual(handles.sort(), [...new Set(linkedHandles)].sort())
 for (const text of [summary, guide]) {
   assert.match(text, /^# CoolVibes\b/)
   assert.doesNotMatch(text, /<html\b|<script\b|mailto:|@coolvibes\.gay/i)
-  for (const url of locations) assert.ok(text.includes('(' + url + ')'), 'Missing guide link to ' + url)
+  for (const url of product.public_pages) assert.ok(text.includes('(' + url + ')'), 'Missing guide link to ' + url)
   for (const handle of handles) assert.ok(text.includes(handle), 'Missing contact ' + handle)
 }
 assert.ok(summary.includes('(' + product.documentation.complete_product_guide + ')'))
@@ -96,7 +138,7 @@ for (const file of ['contact', 'imprint', 'team']) {
 assert.match(contactPage, /@moderator/)
 assert.match(contactPage, /@support/)
 assert.doesNotMatch(inspect('_cv/shell.html'), /rel="canonical"|property="og:url"|cv-public-document/)
-console.log('Checked', publicPaths.length, 'public documents and the dynamic route fallback')
+console.log('Checked', locations.length, 'public documents and the dynamic route fallback')
 for (const match of index.matchAll(/<(?:script|link|img|source)\b[^>]*?\b(?:href|src)=["']([^"']+)["']/gi)) {
   reference(match[1], '/index.html')
 }
