@@ -41,6 +41,7 @@ export default function UserCardView({ user, viewMode, handleProfileClick, onRea
       event.preventDefault();
       handleProfileClick();
     }}>
+      {viewMode !== 'list' && <span className="cv-person-press" data-ripple-surface aria-hidden="true" />}
       <span className="cv-person-avatar">
         <AvatarImage user={user} variant={viewMode === 'list' ? 'small' : 'large'} loading="lazy" decoding="async" />
         {(user.is_online ?? user.isOnline) && <span className="cv-person-online"><span />{t('discovery.online')}</span>}

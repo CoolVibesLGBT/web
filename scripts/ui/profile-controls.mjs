@@ -24,7 +24,8 @@ async function checkNearbyPortrait(card, expectedSource) {
   await card.waitFor()
   await expect(photo).toHaveAttribute('src', expectedSource)
   await photo.evaluate(img => img.decode())
-  await card.locator('.cv-person-profile').hover()
+  const link = card.locator('.cv-person-profile')
+  await link.hover()
   const overlay = () => card.evaluate(el => {
     const tile = el.getBoundingClientRect()
     const photo = el.querySelector('.cv-person-avatar img')
@@ -47,6 +48,34 @@ async function checkNearbyPortrait(card, expectedSource) {
     await action.hover()
     assert.deepEqual(await overlay(), profile, 'Moving to a button preserves the full-card highlight')
   }
+
+  // Reduced motion skips RippleEffects, including its positioning of the wave.
+  const page = card.page()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const action = card.locator('.cv-person-actions button').last()
+  for (const control of [action, link]) {
+    await control.hover()
+    await page.mouse.down()
+    const wave = control.locator('.cv-ripple')
+    try {
+      await wave.waitFor({ state: 'attached' })
+      const pressed = await overlay()
+      assert(pressed.fullPhoto, 'Pressing must not resize or crop the portrait')
+      const target = await (control === link ? card : action).boundingBox()
+      const bounds = await wave.boundingBox()
+      for (const key of ['x', 'y', 'width', 'height']) {
+        assert(Math.abs(target[key] - bounds[key]) < 1, 'Ripple follows the pressed surface')
+      }
+      if (control === link) assert.notEqual(pressed.color, profile.color)
+      else assert.equal(pressed.color, profile.color, 'A button press does not press the profile')
+    } finally {
+      await page.mouse.move(1, 1)
+      await page.mouse.up()
+    }
+    await wave.waitFor({ state: 'detached' })
+    assert((await overlay()).fullPhoto)
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
 }
 
 async function nearby(page) {

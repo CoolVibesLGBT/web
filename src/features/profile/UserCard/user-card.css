@@ -6,6 +6,9 @@
 .cv-person-card { container-type: inline-size; min-width: 0; overflow: hidden; border: 0; border-radius: var(--tg-radius-control); background: var(--cv-card-bg-solid); color: var(--cv-neutral-1); }
 .cv-person-profile { display: flex; flex-direction: column; min-width: 0; color: inherit; text-decoration: none; }
 .cv-person-profile:hover { background: var(--cv-list-hover); }
+/* Keep the ripple from making the profile link the photo's containing block. */
+.cv-person-press { position: absolute; inset: 0; pointer-events: none; }
+.cv-people-grid:not([data-layout]) .cv-person-profile { position: relative; }
 .cv-person-avatar { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: var(--cv-surface-2); }
 .cv-person-initial { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.353rem; font-weight: 500; color: var(--cv-neutral-2); }
 .cv-person-avatar > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
@@ -50,7 +53,6 @@
 .cv-people-row .cv-people-grid[data-layout] { gap: var(--people-gap); align-items: stretch; }
 .cv-people-row .cv-person-profile:hover { background: transparent; }
 .cv-people-row .cv-person-actions > button:enabled { cursor: pointer; }
-.cv-people-list .cv-person-card:hover { background: var(--cv-list-hover); }
 .cv-people-row .cv-person-name { display: flex; align-items: baseline; }
 .cv-people-row .cv-person-name > bdi, .cv-people-row .cv-person-location > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cv-people-row .cv-person-location { align-items: center; }
@@ -110,7 +112,7 @@
 .cv-people-grid[data-layout] :is(.cv-person-age, .cv-person-location) { color: rgb(255 255 255 / 92%); }
 .cv-people-grid[data-layout] .cv-person-actions { border: 0; }
 .cv-people-grid[data-layout] .cv-person-actions > button { color: white; background: transparent; }
-.cv-people-grid[data-layout] .cv-person-actions > button:is(:hover, :active, [data-disliked], [aria-pressed='true']) {
+.cv-people-grid[data-layout] .cv-person-actions > button:is([data-disliked], [aria-pressed='true']) {
   background: rgb(255 255 255 / 16%);
 }
 .cv-people-grid[data-layout] .cv-person-actions > button[aria-pressed='true'],
@@ -125,11 +127,19 @@
   transition: background-color .15s;
 }
 @media (hover: hover) {
+  .cv-people-list .cv-person-card:hover { background: var(--cv-list-hover); }
   .cv-people-grid[data-layout] .cv-person-card:hover .cv-person-layout::after {
     background-color: var(--color-brand-light);
   }
+  .cv-people-grid[data-layout] .cv-person-actions > button:enabled:hover { background: rgb(255 255 255 / 16%); }
 }
-.cv-people-grid[data-layout] .cv-person-layout:active::after { background-color: rgb(0 0 0 / 12%); }
+/* The profile press covers the portrait. A sibling button owns only its own press. */
+.cv-people-grid[data-layout] .cv-person-layout:has(> .cv-person-profile:active)::after {
+  background-color: rgb(0 0 0 / 15%);
+  transition: none;
+}
+.cv-people-grid[data-layout] .cv-person-actions > button:enabled:active { background: rgb(255 255 255 / 28%); }
+.cv-people-list .cv-person-profile:active, .cv-people-list .cv-person-actions > button:enabled:active { background: var(--cv-list-pressed); }
 @media (prefers-reduced-transparency: reduce) {
   .cv-people-grid[data-layout] .cv-person-avatar::after { -webkit-backdrop-filter: none; backdrop-filter: none; background: #15191e; }
 }

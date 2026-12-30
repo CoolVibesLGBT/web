@@ -80,6 +80,8 @@ At 390 px in Turkish dark mode, a separate check opened a localized document at 
 
 ## Nearby portraits — 2026-12-30
 
+Press feedback uses a dedicated surface inside the profile link. The shared ripple previously positioned the link during a press, which shortened the background photo by the height of the action row. With motion enabled, the portrait and profile ripple now cover the same area through a press. Each button keeps its own ripple. A 390 px browser touch check also verified that dragging the card scrolls the list, clears the ripple and leaves the profile closed.
+
 Grid and Card use the existing profile photo across the whole tile with a gradual blur and darkening behind the caption and controls. Local initials replace missing photos above the caption. The hover layer follows the card and ignores pointer events. The profile link and buttons keep their separate targets. List retains round avatars. The photo rules are scoped to Nearby and leave Search and Match unchanged.
 
 The [profile controls fixture](../scripts/ui/profile-controls.mjs) compares the photo and hover bounds with the card and moves the pointer over each action. Additional DOM checks covered scrolling, long names and locations and button geometry across Grid, Card and List. These checks use local data at 320, 390, 820 and 1440 px in Turkish, English and enlarged Arabic RTL across light and dark themes. Touch input at 390 px and keyboard input at 1440 px each exercised Like, More, dismissal and the profile link. No physical devices or live reactions were used.

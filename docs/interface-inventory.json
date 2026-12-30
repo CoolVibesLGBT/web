@@ -89,9 +89,9 @@
   "nearbyPortraits": {
     "date": "2026-12-30",
     "routes": ["/nearby"],
-    "scope": ["Grid and Card photos extend behind names, locations and controls", "Soft blur behind captions", "Hover stays active across all three controls", "List retains its round avatars"],
+    "scope": ["Grid and Card photos extend behind names, locations and controls", "Soft blur behind captions", "Hover stays active across all three controls", "Full portrait ripple and independent button press feedback", "List retains its round avatars"],
     "assets": ["Existing large avatar variant, original photo and local initials", "Current message, heart and menu icons"],
-    "verification": "scripts/ui/profile-controls.mjs measures the photo and hover layer and moves the pointer from the profile to each button. Local DOM checks cover 320, 390, 820 and 1440 px, Turkish, English, enlarged Arabic RTL, light and dark mode.",
+    "verification": "scripts/ui/profile-controls.mjs checks hover with reduced motion, then enables animation and measures the photo and ripple during profile and menu presses. Local DOM checks cover 320, 390, 820 and 1440 px, Turkish, English, enlarged Arabic RTL, light and dark mode. A separate 390 px touch check covered scroll cancellation.",
     "limits": "Local profile fixtures and intercepted actions. No real accounts, physical devices or screenshot comparison."
   },
   "discoveryAndCheckInReview": {
