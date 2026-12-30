@@ -18,18 +18,27 @@ export type ArticleMenuItem = {
   row?: ArticleMenuItem[]
 }
 
-export default function ArticleMenu({ anchor, label, items, onClose }: {
+export default function ArticleMenu({ anchor, label, items, onClose, placement = 'above' }: {
   anchor: HTMLElement | null
   label: string
   items: ArticleMenuItem[]
   onClose: () => void
+  placement?: 'above' | 'below'
 }) {
   const menu = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    menu.current?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true })
+    const selected = menu.current?.querySelector<HTMLElement>('[aria-checked="true"]')
+    const initial = selected ?? menu.current?.querySelector<HTMLElement>('button, input')
+    initial?.focus({ preventScroll: true })
+    selected?.scrollIntoView({ block: 'nearest' })
   }, [])
 
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Tab') {
+      anchor?.focus({ preventScroll: true })
+      onClose()
+      return
+    }
     if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
     const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button, input')]
     const current = controls.indexOf(document.activeElement as HTMLElement)
@@ -46,7 +55,7 @@ export default function ArticleMenu({ anchor, label, items, onClose }: {
       {item.icon}<span>{item.label}</span>
       <input type="color" value={item.color.value} onChange={event => item.color?.onChange(event.target.value)} />
     </label>
-    : <button key={item.id} type="button" role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+    : <button key={item.id} type="button" value={item.id} role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
       aria-checked={item.checked} aria-label={compact ? item.label : undefined} title={compact ? item.label : undefined}
       className={`cv-article-menu-item${item.destructive ? ' is-destructive' : ''}`}
       onClick={() => { if (!item.keep) onClose(); item.onSelect?.() }}>
@@ -54,7 +63,8 @@ export default function ArticleMenu({ anchor, label, items, onClose }: {
         {item.checked && <span className="cv-article-menu-check" aria-hidden="true">✓</span>}</>}
     </button>
 
-  return <Popover anchor={anchor} onClose={onClose} label={label} manual autoHeight widthRem={16.25} heightRem={24} className="cv-article-menu">
+  return <Popover anchor={anchor} onClose={onClose} label={label} placement={placement} align={placement === 'below' ? 'center' : 'start'}
+    manual autoHeight widthRem={16.25} heightRem={24} className="cv-article-menu">
     <div ref={menu} role="menu" aria-label={label} className="cv-article-menu-items" onKeyDown={navigate}>
       {items.map(item => <div key={item.id} role="none" className={item.separator ? 'has-separator' : undefined}>
         {item.row

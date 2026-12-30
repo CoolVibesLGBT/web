@@ -1,6 +1,5 @@
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
-import { Sheet } from '@/components/ui/Interface';
 import { useState, useEffect, useCallback, useMemo, startTransition } from 'react';
 import { ChevronRight, MapPinPlus, RefreshCw } from 'lucide-react';
 import CheckInTagPicker from '@/features/checkin/CheckInTagPicker';
@@ -251,28 +250,23 @@ function AccountCheckIns() {
             </div>
 
             {isModalOpen && (
-                <Sheet
-                    isOpen
+                <CreatePost
+                    postKind="checkin"
                     onClose={handleCloseCreate}
                     title={t('app.nav.checkin')}
-                    className="cv-panel-sheet cv-checkin-selector-sheet"
-                >
-                    <CreatePost
-                        postKind="checkin"
-                        extras={{ tags: selectedTags }}
-                        buttonText={t('create_post.submit')}
-                        placeholder={t('checkins.note')}
-                        allowFullScreenToggle={false}
-                        compact
-                        composerAttachment={checkinTags.length > 0 && (
-                            <CheckInTagPicker tags={checkinTags} selected={selectedTags} onChange={setSelectedTags} language={defaultLanguage} />
-                        )}
-                        onPostCreated={() => {
-                            setIsModalOpen(false);
-                            void fetchCheckIns();
-                        }}
-                    />
-                </Sheet>
+                    extras={{ tags: selectedTags }}
+                    buttonText={t('create_post.submit')}
+                    placeholder={t('checkins.note')}
+                    allowFullScreenToggle={false}
+                    compact
+                    composerAttachment={checkinTags.length > 0 && (
+                        <CheckInTagPicker tags={checkinTags} selected={selectedTags} onChange={setSelectedTags} language={defaultLanguage} />
+                    )}
+                    onPostCreated={() => {
+                        setIsModalOpen(false);
+                        void fetchCheckIns();
+                    }}
+                />
             )}
         </div>
     );

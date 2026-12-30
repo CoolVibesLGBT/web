@@ -2,6 +2,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { postAudiences, profilePrivacy, type PostAudience } from './audience';
 import { articleTextTheme } from '@/features/editor/Lexical/articleText';
 import { GroupedSection, ListRow, Sheet } from '@/components/ui/Interface';
+import TelegramIcon from '@/features/chat/TelegramIcon';
+import ArticleMenu from '@/features/editor/Lexical/plugins/ArticleToolbarPlugin/ArticleMenu';
 import { EmojiNode } from '@/features/editor/Lexical/nodes/EmojiNode';
 import EmojisPlugin from '@/features/editor/Lexical/plugins/EmojisPlugin';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
@@ -10,10 +12,11 @@ import {
   Image,
   Smile,
   MapPin,
+  ChevronDown,
   ChevronRight,
   Users,
-  Globe,
-  Lock,
+  UserRoundCheck,
+  ArrowLeftRight,
   X,
   Video,
   BarChart3,
@@ -150,6 +153,15 @@ const EditorInstance = ({ onReady }: { onReady: (editor: LexicalEditor) => void 
   return null;
 };
 
+const audienceIcons: Record<PostAudience, React.ReactNode> = {
+  public: <TelegramIcon name="eye" />,
+  community: <TelegramIcon name="group" />,
+  friends_only: <Users aria-hidden="true" />,
+  followers_only: <UserRoundCheck aria-hidden="true" />,
+  mutuals_only: <ArrowLeftRight aria-hidden="true" />,
+  private: <TelegramIcon name="lock" />,
+};
+
 interface CreatePostProps {
   title?: string;
   postTitle?: string;
@@ -195,6 +207,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const { user } = useAuth();
   const privacy = profilePrivacy(user?.privacy_level);
   const [selection, setSelection] = useState<PostAudience | null>(null);
+  const [audienceAnchor, setAudienceAnchor] = useState<HTMLButtonElement | null>(null);
   const [polls, setPolls] = useState<PollDraft[]>([]);
   const [isPollActive, setIsPollActive] = useState(false);
   const [isEventActive, setIsEventActive] = useState(false);
@@ -1463,16 +1476,19 @@ const CreatePost: React.FC<CreatePostProps> = ({
     mutuals_only: t('profile.privacy_mutuals_only'),
     private: tp('audience_private_label', 'Private'),
   };
-  const AudienceIcon = audience === 'private' ? Lock : audience === 'public' ? Globe : Users;
-  const audiencePicker = (
-    <label className="cv-post-audience">
-      <AudienceIcon aria-hidden="true" />
-      <select aria-label={t('profile.privacy_level')} value={audience}
-        disabled={isSubmitting || allowedAudiences.length === 1}
-        onChange={event => setSelection(event.target.value as PostAudience)}>
-        {allowedAudiences.map(value => <option key={value} value={value}>{audienceLabels[value]}</option>)}
-      </select>
-    </label>
+  const canChooseAudience = allowedAudiences.length > 1 && !isSubmitting;
+  const composerTitle = (
+    <button type="button" className="cv-post-audience" value={audience} disabled={!canChooseAudience}
+      aria-label={`${resolvedTitle}, ${t('profile.privacy_level')}, ${audienceLabels[audience]}`}
+      aria-haspopup={canChooseAudience ? 'menu' : undefined} aria-expanded={canChooseAudience ? !!audienceAnchor : undefined}
+      onClick={event => setAudienceAnchor(audienceAnchor ? null : event.currentTarget)}>
+      <span className="cv-post-heading">{resolvedTitle}</span>
+      <span className="cv-post-visibility">
+        {audienceIcons[audience]}
+        <span>{audienceLabels[audience]}</span>
+        {canChooseAudience && <ChevronDown className="cv-post-chevron" aria-hidden="true" />}
+      </span>
+    </button>
   );
 
   // Event Kinds from context - show all without hardcoded categories
@@ -1604,7 +1620,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
     ? tp('uploading', 'Uploading {{progress}}%', { progress: uploadProgress })
     : tp('uploaded', 'Uploaded');
 
-  return (
+  const composer = (
     <div className={isCheckIn ? 'cv-create-post-integrated' : `cv-article${isEmbedded ? ' is-embedded' : ''}${isFullScreen ? ' is-fullscreen' : ''}`}>
       {!isCheckIn && (
         <header className="cv-article-header">
@@ -1617,7 +1633,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
             )}
           </div>
           <div className="cv-article-title">
-            <h2>{resolvedTitle}</h2>
+            <h2>{composerTitle}</h2>
           </div>
           <div className="cv-article-trailing">
             {editorInstance && <ArticleHistory editor={editorInstance} disabled={isSubmitting} />}
@@ -1632,7 +1648,17 @@ const CreatePost: React.FC<CreatePostProps> = ({
         </header>
       )}
 
-      {audiencePicker}
+      {audienceAnchor && canChooseAudience && (
+        <ArticleMenu anchor={audienceAnchor} label={t('profile.privacy_level')} placement="below"
+          onClose={() => setAudienceAnchor(null)}
+          items={allowedAudiences.map(value => ({
+            id: value, label: audienceLabels[value], icon: audienceIcons[value], checked: value === audience,
+            onSelect: () => {
+              setSelection(value);
+              audienceAnchor.focus({ preventScroll: true });
+            },
+          }))} />
+      )}
 
             {isCheckIn && (
               <div className="cv-checkin-choices">
@@ -3095,6 +3121,12 @@ const CreatePost: React.FC<CreatePostProps> = ({
       )}
     </div>
   );
+
+  return isCheckIn && onClose ? (
+    <Sheet isOpen className="cv-panel-sheet cv-checkin-selector-sheet" title={resolvedTitle} titleControl={composerTitle} onClose={onClose}>
+      {composer}
+    </Sheet>
+  ) : composer;
 };
 
 export default CreatePost;

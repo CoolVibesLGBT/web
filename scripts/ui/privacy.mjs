@@ -49,15 +49,58 @@ try {
     })
     await page.goto(origin + '/?compose=post')
     const dialog = page.locator('.cv-composer-dialog')
-    const audience = dialog.locator('.cv-post-audience select')
-    await expect(audience).toHaveValue(item.privacy)
-    const options = await audience.locator('option').evaluateAll(items => items.map(option => option.value))
-    const expected = item.privacy === 'public' ? ['public', 'community', 'friends_only', 'followers_only', 'mutuals_only', 'private'] :
-      item.privacy === 'private' ? ['private'] : [item.privacy, 'private']
-    assert.deepEqual(options, expected)
-    if (item.privacy === 'private') await expect(audience).toBeDisabled()
-    assert(await audience.evaluate(el => el.clientHeight >= 44 && el.getBoundingClientRect().right <= innerWidth))
-    if (item.choice) await audience.selectOption(item.choice)
+    const audience = dialog.locator('.cv-article-header .cv-post-audience')
+    const menu = page.getByRole('menu', { name: profile.privacy_level, exact: true })
+    await dialog.locator('.cv-article-history').waitFor({ timeout: 30000 })
+    await page.evaluate(() => document.fonts.ready)
+    await expect(audience).toHaveAttribute('value', item.privacy)
+    const label = value => composer['audience_' + value + '_label'] ?? profile['privacy_' + value]
+    await expect(audience.locator('.cv-post-visibility')).toHaveText(label(item.privacy))
+    assert(await audience.evaluate(el => {
+      const box = el.getBoundingClientRect()
+      return box.height >= 44 && box.width >= 44 && box.left >= 0 && box.right <= innerWidth &&
+        [...el.querySelectorAll('span')].every(node => node.scrollWidth <= node.clientWidth + 1)
+    }), 'Composer title and audience must fit')
+    if (item.privacy === 'private') {
+      await expect(audience).toBeDisabled()
+      await expect(audience.locator('.cv-post-chevron')).toHaveCount(0)
+    } else {
+      if (item.touch) await audience.tap()
+      else await audience.press('Enter')
+      await expect(menu).toBeVisible()
+      await expect(audience).toHaveAttribute('aria-expanded', 'true')
+      const options = menu.getByRole('menuitemradio')
+      const expected = item.privacy === 'public' ? ['public', 'community', 'friends_only', 'followers_only', 'mutuals_only', 'private'] : [item.privacy, 'private']
+      assert.deepEqual(await options.evaluateAll(items => items.map(option => option.value)), expected)
+      await expect(options.locator('span:first-of-type')).toHaveText(expected.map(label))
+      const checked = menu.getByRole('menuitemradio', { checked: true })
+      await expect(checked).toHaveAttribute('value', item.privacy)
+      await expect(checked).toBeFocused()
+      const header = await audience.boundingBox()
+      assert(await menu.evaluate((node, bottom) => {
+        const box = node.parentElement.getBoundingClientRect()
+        return box.left >= 0 && box.right <= innerWidth && box.top >= bottom && box.bottom <= innerHeight &&
+          [...node.querySelectorAll('button')].every(button => button.offsetHeight >= 44 && button.scrollWidth <= button.clientWidth + 1)
+      }, header.y + header.height), 'Menu must open below the title and fit the viewport')
+      if (item.touch) {
+        await menu.getByRole('menuitemradio', { name: label(item.choice), exact: true }).tap()
+      } else {
+        await page.keyboard.press('End')
+        await expect(options.last()).toBeFocused()
+        await page.keyboard.press('Escape')
+        await expect(menu).toHaveCount(0)
+        await expect(audience).toBeFocused()
+        await expect(audience).toHaveAttribute('value', item.privacy)
+        if (item.choice) {
+          await audience.press('Enter')
+          await page.keyboard.press('ArrowDown')
+          await page.keyboard.press('ArrowDown')
+          await page.keyboard.press('Enter')
+        }
+      }
+      await expect(audience).toHaveAttribute('aria-expanded', 'false')
+      await expect(audience.locator('.cv-post-visibility')).toHaveText(label(item.choice ?? item.privacy))
+    }
     await dialog.locator('.lexical-editor').fill('Privacy check')
     await dialog.getByRole('button', { name: composer.submit, exact: true }).click()
     await expect.poll(() => requests.length).toBe(1)
@@ -66,22 +109,28 @@ try {
     if (item.privacy === 'public') {
       await page.goto(origin + '/profile?edit=1')
       const choose = page.getByRole('button', { name: profile.privacy_friends_only, exact: true })
-      await choose.click()
+      await choose.click({ timeout: 30000 })
       await expect(choose).toHaveAttribute('aria-pressed', 'true')
       await page.getByRole('button', { name: profile.save, exact: true }).click()
       await expect.poll(() => saved).toBe('friends_only')
       await page.goto(origin + '/?compose=post')
-      await expect(audience).toHaveValue('friends_only')
+      await dialog.locator('.cv-article-history').waitFor({ timeout: 30000 })
+      await page.evaluate(() => document.fonts.ready)
+      await expect(audience).toHaveAttribute('value', 'friends_only')
+      assert(await audience.evaluate(el => el.offsetHeight === 44), 'Turkish friends label fits under the title at 320px')
       await page.addInitScript(() => {
         window.locationRequests = 0
         navigator.geolocation.getCurrentPosition = () => { window.locationRequests++ }
       })
       await page.goto(origin + '/checkin')
-      await page.locator('button.cv-checkin-create').click()
+      await page.locator('button.cv-checkin-create').click({ timeout: 30000 })
       const sheet = page.locator('.cv-checkin-selector-sheet')
-      const picker = sheet.locator('.cv-post-audience select')
-      await expect(picker).toHaveValue('private')
-      await picker.selectOption('friends_only')
+      const picker = sheet.locator('.cv-sheet-header .cv-post-audience')
+      await expect(picker).toHaveAttribute('value', 'private')
+      await picker.click()
+      await expect(menu.getByRole('menuitemradio', { checked: true })).toHaveAttribute('value', 'private')
+      await menu.getByRole('menuitemradio', { name: profile.privacy_friends_only, exact: true }).click()
+      await expect(picker).toHaveAttribute('value', 'friends_only')
       await page.route('https://nominatim.openstreetmap.org/search**', route => route.fulfill({
         json: [{ place_id: 1, lat: '40.98', lon: '29.03', display_name: 'Kadıköy, İstanbul, Türkiye' }],
       }))
@@ -91,7 +140,7 @@ try {
       assert.equal(await page.evaluate(() => window.locationRequests), 0)
       await places.getByRole('searchbox').fill('Kadıköy')
       await places.getByRole('button', { name: /Kadıköy/ }).click()
-      await expect(picker).toHaveValue('private')
+      await expect(picker).toHaveAttribute('value', 'private')
       await sheet.locator('.cv-checkin-submit').click()
       await expect.poll(() => requests.length).toBe(2)
       assert.equal(field(requests[1], 'audience'), 'private')
@@ -100,7 +149,7 @@ try {
     if (item.privacy === 'private') {
       await page.goto(origin + '/' + user.username + '/status/502')
       const card = page.locator('.cv-post').first()
-      await expect(card).toContainText('Restricted fixture content')
+      await expect(card).toContainText('Restricted fixture content', { timeout: 30000 })
       await expect(card.locator('.cv-post-photo img').first()).toHaveAttribute('src', /^blob:/)
       assert(uploads.length > 0 && uploads.every(value => value === 'Bearer profile-redesign-fixture'))
       const strings = JSON.parse(fs.readFileSync(root + '/src/locales/' + item.language + '/common.json'))

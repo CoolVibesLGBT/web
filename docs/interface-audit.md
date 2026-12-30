@@ -2,6 +2,8 @@
 
 ## Profile and post visibility — 2026-12-30
 
+The post and check-in composers show the current audience under the title. Both lines form one button that opens the editor’s choice menu. The selected row has a check mark and uses the chosen accent. A private profile shows a lock and the current audience without a dropdown arrow. The header uses the bundled Telegram and Lucide SVGs, Roboto and the shared popup and row colors.
+
 The post composer uses the profile setting as its default. A public account can choose everyone, community members, friends, followers, mutual follows or only the author. Restricted accounts can keep their profile limit or choose the author alone. Unknown settings default to the author alone. Selecting a place resets the audience to the author. Opening location search no longer asks the browser for a position. The current-location button remains available.
 
 The [privacy checks](../scripts/ui/privacy.mjs) use intercepted requests on localhost. They verify the available options and submitted audience for five profile settings at 320, 390, 820 and 1440 CSS pixels across Turkish, English and Arabic, including dark mode and enlarged RTL text. At 320px the fixture saves the friends setting, reopens the composer, searches for a place and checks the submitted coordinates and audience. At 390px it checks that an older public post on a private profile has no share button or public preview and its image loads with authentication. Guest, following, editor, public post and chat media fixtures are separate checks.
