@@ -5703,6 +5703,14 @@
       }
     ]
   },
+  "landingStickyNavigation": {
+    "date": "2026-12-30",
+    "routes": ["/ (guest)", "/landing"],
+    "scope": ["Public header and Explore bar alignment", "Scrolling to a selected section", "Layout changes after resizing"],
+    "assets": ["Existing wordmark, language flag and section icons"],
+    "verification": "scripts/check-public-entry.mjs checks guest navigation at 320, 390, 820 and 1440 px. Additional Chromium DOM checks cover 760/761 and 1023/1024 px, Turkish, English, Arabic RTL, light and dark themes, enlarged text and simulated safe-area padding.",
+    "limits": "Guest landing page in a browser. The /landing alias uses the same component. No physical devices or screenshot comparisons."
+  },
   "landingWideLayoutVerification": {
     "date": "2026-10-22",
     "route": "/ (unauthenticated)",

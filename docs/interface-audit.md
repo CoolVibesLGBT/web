@@ -1,5 +1,11 @@
 # Web interface design record
 
+## Landing page navigation — 2026-12-30
+
+The Explore bar follows the bottom edge of the public header. Section links account for both sticky elements, including text wrapping and safe-area padding. The [production entry check](../scripts/check-public-entry.mjs) compares the edges of the header, Explore bar and selected section after a click.
+
+Local Chromium checks measured zero gap between the header and Explore bar in 23 configurations across Turkish, English and Arabic RTL. Checks included resizing across the 760 and 1023 px breakpoints, light and dark themes, 150% text and simulated top padding. Physical devices were not tested.
+
 ## Self-hosted documentation — 2026-12-30
 
 The [documentation build](../scripts/documentation/index.tsx) serves the public entries in [SUMMARY.md](../SUMMARY.md) from the same deployment as the web app. The website links to the local language edition under `/docs`. GitBook remains a separate mirror. Public articles, their table of contents, language choices and guide links work without the application shell or authentication. Client-side search uses only the generated documentation index.

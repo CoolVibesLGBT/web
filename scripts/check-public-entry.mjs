@@ -77,6 +77,16 @@ try {
     assert.equal(await page.locator('.cv-landing').getAttribute('dir'), lang === 'ar' ? 'rtl' : 'ltr')
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     assert.equal(await page.locator('.cv-landing-places').getAttribute('href'), '/places')
+    await page.evaluate(async () => { await document.fonts.ready })
+    await page.locator('.cv-landing-explore-bar button').nth(1).click()
+    const offsets = await page.locator('.cv-landing').evaluate(landing => {
+      const header = landing.querySelector('.cv-public-header').getBoundingClientRect()
+      const bar = landing.querySelector('.cv-landing-explore-bar').getBoundingClientRect()
+      const section = landing.querySelector('#dating').getBoundingClientRect()
+      return [bar.top - header.bottom, section.top - bar.bottom]
+    })
+    assert(offsets.every(value => Math.abs(value) < 1), `Landing navigation gaps at ${width}px: ${offsets}`)
+    await page.locator('.cv-landing').evaluate(landing => { landing.scrollTop = 0 })
     await page.locator('.cv-public-login').click()
     const choices = page.locator('.cv-auth-choice')
     await choices.first().waitFor()

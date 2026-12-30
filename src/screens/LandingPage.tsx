@@ -1,5 +1,5 @@
 import { usePublicMetrics } from '@/hooks/usePublicMetrics'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowDown,
@@ -80,6 +80,26 @@ export default function LandingPage() {
   const languageCode = normalizeLanguage(i18n.language)
   const languageFlag = getLanguageFlagDisplay(undefined, languageCode)
   const hero = getLocalizedHero(i18n.language)
+
+  useLayoutEffect(() => {
+    const page = pageRef.current
+    const header = page?.querySelector('.cv-public-header')
+    const bar = page?.querySelector<HTMLElement>('.cv-landing-explore-bar')
+    if (!page || !header || !bar) return
+
+    // Include the header border, safe area and any wrapped navigation labels.
+    const alignNavigation = () => {
+      const headerHeight = header.getBoundingClientRect().height
+      const barHeight = bar.getBoundingClientRect().height
+      bar.style.top = `${headerHeight}px`
+      page.style.scrollPaddingTop = `${headerHeight + barHeight}px`
+    }
+    alignNavigation()
+    const observer = new ResizeObserver(alignNavigation)
+    observer.observe(header, { box: 'border-box' })
+    observer.observe(bar, { box: 'border-box' })
+    return () => observer.disconnect()
+  }, [])
 
   useSEO({
     title: t('seo_title'),

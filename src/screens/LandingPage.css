@@ -469,7 +469,6 @@
   gap: 76px;
   padding-block: 85px;
   border-bottom: 1px solid var(--landing-line);
-  scroll-margin-top: 20px;
 }
 .cv-landing-product-section.is-reversed {
   grid-template-columns: 1.08fr 1fr;
@@ -1436,7 +1435,6 @@
 /* City chapters use the whole canvas, with readable editorial copy. */
 .cv-landing-explore-bar {
   position: sticky;
-  top: 82px;
   z-index: 20;
   background: color-mix(in srgb, var(--landing-bg) 94%, transparent);
   backdrop-filter: blur(16px);
@@ -1556,9 +1554,6 @@
   }
 }
 @media (max-width: 760px) {
-  .cv-landing-explore-bar {
-    top: 72px;
-  }
   .cv-landing-explore-bar > div {
     display: flex;
     width: 100%;
