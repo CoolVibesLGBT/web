@@ -274,11 +274,7 @@ function AppContent() {
   }, []);
   const shouldShowRightSidebar = !Array.from(rightSidebarHiddenPaths).some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
 
-  // Nearby'nin map, Places'in ve Check-In'in de map gibi immersive
-  // (tam ekran) görünümlerindeyken sol/sağ navigasyon rail'leri haritanın
-  // arkasında kalıp tıklanamaz hale gelmesin diye tamamen kaldırılıyor — her
-  // ekran da kendi 'cv:*-controls-state' eventiyle hangi modda olduğunu
-  // bildiriyor.
+  // Nearby and Check-In publish their full-screen map state to the shell.
   const [isNearbyImmersiveView, setIsNearbyImmersiveView] = React.useState(false);
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -289,16 +285,6 @@ function AppContent() {
     };
     window.addEventListener('cv:nearby-controls-state', handleNearbyControlsState);
     return () => window.removeEventListener('cv:nearby-controls-state', handleNearbyControlsState);
-  }, []);
-  const [isPlacesImmersiveView, setIsPlacesImmersiveView] = React.useState(false);
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handlePlacesControlsState = (event: Event) => {
-      const detail = (event as CustomEvent<{ viewMode?: string } | null>).detail;
-      setIsPlacesImmersiveView(detail?.viewMode === 'map');
-    };
-    window.addEventListener('cv:places-controls-state', handlePlacesControlsState);
-    return () => window.removeEventListener('cv:places-controls-state', handlePlacesControlsState);
   }, []);
   const [isCheckInImmersiveView, setIsCheckInImmersiveView] = React.useState(false);
   React.useEffect(() => {
@@ -579,6 +565,8 @@ function AppContent() {
       setActiveScreen('classifieds');
     } else if (path.startsWith('/checkin/')) {
       setActiveScreen('checkin');
+    } else if (path.startsWith('/places/')) {
+      setActiveScreen('places');
     } else if (path === '/' && tab === 'live') {
       setActiveScreen(liveEnabled ? 'live' : 'pride');
     } else if (path.startsWith('/settings/')) {
@@ -930,17 +918,13 @@ function AppContent() {
     isProtectedRoutePath(normalizedPath)
   );
   const showShellHud = !isPublicPage && !isAuthGateRoute;
-  const isGuestProfile = isAuthReady && !isAuthenticated && isProfileShellRoute && !isAuthGateRoute;
-  const showLeftRail = showShellHud && (isAuthenticated || isGuestProfile);
+  const showGuestNavigation = isAuthReady && !isAuthenticated && !isAuthGateRoute &&
+    (isProfileShellRoute || normalizedPath === '/places' || isPlaceDetailRoute);
+  const showLeftRail = showShellHud && (isAuthenticated || showGuestNavigation);
   const showRightRail = showLeftRail && shouldShowRightSidebar;
-  // Nearby (map), Places (map) ve Check-In (map) gibi immersive
-  // görünümlerdeyken rail'in GENİŞLİĞİ (dolayısıyla ana içeriğin/üst bardaki
-  // tab'ların yatay konumu) sabit kalsın diye aside kaldırılmıyor; sadece
-  // içindeki nav içeriği gizlenip arkadaki tam ekran harita görünür
-  // hale geliyor.
+  // Reserve both widths so full-screen maps do not move the view tabs.
   const hideImmersiveRailContent =
     (normalizedPath === '/nearby' && isNearbyImmersiveView) ||
-    (normalizedPath === '/places' && isPlacesImmersiveView) ||
     (normalizedPath === '/checkin' && isCheckInImmersiveView);
   const showDock = isAuthenticated && !isPublicPage && showBottomBar;
 
@@ -974,7 +958,7 @@ function AppContent() {
         </button>}
         actions={<>
           {isAuthenticated && <button type="button" className="cv-icon-button" onClick={normalizedPath === '/classifieds' ? () => dispatchShellEvent('cv:classifieds-open-create') : openComposer} aria-label={normalizedPath === '/classifieds' ? t('classifieds.new_job_listing') : t('create_post.title')}><Plus aria-hidden="true" /></button>}
-          {isGuestProfile && <span className="xl:hidden">
+          {showGuestNavigation && isContextBackRoute && <span className="xl:hidden">
             <button type="button" className="cv-icon-button" onClick={openNavigationMenu} aria-label={t('app.sidebar.primary')} aria-haspopup="dialog" aria-expanded={isMobileMenuOpen}>
               <Menu aria-hidden="true" />
             </button>

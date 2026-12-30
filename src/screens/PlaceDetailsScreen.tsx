@@ -9,7 +9,7 @@ import { api } from '../services/api';
 import { generatePlaceImage, avatarURL } from '../helpers/helpers';
 import { PostLexicalContent } from '../features/post/Post';
 import { useSEO } from '../hooks/useSEO';
-import { useApp } from '../contexts/AppContext';
+import { placeDetails } from '@/features/discovery/placeDetails';
 
 interface LocationState {
   place?: Place;
@@ -17,8 +17,7 @@ interface LocationState {
 
 const PlaceDetailsScreen: React.FC = () => {
   const { theme } = useTheme();
-  const { t } = useTranslation('common');
-  const { defaultLanguage } = useApp();
+  const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
   const { publicId } = useParams<{ publicId: string }>();
   const location = useLocation();
@@ -30,15 +29,16 @@ const PlaceDetailsScreen: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Dynamic SEO – updates when place data is available
-  const placeTitle = place?.title?.[t('lang_code', { defaultValue: 'tr' })] || place?.title?.['en'] || place?.extras?.place?.name;
-  const placeLocation = [place?.extras?.place?.town, place?.extras?.place?.country].filter(Boolean).join(', ');
+  const details = placeDetails(place ?? {}, i18n.language);
+  const { title: placeTitle, locationText: placeLocation } = details;
   useSEO({
     title: placeTitle ? `${placeTitle}${placeLocation ? ` – ${placeLocation}` : ''} | LGBTQ+ Place` : 'Place Details',
     description: placeTitle
       ? `Discover ${placeTitle} on CoolVibes. An LGBTQ+ friendly place in ${placeLocation || 'your area'}. View contact info, directions, and more.`
       : 'Explore LGBTQ+ friendly places on CoolVibes.',
     canonical: publicId ? `/places/${publicId}` : '/places',
-    image: place?.extras?.place?.image?.startsWith('http') ? place.extras.place.image : undefined,
+    noindex: !loading && !place,
+    image: details.image || undefined,
     type: 'website',
   });
 
@@ -116,16 +116,12 @@ const PlaceDetailsScreen: React.FC = () => {
     );
   }
 
-  const { name = '', address = '', town = '', province = '', country = '', website = '', telephone = '', urls = [], email = '', image = '', postcode = '' } =
-    place.extras?.place ?? {};
-  const i18nTitle = place.title?.[t('lang_code', { defaultValue: 'tr' })] || place.title?.['en'] || name;
-  /* const i18nDesc = place.content[t('lang_code', { defaultValue: 'tr' })] || place.content['en'] || description; */
-  const mainUrl = urls?.[0] || website;
-  const locationText = [town, province, country].filter(Boolean).join(', ');
+  const { address, town, province, country, website: mainUrl, telephone, email, image, postcode, locationText } = details;
+  const i18nTitle = placeTitle || t('places.details_title');
 
   // Directions URL
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address || i18nTitle)}`;
-  const heroImage = image && image.startsWith('http') ? image : generatePlaceImage(place.public_id);
+  const heroImage = image || generatePlaceImage(place.public_id);
   const seenTags = new Set<string>();
   const tags = Array.isArray(place.hashtags)
     ? place.hashtags.filter((tag: any) => {
@@ -206,7 +202,7 @@ const PlaceDetailsScreen: React.FC = () => {
             </a>
             {mainUrl && (
               <a
-                href={mainUrl.startsWith('http') ? mainUrl : `https://${mainUrl}`}
+                href={mainUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={secondaryButtonClass}
@@ -228,7 +224,7 @@ const PlaceDetailsScreen: React.FC = () => {
                 <div className="overflow-hidden rounded-[12px] border border-[var(--cv-card-border)] bg-[var(--cv-card-bg-solid)] p-4">
                   <PostLexicalContent
                     content={place.content}
-                    language={defaultLanguage}
+                    language={i18n.language}
                     theme={theme}
                   />
                 </div>
@@ -263,7 +259,7 @@ const PlaceDetailsScreen: React.FC = () => {
               const contactRows = [
                 telephone && { key: 'phone', icon: Phone, label: telephone, subtitle: t('places.phone', { defaultValue: 'Telefon' }), href: `tel:${telephone}` },
                 email && { key: 'email', icon: Mail, label: email, subtitle: t('places.email', { defaultValue: 'E-Posta' }), href: `mailto:${email}` },
-                mainUrl && { key: 'website', icon: Globe, label: mainUrl, subtitle: t('places.website', { defaultValue: 'Web Sitesi' }), href: mainUrl.startsWith('http') ? mainUrl : `https://${mainUrl}` },
+                mainUrl && { key: 'website', icon: Globe, label: mainUrl, subtitle: t('places.website', { defaultValue: 'Web Sitesi' }), href: mainUrl },
               ].filter(Boolean) as { key: string; icon: typeof Phone; label: string; subtitle: string; href: string }[];
 
               return (

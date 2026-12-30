@@ -23,6 +23,32 @@ function inspect(name) {
 }
 
 const index = inspect('index.html')
+// Every advertised public page must work before the JS bundle runs.
+const site = 'https://coolvibes.gay'
+const sitemap = inspect('sitemap.xml')
+const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
+const publicPaths = ['/', '/places', '/contact', '/brandkit', '/legal',
+  ...Object.keys(JSON.parse(readFileSync(new URL('../src/locales/en/legal.json', import.meta.url))).pages)
+    .map(slug => '/legal/' + slug)]
+assert.deepEqual(locations.sort(), publicPaths.map(route => site + route).sort())
+const titles = new Set()
+const links = new Set()
+for (const route of publicPaths) {
+  const html = route === '/' ? index : inspect(route.slice(1) + '.html')
+  const canonicals = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)]
+  assert.deepEqual(canonicals.map(match => match[1]), [site + route], route)
+  assert.ok(html.includes('property="og:url" content="' + site + route + '"'), route)
+  assert.doesNotMatch(html, /<meta name="robots"[^>]*noindex/i)
+  assert.match(html, /<main\b[^>]*>[\s\S]*<h1>[^<]+<\/h1>/)
+  assert.match(html, /<script\b[^>]*src="\/assets\/[^"]+\.js"/)
+  const title = html.match(/<title>([^<]+)<\/title>/)?.[1]
+  assert.ok(title && !titles.has(title), 'Missing or duplicate title on ' + route)
+  titles.add(title)
+  for (const match of html.matchAll(/<a href="(\/[^"]*)"/g)) links.add(match[1])
+}
+for (const route of publicPaths) assert.ok(links.has(route), 'Missing public link to ' + route)
+assert.doesNotMatch(inspect('_cv/shell.html'), /rel="canonical"|property="og:url"|cv-public-document/)
+console.log('Checked', publicPaths.length, 'public documents and the dynamic route fallback')
 for (const match of index.matchAll(/<(?:script|link|img|source)\b[^>]*?\b(?:href|src)=["']([^"']+)["']/gi)) {
   reference(match[1], '/index.html')
 }

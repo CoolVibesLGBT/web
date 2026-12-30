@@ -242,13 +242,17 @@ export default function LandingPage() {
                       </li>
                     ))}
                   </ul>
-                  <button
-                    className="cv-landing-text-link"
-                    onClick={id === 'nearby' ? () => navigate('/places') : join}
-                  >
-                    {t(`${copy}_cta`)}
-                    <ArrowRight size={17} />
-                  </button>
+                  {id === 'nearby' ? (
+                    <Link className="cv-landing-text-link" to="/places">
+                      {t('nearby_cta')}
+                      <ArrowRight size={17} />
+                    </Link>
+                  ) : (
+                    <button className="cv-landing-text-link" onClick={join}>
+                      {t(`${copy}_cta`)}
+                      <ArrowRight size={17} />
+                    </button>
+                  )}
                 </div>
                 <div className="cv-landing-section-visual">
                   <div className="cv-landing-section-image">
@@ -299,13 +303,10 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <button
-                className="cv-landing-text-link"
-                onClick={() => navigate('/legal/privacy')}
-              >
+              <Link className="cv-landing-text-link" to="/legal/privacy">
                 {t('privacy_cta')}
                 <ArrowRight size={17} />
-              </button>
+              </Link>
             </div>
             <div className="cv-landing-section-visual">
               <div className="cv-landing-section-image">
@@ -382,15 +383,9 @@ export default function LandingPage() {
             <a href="https://docs.coolvibes.gay/">{t('documentation')}</a>
             <Link to="/contact">{t('places.contact', { ns: 'common' })}</Link>
             <Link to="/brandkit">{t('brandkit.title')}</Link>
-            <button onClick={() => navigate('/legal/terms')}>
-              {t('terms')}
-            </button>
-            <button onClick={() => navigate('/legal/privacy')}>
-              {t('privacy')}
-            </button>
-            <button onClick={() => navigate('/legal/guidelines')}>
-              {t('guidelines')}
-            </button>
+            <Link to="/legal/terms">{t('terms')}</Link>
+            <Link to="/legal/privacy">{t('privacy')}</Link>
+            <Link to="/legal/guidelines">{t('guidelines')}</Link>
           </nav>
           <button className="cv-landing-footer-join" onClick={join}>
             {t('footer_join')}

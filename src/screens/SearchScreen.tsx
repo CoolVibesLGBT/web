@@ -439,10 +439,7 @@ const SearchScreen: React.FC = () => {
           place={item.data as any}
           selected={false}
           className="h-full"
-          onClick={(place) => {
-            const publicId = recordId(asRecord(place) || {}, '');
-            if (publicId) navigate(`/places/${encodeURIComponent(publicId)}`, { state: { place } });
-          }}
+          publicId={recordId(asRecord(item.data) || {}, item.id)}
         />
       ))}
     </div>

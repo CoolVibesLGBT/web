@@ -1,5 +1,19 @@
 # Web interface design record
 
+## Public documents and search indexing — 2026-12-30
+
+The production build emits 13 English HTML documents from the existing public copy. Each has a title, canonical URL, description, main heading and ordinary links before React loads. The homepage links to Places and legal documents through the router's anchor component. Vercel serves clean URLs for the static files and resolves other routes to `/_cv/shell`. That shell has no hard-coded canonical, profile or post content. The app still decides visibility after it loads.
+
+The [build checks](../scripts/check-built-assets.mjs) validate the advertised paths and the fallback. A local Chrome check with JavaScript disabled opened every sitemap URL at 1440 px. With JavaScript enabled, 390 px Turkish and 1440 px English checks covered the homepage, Places, one fixture venue, contact, privacy and brand assets. The canonical and Open Graph URLs agreed after React mounted. These checks used the production files, locally resolved Vercel rules and intercepted service calls. Search Console indexing and the deployed configuration remain unverified.
+
+## Places navigation and check-in deletion — 2026-12-30
+
+On desktop, visitors and members can use both the main navigation and the trends panel at `/places` and `/places/:publicId`. The Places map stays inside the center column. The detail page keeps Places selected. Guests who choose Messages still see the two authentication choices. [Places navigation checks](../scripts/ui/places-navigation.mjs) use local place data and a blank map style.
+
+The desktop checks passed for a signed-in member at 1280 px in English and guests at 1440 px in Turkish and enlarged Arabic RTL. At 320, 390 and 820 px, the guest checks opened the menu with Enter and closed it with Escape in the grid, map and detail views.
+
+On `/checkin`, the list, map data and result count share the same collection. The [deletion checks](../scripts/ui/checkin-delete.mjs) at 390 px in Turkish and 1440 px in English verified a rejected deletion, successful retry, preservation of a second card, a stale refresh and the empty state. The checks use intercepted API responses. They do not verify production deletion, physical devices or real map tiles.
+
 ## Profile and post visibility — 2026-12-30
 
 The post and check-in composers show the current audience under the title. Both lines form one button that opens the editor’s choice menu. The selected row has a check mark and uses the chosen accent. A private profile shows a lock and the current audience without a dropdown arrow. The header uses the bundled Telegram and Lucide SVGs, Roboto and the shared popup and row colors.

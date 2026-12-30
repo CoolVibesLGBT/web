@@ -1,4 +1,21 @@
 {
+  "publicDocumentReview": {
+    "date": "2026-12-30",
+    "routes": ["/", "/places", "/legal", "/legal/privacy", "/legal/terms", "/legal/cookies", "/legal/guidelines", "/legal/accessibility", "/legal/about", "/legal/help", "/legal/conduct", "/contact", "/brandkit"],
+    "scope": ["Public HTML before React loads", "Anchor navigation to Places and legal pages", "Canonical and Open Graph URLs", "Dynamic route fallback without a homepage canonical"],
+    "assets": ["English landing, common and legal dictionaries", "Existing brandkit ZIP", "Production JS and CSS bundles"],
+    "verification": ["scripts/check-built-assets.mjs", "Local production files in Chrome with JS disabled at 1440 px and enabled at 390 and 1440 px"],
+    "limits": "Fixture services and local routing. No live deployment or search engine indexing verification."
+  },
+  "placesAndCheckInReview": {
+    "date": "2026-12-30",
+    "routes": ["/places", "/places/:publicId", "/checkin"],
+    "scope": ["Guest and member navigation in the grid, map and place detail", "Guest authentication choices", "Check-in deletion, failed request, retry, stale refresh, count and empty state"],
+    "assets": ["Shared navigation and TrendsPanel", "Existing GameMap and marker assets", "Post menu and AnimatedEmptyState"],
+    "verification": ["scripts/ui/places-navigation.mjs", "scripts/ui/checkin-delete.mjs"],
+    "checks": ["Places guests at 320 and 1440 px in Turkish, 390 px in English, 820 and 1440 px in enlarged Arabic RTL", "Places member at 1280 px in English", "Check-in member at 390 px in Turkish and 1440 px in English"],
+    "limits": "Local Chromium DOM checks with intercepted requests, fixture places and a blank map style. No physical devices, live location or production writes."
+  },
   "privacyReview": {
     "date": "2026-12-30",
     "routes": ["/profile?edit=1", "/:username", "/?compose=post", "/checkin", "/:username/status/:postId"],
@@ -164,11 +181,6 @@
         },
         {
           "name": "[isNearbyImmersiveView, setIsNearbyImmersiveView]",
-          "type": null,
-          "initial": "false"
-        },
-        {
-          "name": "[isPlacesImmersiveView, setIsPlacesImmersiveView]",
           "type": null,
           "initial": "false"
         },

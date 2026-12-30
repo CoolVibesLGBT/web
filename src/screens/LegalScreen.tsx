@@ -7,6 +7,7 @@ import LegalIllustration from '@/features/legal/LegalIllustration'
 import PublicHeader from '@/features/landing/PublicHeader'
 import Brand from '@/features/landing/Brand'
 import { getLanguageTag, normalizeLanguage } from '@/i18n/language'
+import { contacts } from '@/features/legal/contacts'
 import { LEGAL_PAGES, type LegalPage } from '@/features/legal/legalContent'
 import LanguageSelector, {
   getLanguageFlagDisplay,
@@ -14,13 +15,6 @@ import LanguageSelector, {
 import AuthWizard from '@/features/auth/AuthWizard'
 import './LandingPage.css'
 import './LegalScreen.css'
-
-const contacts = [
-  ['help', 'support@coolvibes.gay'],
-  ['about', 'hello@coolvibes.gay'],
-  ['privacy', 'privacy@coolvibes.gay'],
-  ['accessibility', 'accessibility@coolvibes.gay'],
-] as const
 
 const entries = Object.entries(LEGAL_PAGES) as [
   LegalPage,
@@ -62,7 +56,9 @@ export default function LegalScreen() {
 
   useSEO({
     title: notFound ? t('not_found') : title,
-    description,
+    description: currentPage && page
+      ? t(`pages.${currentPage}.sections.0.body`, { defaultValue: page.sections[0].body })
+      : description,
     canonical: isContact ? '/contact' : currentPage ? `/legal/${currentPage}` : '/legal',
     noindex: notFound,
   })

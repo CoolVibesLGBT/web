@@ -13,7 +13,7 @@ import Post from '../features/post/Post';
 import { PostSkeleton } from '../features/post/Flows';
 import GameMap, { type GameMarkerContent } from '../features/map/Map/game/GameMap';
 import { Virtuoso } from 'react-virtuoso';
-import { useCheckIns, type CheckInArea } from '@/state/checkins';
+import { checkInId, useCheckIns, type CheckInArea } from '@/state/checkins';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ApiPost } from '@/features/post/Post';
 
@@ -45,7 +45,7 @@ function AccountCheckIns() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [checkInViewMode, setCheckInViewMode] = useState<'map' | 'list'>('list');
     const { items: posts, isLoading: loading, error, refresh: fetchCheckIns, isLoadingMore,
-        hasMore, loadMore, retry } = useCheckIns(area);
+        hasMore, loadMore, retry, updatePost } = useCheckIns(area);
 
     const selectView = useCallback((view: 'map' | 'list') => {
         if (view === 'list') setMapCenter(null);
@@ -145,15 +145,14 @@ function AccountCheckIns() {
         label: p?.author?.username,
         variant: 'pokestop',
     }), []);
-    const checkInMarkerId = useCallback((p: ApiPost): string => String(p.public_id || p.id), []);
     const handleCheckInMarkerClick = useCallback((p: ApiPost) => {
-        handleCheckinClick(checkInMarkerId(p));
-    }, [handleCheckinClick, checkInMarkerId]);
+        handleCheckinClick(checkInId(p));
+    }, [handleCheckinClick]);
 
     const mapContent = (
         <GameMap
             locations={posts}
-            getMarkerId={checkInMarkerId}
+            getMarkerId={checkInId}
             getMarkerCoords={checkInPoint}
             getMarkerContent={checkInMarkerContent}
             onMarkerClick={handleCheckInMarkerClick}
@@ -234,10 +233,10 @@ function AccountCheckIns() {
                             <Virtuoso
                                 customScrollParent={scrollParent}
                                 data={posts}
-                                computeItemKey={(_, post) => checkInMarkerId(post)}
+                                computeItemKey={(_, post) => checkInId(post)}
                                 endReached={loadMore}
                                 itemContent={(_, post) => (
-                                    <Post post={post} onProfileClick={handleProfileClick} onPostClick={handleCheckinClick} />
+                                    <Post post={post} onProfileClick={handleProfileClick} onPostClick={handleCheckinClick} onUpdatePost={updatePost} />
                                 )}
                             />
                         )}

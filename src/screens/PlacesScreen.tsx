@@ -39,7 +39,7 @@ const PlacesScreen: React.FC = () => {
 
   useSEO({
     title: 'Discover LGBTQ+ Places Near You',
-    description: 'Find LGBTQ+ friendly bars, clubs, saunas, cafes, and community spaces near you. Discover safe and welcoming places on CoolVibes.',
+    description: t('nearby_detail', { ns: 'landing' }),
     keywords: 'LGBTQ+ places, gay bars, queer friendly cafes, LGBTQ friendly venues, gay clubs near me',
     canonical: '/places',
     type: 'website',
@@ -518,11 +518,12 @@ const PlacesScreen: React.FC = () => {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
     >
+      <h1 className="sr-only">{t('app.nav.places')}</h1>
       {/* Map layer — always mounted but only visible in map mode */}
       <motion.div
         animate={{ opacity: viewMode === 'map' ? 1 : 0, pointerEvents: viewMode === 'map' ? 'auto' : 'none' }}
         transition={{ duration: 0.3 }}
-        className={viewMode === 'map' ? 'fixed inset-0 z-0' : 'absolute inset-0 z-0'}
+        className={viewMode === 'map' ? 'fixed inset-0 z-0 xl:absolute' : 'absolute inset-0 z-0'}
       >
         {renderMap}
       </motion.div>

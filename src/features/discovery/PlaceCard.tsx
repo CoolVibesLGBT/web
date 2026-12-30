@@ -1,4 +1,7 @@
 import React from 'react';
+import { Link } from '@/router';
+import { useTranslation } from 'react-i18next';
+import { placeDetails } from './placeDetails';
 import type { Place } from '../../types/places';
 import { useTheme } from '../../contexts/ThemeContext';
 import { MapPin } from 'lucide-react';
@@ -7,31 +10,31 @@ import { generatePlaceImage } from '../../helpers/helpers';
 interface PlaceCardProps {
   place: Place;
   selected: boolean;
-  onClick: (place: Place) => void;
+  publicId?: string;
   className?: string;
 }
 
-const PlaceCard: React.FC<PlaceCardProps> = ({ place, selected, onClick, className }) => {
+const PlaceCard: React.FC<PlaceCardProps> = ({ place, selected, publicId = place.public_id, className }) => {
   const { theme } = useTheme();
-  const { name = '', description = '', image = '' } = place.extras?.place ?? {};
-  const title = place.title?.['tr'] || place.title?.['en'] || name;
-  const locationString = place.location ? [place.location.city, place.location.country].filter(Boolean).join(', ') : '';
-  const hasRemoteImage = typeof image === 'string' && image.startsWith('http');
+  const { t, i18n } = useTranslation('common');
+  const details = placeDetails(place, i18n.language);
+  const { description, image, locationText: locationString } = details;
+  const title = details.title || t('places.details_title');
   const fallbackImage = generatePlaceImage(place.public_id);
   // Kart dar olduğu için en fazla 2 etiket gösteriliyor — 3. etiket genelde
   // yarım kesilip kart kenarından taşıyordu (bkz. aşağıdaki truncate da ek güvence).
   const tags = Array.isArray(place.hashtags) ? place.hashtags.slice(0, 2) : [];
 
   return (
-    <article
-      onClick={() => onClick(place)}
-      className={`cv-card-lift group flex h-full min-h-0 cursor-pointer flex-col gap-1 overflow-hidden rounded-2xl border border-[var(--cv-surface-3)] p-1 ${
+    <article className="h-full">
+      <Link to={`/places/${encodeURIComponent(publicId)}`} state={{ place }}
+      className={`cv-card-lift group flex h-full min-h-0 cursor-pointer flex-col gap-1 overflow-hidden rounded-2xl p-1 ${
         theme === 'dark' ? 'bg-[#131313]' : 'bg-white'
-        } ${selected ? 'ring-1 ring-[var(--color-brand)]' : ''} ${className ?? ''}`}
+        } ${selected ? 'bg-[var(--color-brand-light-solid)]' : ''} ${className ?? ''}`}
     >
       <div className="relative h-[220px] w-full shrink-0 overflow-hidden rounded-xl bg-slate-100">
         <img
-          src={hasRemoteImage ? image : fallbackImage}
+          src={image || fallbackImage}
           alt={title}
           className="h-full w-full object-cover"
           loading="lazy"
@@ -64,6 +67,7 @@ const PlaceCard: React.FC<PlaceCardProps> = ({ place, selected, onClick, classNa
           {[locationString, description].filter(Boolean).join(' · ')}
         </p>
       </div>
+      </Link>
     </article>
   );
 };
