@@ -1,11 +1,13 @@
 // Run against the production bundle. No traffic leaves the browser fixture.
 import assert from 'node:assert/strict'
-import { statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { chromium } from '@playwright/test'
 
 const root = path.resolve(process.argv[2] || 'dist')
 const origin = 'https://coolvibes.gay'
+const index = readFileSync(path.join(root, 'index.html'), 'utf8')
+const entry = new URL(index.match(/<script\b[^>]*type="module"[^>]*src="([^"]+)"/)[1], origin).href
 const browser = await chromium.launch({
   channel: process.env.PLAYWRIGHT_CHANNEL || (process.platform === 'darwin' ? 'chrome' : undefined),
 })
@@ -16,6 +18,20 @@ const cases = [
   { width: 1440, lang: 'tr' },
 ]
 try {
+  const plain = await browser.newPage({ javaScriptEnabled: false, serviceWorkers: 'block' })
+  await plain.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (url.origin !== origin) return route.abort()
+    const file = url.pathname === '/lang/ar-sa' ? 'lang/ar-sa.html' : url.pathname.slice(1)
+    return route.fulfill({ path: path.join(root, file) })
+  })
+  await plain.goto(origin + '/lang/ar-sa')
+  assert.equal(await plain.locator('html').getAttribute('dir'), 'rtl')
+  assert(await plain.locator('.cv-public-document h1').isVisible())
+  assert(await plain.locator('.cv-public-document nav a').first().isVisible())
+  assert(await plain.locator('.cv-route-loading').isHidden())
+  await plain.close()
+
   for (const { width, lang, optOut } of cases) {
     const context = await browser.newContext({
       locale: lang, viewport: { width, height: 810 }, reducedMotion: 'reduce',
@@ -24,6 +40,9 @@ try {
     const events = []
     const errors = []
     let attempts = 0
+    let entryRequests = 0
+    let resume
+    const held = new Promise(resolve => { resume = resolve })
     await context.addInitScript(({ lang, optOut }) => {
       localStorage.setItem('lang', lang)
       if (optOut) Object.defineProperty(navigator, optOut, { value: optOut === 'doNotTrack' ? '1' : true })
@@ -35,6 +54,10 @@ try {
     await context.route('**/*', async route => {
       const req = route.request()
       const url = new URL(req.url())
+      if (url.href === entry) {
+        if (++entryRequests === 1) return route.abort()
+        await held
+      }
       if (url.origin === origin) {
         const file = path.resolve(root, '.' + url.pathname)
         if (!file.startsWith(root + path.sep) && file !== root) return route.abort()
@@ -71,9 +94,23 @@ try {
     const page = await context.newPage()
     page.setDefaultTimeout(8000)
     page.on('pageerror', error => errors.push(error.message))
-    await page.goto(origin + '/?example=private#fixture', { waitUntil: 'domcontentloaded' })
+    // Simulate a failed bundle, then a cache-disabled reload with a slow entry.
+    await page.goto(origin + '/?example=private#fixture')
+    await page.locator('.cv-public-document h1').waitFor()
+    assert(await page.locator('.cv-route-loading').isHidden())
+    try {
+      await page.reload({ waitUntil: 'commit' })
+      await page.locator('.cv-route-loading progress').waitFor()
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      assert.equal(await page.locator('.cv-public-document h1').count(), 1)
+      assert(await page.locator('.cv-public-document').isHidden(), 'Static copy flashed before React')
+      assert(await page.locator('html.' + (width === 390 || width === 820 ? 'dark' : 'light')).count())
+    } finally {
+      resume()
+    }
     const join = page.locator('.cv-landing-hero-actions button')
     await join.waitFor()
+    assert.equal(await page.locator('.cv-public-document').count(), 0)
     assert.equal(await page.locator('.cv-landing').getAttribute('dir'), lang === 'ar' ? 'rtl' : 'ltr')
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     assert.equal(await page.locator('.cv-landing-places').getAttribute('href'), '/places')

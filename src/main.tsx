@@ -18,7 +18,7 @@ if (!rootElement) {
   throw new Error('Root element #root was not found')
 }
 
-// Keep the server's localized document visible until the UI can use its language.
+// Keep the initial progress indicator in place until translations are ready.
 void languageReady.then(() => {
   createRoot(rootElement).render(
     <React.StrictMode>

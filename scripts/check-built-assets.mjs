@@ -66,6 +66,7 @@ for (const urls of paths) {
     expected.add(url)
     const route = url.slice(site.length)
     const html = route === '/' ? index : inspect(route.slice(1) + '.html')
+    assert.match(html, /id="cv-entry-progress" hidden[^>]*>[\s\S]*?<progress\b[\s\S]*?<main class="cv-public-document"><script>/, 'Missing first-paint guard on ' + url)
     assert.ok(html.includes('rel="canonical" href="' + url + '"'), url)
     const direction = /^(ar|fa|he)\b/.test(language) ? 'rtl' : 'ltr'
     assert.ok(html.includes('<html lang="' + language + '" dir="' + direction + '"'), url)

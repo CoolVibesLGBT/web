@@ -14,6 +14,48 @@ import { guideFiles } from './product-guides'
 import { resolveSeo, SITE_NAME, SITE_URL, SUPPORTED_LOCALES } from '../src/seo/seoConfig'
 import { legalAliases } from '../src/features/legal/publicRoutes'
 import { contactTopics, organizationPages, sectionContact } from '../src/features/legal/contacts'
+import RouteProgress from '../src/components/ui/RouteProgress'
+
+// Parser-blocking, before the first line of public copy. Without JavaScript
+// (including blocked inline scripts) the document stays readable by default.
+const startPublicPage = `(() => {
+  const article = document.currentScript.parentElement;
+  const progress = document.getElementById('cv-entry-progress');
+  const html = document.documentElement;
+  let dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  try {
+    const saved = JSON.parse(localStorage.getItem('cv.appearance.v1') || 'null');
+    const base = saved?.version === 1 ? saved.base : localStorage.getItem('theme');
+    if (base && base !== 'system') dark = ['night', 'tinted', 'dark'].includes(base);
+  } catch {}
+  html.classList.toggle('dark', dark);
+  html.classList.toggle('light', !dark);
+
+  // Slow downloads alone should never swap the progress bar for plain text.
+  let timeout;
+  function watchStartup() {
+    timeout = setTimeout(restore, 15000);
+  }
+  function restore() {
+    clearTimeout(timeout);
+    observer.disconnect();
+    window.removeEventListener('error', onError, true);
+    document.removeEventListener('DOMContentLoaded', watchStartup);
+    progress.hidden = true;
+    article.hidden = false;
+  }
+  function onError(event) {
+    if (event.target instanceof HTMLScriptElement && event.target.type === 'module') restore();
+  }
+  const observer = new MutationObserver(() => {
+    if (!article.isConnected) restore();
+  });
+  observer.observe(article.parentElement, { childList: true });
+  document.addEventListener('DOMContentLoaded', watchStartup, { once: true });
+  window.addEventListener('error', onError, true);
+  article.hidden = true;
+  progress.hidden = false;
+})();`
 
 // Only reviewed, public copy belongs here. No API calls, account data or geolocation.
 type PublicPage = { title: string; description: string; summary?: string; body: ReactNode }
@@ -152,7 +194,11 @@ function renderPage(shell: string, path: string, locale: Locale, copy: ReturnTyp
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={summary} />
   </>)
+  const progress = renderToStaticMarkup(<div id="cv-entry-progress" hidden>
+    <RouteProgress label={common.emoticons.loading} />
+  </div>)
   const content = renderToStaticMarkup(<main className="cv-public-document">
+    <script dangerouslySetInnerHTML={{ __html: startPublicPage }} />
     <a href="/">{SITE_NAME}</a>
     <h1>{page.title}</h1>
     <p>{page.description}</p>
@@ -174,7 +220,7 @@ function renderPage(shell: string, path: string, locale: Locale, copy: ReturnTyp
     .replace(/<meta name="keywords"[^>]*>/g, '')
     .replace(/<meta\s+(?:name|property)="(?:description|(?:og|twitter):(?:description|title))"[^>]*>/g, '')
     .replace(/<title>[^<]*<\/title>/, () => head)
-    .replace(/(<div id="root"[^>]*>)<\/div>/, (_, root) => root + content + '</div>')
+    .replace(/(<div id="root"[^>]*>)<\/div>/, (_, root) => root + progress + content + '</div>')
 }
 
 function regionalGuide(locale: Locale, { pages, landing, legal, common }: ReturnType<typeof makePages>) {

@@ -1,4 +1,13 @@
 {
+  "publicRefreshReview": {
+    "date": "2026-12-30",
+    "routes": ["/", "/lang/ar-sa", "/places", "/contact-us", "/lang/tr"],
+    "scope": ["Cache-disabled reload before the entry module resolves", "React handoff", "Failed entry module", "Readable Arabic page with JavaScript disabled"],
+    "assets": ["Shared RouteProgress indicator and existing localized loading label"],
+    "verification": ["scripts/check-public-entry.mjs", "scripts/check-built-assets.mjs"],
+    "checks": ["320 and 1440 px Turkish, 390 px English, 820 px Arabic RTL", "Light and dark first paint, delayed module, static fallback and keyboard sign-in", "Local browser clock check on /places, /contact-us and /lang/tr with a delayed download and a module that never mounts"],
+    "limits": "Local production build in Chromium with intercepted requests. Other generated documents have markup checks. No live deployment or physical device verification."
+  },
   "routeLoadingReview": {
     "date": "2026-12-30",
     "routes": ["/", "/lang/tr", "/lang/ar-sa", "/home", "/places", "/places/:publicId", "/nearby", "/notifications", "/checkin", "/messages"],

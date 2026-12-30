@@ -1,5 +1,11 @@
 # Web interface design record
 
+## Reloading a public page — 2026-12-30
+
+The generated public document used to appear as plain headings and links before React opened the landing page. The generator now switches to the shared route progress indicator before parsing the heading. The indicator inherits the saved or system theme and disappears on the first React render. The public text and links remain available when scripts are disabled or the entry module fails. A 15-second recovery timer starts after DOMContentLoaded, so downloading the module does not run down that timer.
+
+The [production entry test](../scripts/check-public-entry.mjs) blocks the first module request, reloads with caching disabled and holds the next request through two animation frames. It checks the visible fallback after failure, the hidden heading during startup, the landing page and keyboard sign-in at 320, 390, 820 and 1440 px. A separate JavaScript-disabled context checks the Arabic heading, links and direction. A local browser clock check on `/places`, `/contact-us` and `/lang/tr` confirmed that a saved dark theme took precedence over a light system setting, the copy stayed hidden through a simulated 20-second download, and it reappeared after a module failed to mount. These checks use local build files and intercepted services in Chromium.
+
 ## Route loading and navigation — 2026-12-30
 
 The app requests the selected language with English as a fallback. The landing page no longer starts background downloads for chat, profiles, live video and notifications. The route loader stays inside the content column until the selected module is ready. The current URL determines the active navigation item on the first render. The profile row in the signed-in mobile menu opens the profile and closes the menu.
