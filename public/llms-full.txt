@@ -2537,7 +2537,9 @@ Describe the actual tools and published terms. Never infer a user count, revenue
 - [Team](https://coolvibes.gay/team): Development and partnerships.
 - [Imprint](https://coolvibes.gay/imprint): Website contacts.
 - [Brand kit](https://coolvibes.gay/brandkit): Official brand assets.
-- [CoolVibes Documentation](https://ersan-yakit.gitbook.io/coolvibes) — Seven guides and 23 language overviews.
+- [CoolVibes Documentation](https://coolvibes.gay/docs) — Seven guides and 23 language overviews.
+- [Documentation index](https://coolvibes.gay/docs/llms.txt) — Markdown for each language and guide, including the [Turkish overview](https://coolvibes.gay/docs/tr.md).
+- [Complete project documentation](https://coolvibes.gay/docs/llms-full.txt) — All published guides and language overviews in one file.
 - [GitBook page index](https://ersan-yakit.gitbook.io/coolvibes/llms.txt) and [all published pages](https://ersan-yakit.gitbook.io/coolvibes/llms-full.txt) — Read or search the project guides using the [documentation MCP server](https://ersan-yakit.gitbook.io/coolvibes/~gitbook/mcp). This server covers published documents and is separate from the Core API.
 - [Core OpenAPI description](https://api.coolvibes.gay/docs/openapi.json): Interface documentation. Account permissions and authentication still apply.
 

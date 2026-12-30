@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { documentation } from './scripts/documentation'
 import { publicPages } from './scripts/public-pages'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -22,7 +23,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify([`v${version}`, revision()].filter(Boolean).join(' · ')),
   },
-  plugins: [react(), publicPages()],
+  plugins: [react(), publicPages(), documentation()],
   resolve: {
     alias: {
       '@': srcDir,

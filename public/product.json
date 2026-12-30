@@ -338,7 +338,11 @@
   "documentation": {
     "summary": "https://coolvibes.gay/llms.txt",
     "complete_product_guide": "https://coolvibes.gay/llms-full.txt",
-    "project_guides": "https://ersan-yakit.gitbook.io/coolvibes",
+    "project_guides": "https://coolvibes.gay/docs",
+    "documentation_index": "https://coolvibes.gay/docs/llms.txt",
+    "documentation_full": "https://coolvibes.gay/docs/llms-full.txt",
+    "documentation_sitemap": "https://coolvibes.gay/docs/sitemap.xml",
+    "gitbook": "https://ersan-yakit.gitbook.io/coolvibes",
     "gitbook_index": "https://ersan-yakit.gitbook.io/coolvibes/llms.txt",
     "gitbook_full": "https://ersan-yakit.gitbook.io/coolvibes/llms-full.txt",
     "gitbook_mcp": "https://ersan-yakit.gitbook.io/coolvibes/~gitbook/mcp",

@@ -1,4 +1,13 @@
 {
+  "documentationSite": {
+    "date": "2026-12-30",
+    "routes": ["/docs", "/docs/:language", "/docs/guides/:guide", "/docs/llms.txt", "/docs/llms-full.txt", "/docs/sitemap.xml"],
+    "scope": ["Public documentation from SUMMARY.md", "23 overview languages, seven technical guides", "Keyboard language switcher, mobile menu and local text search", "Readable article and navigation without JavaScript"],
+    "assets": ["Public dott-v3 CoolVibes icon", "Packaged Telegram Roboto fonts", "Existing language artwork and documentation gallery images"],
+    "verification": ["scripts/ui/documentation.mjs", "scripts/check-built-assets.mjs", "scripts/check-documentation.mjs"],
+    "checks": ["320 px dark Turkish", "390 px light English", "820 px enlarged dark Arabic RTL", "1440 px light English guide", "All 23 languages at 320 px with standard and enlarged text"],
+    "limits": "Browser DOM and static file checks. No physical devices or live account actions."
+  },
   "gitBookReview": {
     "date": "2026-12-30",
     "routes": ["/", "/lang/:locale", "/legal", "/contact", "/team", "/imprint", "/brandkit"],

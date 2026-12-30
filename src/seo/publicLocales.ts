@@ -7,10 +7,8 @@ export type City = typeof cities[number]
 export type Locale = typeof SUPPORTED_LOCALES[number]
 export const english = SUPPORTED_LOCALES.find(locale => locale.lang === 'en')!
 export function documentationUrl(lang: string) {
-  const root = 'https://ersan-yakit.gitbook.io/coolvibes'
-  return lang !== 'en' && SUPPORTED_LOCALES.some(item => item.lang === lang)
-    ? root + '/languages/readme.' + lang
-    : root
+  const locale = SUPPORTED_LOCALES.find(item => item.lang === lang)
+  return SITE_URL + '/docs' + (locale && locale !== english ? '/' + locale.hrefLang.toLowerCase() : '')
 }
 
 export const plainPaths = ['/', '/places', '/discover/groups', '/team', '/imprint', '/contact', '/brandkit', '/legal',

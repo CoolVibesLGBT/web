@@ -10,7 +10,7 @@
 * [Languages and regional artwork](docs/guide/localization.md)
 * [Screenshot gallery](docs/guide/screenshots.md)
 * [Testing and contribution](docs/guide/testing.md)
-* [GitBook publishing setup](docs/guide/gitbook.md)
+* [Documentation publishing](docs/guide/gitbook.md)
 
 ## Languages
 

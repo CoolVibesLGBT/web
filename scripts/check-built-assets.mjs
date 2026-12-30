@@ -41,10 +41,12 @@ assert.equal(product.documentation.summary, site + '/llms.txt')
 assert.equal(product.documentation.complete_product_guide, site + '/llms-full.txt')
 assert.deepEqual(product.public_pages.slice().sort(), publicPaths.map(route => site + route).sort())
 const editions = product.regional_editions
-const gitbook = product.documentation.project_guides
+const docs = site + '/docs'
+assert.equal(product.documentation.project_guides, docs)
+const gitbook = product.documentation.gitbook
 assert.equal(product.documentation.gitbook_index, gitbook + '/llms.txt')
 assert.equal(product.documentation.gitbook_full, gitbook + '/llms-full.txt')
-const bookPage = item => item.code === 'en' ? gitbook : gitbook + '/languages/readme.' + item.code
+const bookPage = item => item.code === 'en' ? docs : docs + '/' + item.hreflang.toLowerCase()
 assert.deepEqual(editions.map(item => item.code).sort(), product.locale_codes.slice().sort())
 const expected = new Set()
 const paths = publicPaths.map(route => editions.map(item => route === '/' ? item.home : item.home.replace(/\/$/, '') + route))
@@ -71,12 +73,39 @@ for (const urls of paths) {
     assert.equal(schema.inLanguage, language, url)
     assert.equal(schema.url, url)
     const edition = editions.find(item => item.hreflang === language)
-    assert.ok(html.includes('href="' + bookPage(edition) + '"'), 'Missing GitBook link on ' + url)
+    assert.ok(html.includes('href="' + bookPage(edition) + '"'), 'Missing documentation link on ' + url)
     const alternate = [...html.matchAll(/rel="alternate" hreflang="([^"]+)" href="([^"]+)"/gi)].map(match => match.slice(1))
     assert.deepEqual(alternate.sort(), [...versions, ['x-default', urls[0]]].sort(), 'Incorrect alternatives on ' + url)
     assert.doesNotMatch(html, /(?:invite_token|\/invite\/|member_ids|<h1><\/h1>|content="undefined")/i)
     if (url.includes('/places/in/')) assert.equal(schema.spatialCoverage?.['@type'], 'City', url)
   }
+}
+const documentation = [...inspect('docs/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
+assert.equal(new Set(documentation).size, 30)
+const markdownIndex = inspect('docs/llms.txt')
+const completeDocs = inspect('docs/llms-full.txt')
+const searchable = JSON.parse(inspect('docs/search.json'))
+assert.deepEqual(searchable.map(item => item.url), documentation)
+for (const url of documentation) {
+  const name = url.slice(site.length + 1)
+  const html = inspect(name + '.html')
+  const markdown = inspect(name + '.md')
+  assert.ok(html.includes('rel="canonical" href="' + url + '"'), url)
+  assert.match(html, /<article>[\s\S]*<h1>[^<]+<\/h1>/)
+  assert.doesNotMatch(html, /<div id="root"|name="robots" content="noindex|\/docs\/interface-/)
+  assert.ok(markdownIndex.includes('(' + url + '.md)') && completeDocs.includes(markdown.trim()), url)
+  for (const [, src] of html.matchAll(/<(?:img|script)[^>]* src="(\/[^"]+)"/g)) reference(src, '/' + name)
+  for (const [, link] of html.matchAll(/href="(\/docs[^"#]*)"/g)) {
+    if (!documentation.includes(site + link)) reference(link, '/' + name)
+  }
+  expected.add(url)
+}
+for (const item of editions) {
+  const url = bookPage(item)
+  assert.ok(documentation.includes(url), url)
+  const html = inspect(url.slice(site.length + 1) + '.html')
+  assert.ok(html.includes('<html lang="' + item.hreflang + '"'), url)
+  assert.equal([...html.matchAll(/hreflang="/gi)].length, editions.length + 1)
 }
 assert.deepEqual(locations.sort(), [...expected].sort())
 for (const item of editions) {

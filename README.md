@@ -6,7 +6,7 @@
 
 **Your colors. Your people.** A multilingual social and dating web application for the LGBTIQA+ community and respectful allies, aged 18 and over.
 
-[Website](https://coolvibes.gay) · [Brandkit](https://coolvibes.gay/brandkit) · [Documentation](https://ersan-yakit.gitbook.io/coolvibes) · [Getting started](docs/guide/getting-started.md) · [Issues](https://github.com/CoolVibesLGBT/web/issues) · [Download for VS Code](https://marketplace.visualstudio.com/items?itemName=CoolVibes.coolvibes-vscode-extension)
+[Website](https://coolvibes.gay) · [Brandkit](https://coolvibes.gay/brandkit) · [Documentation](https://coolvibes.gay/docs) · [Getting started](docs/guide/getting-started.md) · [Issues](https://github.com/CoolVibesLGBT/web/issues) · [Download for VS Code](https://marketplace.visualstudio.com/items?itemName=CoolVibes.coolvibes-vscode-extension)
 
 ![CoolVibes English hero — an illustrated queer community in New York](docs/assets/heroes/en.jpg)
 
@@ -152,11 +152,11 @@ Playwright capture uses installed Chrome on macOS by default; `PLAYWRIGHT_CHANNE
 
 Keep changes focused, use the `@/` import alias for new shared imports, preserve permissions and localization, and record what you actually verified. Include reproduction steps and relevant visual evidence in pull requests. [Testing guide](docs/guide/testing.md).
 
-## GitBook and GitHub
+## Documentation
 
-[CoolVibes Documentation](https://ersan-yakit.gitbook.io/coolvibes) publishes this overview, seven guides and 22 translated introductions from the `main` branch. The [navigation file](SUMMARY.md) lists the published pages. See [GitBook publishing](docs/guide/gitbook.md) for the mapping and maintenance steps.
+[CoolVibes Documentation](https://coolvibes.gay/docs) publishes this overview, seven guides and 22 translated introductions from the `main` branch. The Vercel build and the [GitBook edition](https://ersan-yakit.gitbook.io/coolvibes) share the same Markdown files. The [navigation file](SUMMARY.md) lists the published pages. See [GitBook publishing](docs/guide/gitbook.md) for the mapping and maintenance steps.
 
-For AI clients, the [project documentation index](https://ersan-yakit.gitbook.io/coolvibes/llms.txt) covers the published guides. The [product reference](https://coolvibes.gay/llms.txt) covers features, access rules, groups, places and supported clients. [Product JSON](https://coolvibes.gay/product.json) provides structured links.
+For AI clients, the [project documentation index](https://coolvibes.gay/docs/llms.txt) covers the published guides. The [product reference](https://coolvibes.gay/llms.txt) covers features, access rules, groups, places and supported clients. [Product JSON](https://coolvibes.gay/product.json) provides structured links.
 
 ## Privacy, licensing and attribution
 

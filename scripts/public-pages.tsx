@@ -9,6 +9,7 @@ import type Common from '../src/locales/en/common.json'
 import { alternates, cityCopy, cityPath, documentationUrl, localePath, pageSchema, variants, type Locale } from '../src/seo/publicLocales'
 import cities from '../src/seo/cities.json'
 import countryGroups from './country-groups.json'
+import { entries } from './documentation'
 import { guideFiles } from './product-guides'
 import { resolveSeo, SITE_NAME, SITE_URL, SUPPORTED_LOCALES } from '../src/seo/seoConfig'
 import { legalAliases } from '../src/features/legal/publicRoutes'
@@ -198,7 +199,7 @@ function regionalGuide(locale: Locale, { pages, landing, legal, common }: Return
 
 function resources() {
   const files = guideFiles()
-  const urls: string[] = []
+  const urls = entries().map(page => page.url)
   for (const locale of SUPPORTED_LOCALES) {
     const copy = makePages(locale)
     files.set('llms/lang/' + locale.hrefLang.toLowerCase() + '.md', regionalGuide(locale, copy))

@@ -3237,6 +3237,11 @@ maplibre-gl@^5.24.0:
     quickselect "^3.0.0"
     tinyqueue "^3.0.0"
 
+marked@17.0.6:
+  version "17.0.6"
+  resolved "https://registry.npmjs.org/marked/-/marked-17.0.6.tgz#2a97586a272d3be5880f198e020b74ad27cf86ba"
+  integrity sha512-gB0gkNafnonOw0obSTEGZTT86IuhILt2Wfx0mWH/1Au83kybTayroZ/V6nS25mN7u8ASy+5fMhgB3XPNrOZdmA==
+
 math-intrinsics@^1.1.0:
   version "1.1.0"
   resolved "https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz"

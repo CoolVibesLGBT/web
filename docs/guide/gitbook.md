@@ -1,4 +1,14 @@
-# GitBook and GitHub publishing
+# Documentation publishing
+
+The Vercel deployment of [CoolVibes Documentation](https://coolvibes.gay/docs) and the GitBook edition share this repository. Edit the source Markdown once and push to `main` to update both sites.
+
+## Vercel
+
+The [Vite plugin](../../scripts/documentation/index.tsx) builds the pages listed in [SUMMARY.md](../../SUMMARY.md), copies their public images and publishes the [page sitemap](https://coolvibes.gay/docs/sitemap.xml). The overview is at [`/docs`](https://coolvibes.gay/docs). Language variants use the matching language tag, such as [`/docs/tr`](https://coolvibes.gay/docs/tr). Guides use `/docs/guides/` and the source filename without the extension.
+
+Each page has a Markdown version. [The index](https://coolvibes.gay/docs/llms.txt) links to the individual files. [The full reference](https://coolvibes.gay/docs/llms-full.txt) combines them in navigation order. Search runs locally in the reader’s browser using a public index.
+
+## GitBook
 
 [Download CoolVibes for VS Code](https://marketplace.visualstudio.com/items?itemName=CoolVibes.coolvibes-vscode-extension)
 
@@ -51,7 +61,7 @@ This follows [GitBook's official Git Sync content configuration](https://gitbook
 1. Run `node scripts/check-documentation.mjs` before pushing documentation changes.
 2. After the GitBook sync check on `main` completes, open the changed page in a browser without signing in.
 3. Check the published navigation, language links and image paths. Compare the [page sitemap](https://ersan-yakit.gitbook.io/coolvibes/sitemap-pages.xml) with `SUMMARY.md`.
-4. If the public URL changes, update `documentationUrl` in `src/seo/publicLocales.ts` and the links in the web product guides.
+4. If the GitBook URL changes, update the mirror links in the project guides and `public/product.json`. The Vercel pages remain available under `/docs`.
 
 ## Updating content
 
