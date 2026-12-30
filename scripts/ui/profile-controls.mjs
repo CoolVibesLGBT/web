@@ -19,6 +19,36 @@ async function closeControl(sheet) {
   return button
 }
 
+async function checkNearbyPortrait(card, expectedSource) {
+  const photo = card.locator('.cv-person-avatar img')
+  await card.waitFor()
+  await expect(photo).toHaveAttribute('src', expectedSource)
+  await photo.evaluate(img => img.decode())
+  await card.locator('.cv-person-profile').hover()
+  const overlay = () => card.evaluate(el => {
+    const tile = el.getBoundingClientRect()
+    const photo = el.querySelector('.cv-person-avatar img')
+    const rect = photo.getBoundingClientRect()
+    const tint = getComputedStyle(el.querySelector('.cv-person-layout'), '::after')
+    return {
+      fullPhoto: ['left', 'top', 'right', 'bottom'].every(edge => Math.abs(rect[edge] - tile[edge]) < 1),
+      fit: getComputedStyle(photo).objectFit,
+      fullTint: Math.abs(parseFloat(tint.width) - tile.width) < 1 && Math.abs(parseFloat(tint.height) - tile.height) < 1,
+      color: tint.backgroundColor,
+      events: tint.pointerEvents,
+    }
+  })
+  const profile = await overlay()
+  assert(profile.fullPhoto && profile.fullTint, 'The portrait and hover tint cover the whole card')
+  assert.equal(profile.fit, 'cover')
+  assert.equal(profile.events, 'none')
+  assert.notEqual(profile.color, 'rgba(0, 0, 0, 0)')
+  for (const action of await card.locator('.cv-person-actions button').all()) {
+    await action.hover()
+    assert.deepEqual(await overlay(), profile, 'Moving to a button preserves the full-card highlight')
+  }
+}
+
 async function nearby(page) {
   const users = Array.from({ length: 50 }, (_, i) => ({
     public_id: String(2400 + i), username: 'member' + i, displayname: 'Deniz ' + i, location: { display: 'İstanbul' },
@@ -58,7 +88,7 @@ async function nearby(page) {
   await page.goto(host + '/nearby')
   const cards = page.locator('.cv-person-card')
   const photos = cards.locator('.cv-person-avatar img')
-  await expect(photos.first()).toHaveAttribute('src', wide)
+  await checkNearbyPortrait(cards.first(), wide)
   await expect(photos.nth(1)).toHaveAttribute('src', users[1].profile_image_url)
   await expect(photos.nth(2)).toHaveAttribute('src', /^data:image\/svg/)
   assert.notEqual(await photos.nth(2).getAttribute('src'), await photos.nth(3).getAttribute('src'))
@@ -92,6 +122,7 @@ async function nearby(page) {
   await expect(list.first()).toHaveAttribute('aria-pressed', 'true')
   await changeView('card')
   await expect(page.locator('.cv-person-card[data-view="card"]').first().locator('[aria-pressed]')).toHaveAttribute('aria-pressed', 'true')
+  await checkNearbyPortrait(cards.first(), wide)
   // Retired preferences must not strand returning members in an empty view.
   await page.evaluate(() => {
     localStorage.setItem('nearbyViewMode', 'bubble')
