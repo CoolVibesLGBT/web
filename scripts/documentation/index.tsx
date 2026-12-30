@@ -5,6 +5,7 @@ import { posix } from 'node:path'
 import { Marked, Renderer } from 'marked'
 import { ArrowUpRight, ChevronDown, Languages, Menu, Search } from 'lucide-react'
 import type { Plugin } from 'vite'
+import { captures } from '../../docs/assets/screenshots/capture-manifest.json'
 import { SITE_URL, SUPPORTED_LOCALES } from '../../src/seo/seoConfig'
 import { documentationUrl, english, localePath, type Locale } from '../../src/seo/publicLocales'
 
@@ -14,6 +15,9 @@ const read = (name: string) => readFileSync(name, 'utf8')
 const direction = (lang: string) => ['ar', 'fa', 'he'].includes(lang) ? 'rtl' : 'ltr'
 const localPath = (url: string) => new URL(url).pathname
 const brand = '/images/brand/dott-v3/'
+const gallery = new Map(captures.map(({ file, viewport }) => [file, viewport]))
+// Every localized cover uses the same 3:2 export.
+const cover = { width: 1536, height: 1024 }
 type Entry = { name: string; source: string; url: string; locale: Locale; overview: boolean }
 
 // SUMMARY is a publication list, not a request to serve the docs or repository tree.
@@ -81,8 +85,11 @@ function renderContent(entry: Entry, pages: Entry[], images: Map<string, string>
   }
   renderer.image = token => {
     if (!token.href.startsWith(root + '/assets/')) throw new Error('Unexpected inline image in ' + entry.source)
-    const loading = token.href.includes('/heroes/') ? 'fetchpriority="high"' : 'loading="lazy"'
-    return image(token).replace('src="' + SITE_URL + '/', loading + ' src="/')
+    const isCover = token.href.includes('/heroes/')
+    const size = isCover ? cover : gallery.get(posix.basename(token.href))
+    if (!size) throw new Error('Missing documentation image dimensions: ' + token.href)
+    const loading = isCover ? 'fetchpriority="high"' : 'loading="lazy"'
+    return image(token).replace('src="' + SITE_URL + '/', `width="${size.width}" height="${size.height}" ${loading} src="/`)
   }
   const html = new Marked().parse(markdown, { renderer, async: false })
   return { html, headings, source: source.trim() }
@@ -140,21 +147,21 @@ function documentPage(entry: Entry, pages: Entry[], content: ReturnType<typeof r
       </div></header>
       <div className="layout">
         <aside>
-          <details className="menu" open>
-            <summary><Menu aria-hidden="true" />{landing.documentation}<ChevronDown aria-hidden="true" /></summary>
-            <div className="directory">
-              <label hidden className="search"><Search aria-hidden="true" />
-                <input type="search" autoComplete="off" aria-label={common.app.nav.search} placeholder={common.app.nav.search} />
-              </label>
-              <nav id="results" hidden aria-live="polite" data-empty={common.search.no_results}></nav>
-              <nav id="pages" aria-label={landing.main_nav}>
-                <a href={localPath(documentationUrl(lang))} aria-current={overview ? 'page' : undefined}>{landing.documentation}</a>
-                {pages.filter(item => !item.overview).map(item =>
-                  <a key={item.url} href={localPath(item.url)} lang="en" aria-current={item.url === url ? 'page' : undefined}>{item.name}</a>)}
-                <a className="source" href={repository}>GitHub <ArrowUpRight aria-hidden="true" /></a>
-              </nav>
-            </div>
+          <details className="menu">
+            <summary aria-controls="directory"><Menu aria-hidden="true" />{landing.documentation}<ChevronDown aria-hidden="true" /></summary>
           </details>
+          <div id="directory">
+            <label className="search"><Search aria-hidden="true" />
+              <input type="search" disabled autoComplete="off" aria-label={common.app.nav.search} placeholder={common.app.nav.search} />
+            </label>
+            <nav id="results" hidden aria-live="polite" data-empty={common.search.no_results}></nav>
+            <nav id="pages" aria-label={landing.main_nav}>
+              <a href={localPath(documentationUrl(lang))} aria-current={overview ? 'page' : undefined}>{landing.documentation}</a>
+              {pages.filter(item => !item.overview).map(item =>
+                <a key={item.url} href={localPath(item.url)} lang="en" aria-current={item.url === url ? 'page' : undefined}>{item.name}</a>)}
+              <a className="source" href={repository}>GitHub <ArrowUpRight aria-hidden="true" /></a>
+            </nav>
+          </div>
         </aside>
         <main>
           <article dangerouslySetInnerHTML={{ __html: content.html }} />
@@ -190,7 +197,8 @@ function output() {
   files.set('docs/search.json', JSON.stringify(search))
   files.set('docs/llms.txt', index.join('\n') + '\n')
   files.set('docs/llms-full.txt', full.join('\n\n---\n\n') + '\n')
-  files.set('docs/site.css', read('src/styles/telegram-fonts.css') + '\n' + read('scripts/documentation/site.css'))
+  const fonts = read('src/styles/telegram-fonts.css').replace(/font-display: swap;/g, 'font-display: optional;')
+  files.set('docs/site.css', fonts + '\n' + read('scripts/documentation/site.css'))
   files.set('docs/site.js', read('scripts/documentation/site.js'))
   files.set('docs/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + pages.map(page => '<url><loc>' + page.url + '</loc></url>').join('\n') + '\n</urlset>\n')

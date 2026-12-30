@@ -62,11 +62,14 @@ nav a[aria-current], nav a:active { background: var(--hover); color: var(--accen
 .source svg { width: .94rem; }
 .contents strong { display: block; padding: .6rem .8rem; font-weight: 500; }
 .contents a { font-size: .84rem; }
-.menu summary { display: none; }
+.menu { display: none; }
 .search { color: var(--subtle); background: var(--soft); border-radius: 1.4rem; margin-block-end: .8rem; padding-inline: .9rem; }
 .search:focus-within { color: var(--accent); }
 .search input { background: transparent; font: inherit; color: var(--text); border: 0; min-width: 0; width: 100%; min-height: inherit; }
 .search input::placeholder { color: var(--subtle); opacity: 1; }
+@media (scripting: none) {
+  .search { display: none; }
+}
 [hidden] { display: none; }
 #results { overflow: auto; max-height: 58dvh; }
 main { min-width: 0; padding-block: 2.7rem 5rem; overflow-wrap: anywhere; }
@@ -76,7 +79,7 @@ article h2 { margin: 2.45rem 0 .65rem; line-height: 1.3; font-size: 1.44rem; }
 article h3 { font-size: 1.13rem; margin: 1.75rem 0 .5rem; }
 article p { margin-block: .8rem 1.12rem; }
 article h1 + p { color: var(--subtle); font-size: 1.06rem; }
-article img { display: block; border-radius: 1rem; max-width: 100%; max-height: 40rem; margin-inline: auto; object-fit: contain; }
+article img { display: block; border-radius: 1rem; height: auto; max-width: 100%; max-height: 40rem; margin-inline: auto; object-fit: contain; }
 article img[src*="/heroes/"] { width: 100%; max-height: none; }
 article ul, article ol { padding-inline-start: 1.55rem; }
 article li { margin-block: .4rem; }
@@ -104,8 +107,9 @@ footer { display: flex; flex-wrap: wrap; gap: 1rem; margin-block-start: 2.5rem; 
   .app { max-width: 42vw; text-align: center; padding-inline: .68rem; overflow-wrap: anywhere; }
   aside { position: static; overflow: visible; max-height: none; }
   .menu summary { display: flex; padding-block: .85rem; color: var(--accent); }
-  .menu { border-block-end: 1px solid var(--rule); }
-  .directory { padding-bottom: 1rem; }
+  .menu { display: block; border-block-end: 1px solid var(--rule); }
+  .menu:not([open]) + #directory { display: none; }
+  #directory { padding-bottom: 1rem; }
   main { padding-block: 1.65rem 3rem; }
 }
 @media (max-width: 24rem) {

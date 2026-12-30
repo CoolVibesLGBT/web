@@ -6,6 +6,8 @@ The [documentation build](../scripts/documentation/index.tsx) serves the public 
 
 The [documentation fixture](../scripts/ui/documentation.mjs) checked keyboard interaction, Escape, switching pages through search, image loading and scrolling at 320, 390, 820 and 1440 px. A separate width check covered all 23 languages at 320 px with 17 px and 25.5 px root text. The narrow header switches to labeled icons when enlarged text leaves too little room. English navigation and the article were also checked with scripts disabled. This was Chromium DOM verification. No physical devices were tested.
 
+The fixture holds the deferred script and article artwork until the stylesheet is active, then compares the positions and heights of the navigation, headings, images and footer after search initialization and image decoding. These stayed fixed on the tested overviews, product guide and gallery. The native mobile menu and desktop navigation also worked with scripts disabled. Separate Chrome checks with delayed scripts, fonts, search and images recorded no layout shifts on the English and Turkish overviews, Arabic overview and gallery in the production build.
+
 ## Documentation links — 2026-12-30
 
 The existing documentation links use [CoolVibes Documentation](https://ersan-yakit.gitbook.io/coolvibes) and the localized GitBook overview for each supported language. Published language overviews link back to their corresponding places, group discovery and contact pages. The build checks language destinations in generated HTML and Markdown. The documentation check validates the return links in the Git Sync source. These are link checks only.

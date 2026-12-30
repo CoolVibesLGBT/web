@@ -94,6 +94,10 @@ for (const url of documentation) {
   assert.match(html, /<article>[\s\S]*<h1>[^<]+<\/h1>/)
   assert.doesNotMatch(html, /<div id="root"|name="robots" content="noindex|\/docs\/interface-/)
   assert.ok(markdownIndex.includes('(' + url + '.md)') && completeDocs.includes(markdown.trim()), url)
+  for (const [img] of html.matchAll(/<img\b[^>]*>/g)) {
+    assert.match(img, / width="[1-9]\d*"/, url)
+    assert.match(img, / height="[1-9]\d*"/, url)
+  }
   for (const [, src] of html.matchAll(/<(?:img|script)[^>]* src="(\/[^"]+)"/g)) reference(src, '/' + name)
   for (const [, link] of html.matchAll(/href="(\/docs[^"#]*)"/g)) {
     if (!documentation.includes(site + link)) reference(link, '/' + name)

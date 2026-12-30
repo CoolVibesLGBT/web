@@ -1,16 +1,9 @@
 const menu = document.querySelector('.menu')
 const languages = document.querySelector('.lang')
-const mobile = window.matchMedia('(max-width: 48rem)')
-const search = document.querySelector('.search')
-const input = search.querySelector('input')
+const input = document.querySelector('.search input')
 const results = document.getElementById('results')
 const pages = document.getElementById('pages')
 
-function fitMenu() {
-  menu.open = !mobile.matches
-}
-fitMenu()
-mobile.addEventListener('change', fitMenu)
 document.addEventListener('click', event => {
   if (!languages.contains(event.target)) languages.open = false
 })
@@ -19,7 +12,7 @@ document.addEventListener('keydown', event => {
   if (languages.open) {
     languages.open = false
     languages.querySelector('summary').focus()
-  } else if (mobile.matches && menu.open && !input.value) {
+  } else if (menu.open && menu.offsetWidth && !input.value) {
     menu.open = false
     menu.querySelector('summary').focus()
   }
@@ -46,10 +39,10 @@ function filterPages(entries) {
 }
 fetch('/docs/search.json').then(response => response.json()).then(data => {
   const entries = data.map(({ name, url, body }) => ({ title: normalize(name), text: normalize(name + ' ' + body), name, url }))
-  search.hidden = false
+  input.disabled = false
   input.addEventListener('input', () => filterPages(entries))
   input.addEventListener('keydown', event => {
     if (event.key === 'Enter') results.querySelector('a')?.click()
   })
   filterPages(entries)
-}).catch(() => { search.hidden = true })
+}).catch(() => { input.disabled = true })
