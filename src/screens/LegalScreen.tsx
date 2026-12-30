@@ -1,9 +1,8 @@
-import { PROJECT_GUIDES_URL } from '@/constants/constants'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, Link } from '@/router'
 import { useAuth } from '@/contexts/AuthContext'
-import { localLink } from '@/seo/publicLocales'
+import { documentationUrl, localLink } from '@/seo/publicLocales'
 import { useSEO } from '@/hooks/useSEO'
 import LegalIllustration from '@/features/legal/LegalIllustration'
 import PublicHeader from '@/features/landing/PublicHeader'
@@ -304,7 +303,7 @@ export default function LegalScreen({ path }: { path: string }) {
           © {new Date().getFullYear()} {t('copyright')}
         </p>
         <Link to="/">{t('home')}</Link>
-        <a href={PROJECT_GUIDES_URL}>{landing('documentation')}</a>
+        <a href={documentationUrl(language)}>{landing('documentation')}</a>
         <Link to="/team">{organization['/team'].title}</Link>
         <Link to="/imprint">{organization['/imprint'].title}</Link>
         <Link to="/contact">{t('places.contact', { ns: 'common' })}</Link>

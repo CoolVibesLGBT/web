@@ -41,6 +41,10 @@ assert.equal(product.documentation.summary, site + '/llms.txt')
 assert.equal(product.documentation.complete_product_guide, site + '/llms-full.txt')
 assert.deepEqual(product.public_pages.slice().sort(), publicPaths.map(route => site + route).sort())
 const editions = product.regional_editions
+const gitbook = product.documentation.project_guides
+assert.equal(product.documentation.gitbook_index, gitbook + '/llms.txt')
+assert.equal(product.documentation.gitbook_full, gitbook + '/llms-full.txt')
+const bookPage = item => item.code === 'en' ? gitbook : gitbook + '/languages/readme.' + item.code
 assert.deepEqual(editions.map(item => item.code).sort(), product.locale_codes.slice().sort())
 const expected = new Set()
 const paths = publicPaths.map(route => editions.map(item => route === '/' ? item.home : item.home.replace(/\/$/, '') + route))
@@ -66,6 +70,8 @@ for (const urls of paths) {
     const schema = JSON.parse(html.match(/<script id="cv-page-schema"[^>]*>([^<]+)<\/script>/)?.[1] || '{}')
     assert.equal(schema.inLanguage, language, url)
     assert.equal(schema.url, url)
+    const edition = editions.find(item => item.hreflang === language)
+    assert.ok(html.includes('href="' + bookPage(edition) + '"'), 'Missing GitBook link on ' + url)
     const alternate = [...html.matchAll(/rel="alternate" hreflang="([^"]+)" href="([^"]+)"/gi)].map(match => match.slice(1))
     assert.deepEqual(alternate.sort(), [...versions, ['x-default', urls[0]]].sort(), 'Incorrect alternatives on ' + url)
     assert.doesNotMatch(html, /(?:invite_token|\/invite\/|member_ids|<h1><\/h1>|content="undefined")/i)
@@ -76,7 +82,7 @@ assert.deepEqual(locations.sort(), [...expected].sort())
 for (const item of editions) {
   const markdown = inspect(item.guide.slice(site.length + 1))
   assert.ok(markdown.startsWith('# CoolVibes · ' + item.hreflang))
-  for (const url of [item.home, item.groups, item.places]) assert.ok(markdown.includes('(' + url + ')'), item.guide)
+  for (const url of [item.home, item.groups, item.places, bookPage(item)]) assert.ok(markdown.includes('(' + url + ')'), item.guide)
   assert.doesNotMatch(markdown, /\bundefined\b|<html\b/)
 }
 for (const { title, id, url } of product.guide_sections) {

@@ -1,5 +1,9 @@
 # Web interface design record
 
+## Documentation links — 2026-12-30
+
+The existing documentation links use [CoolVibes Documentation](https://ersan-yakit.gitbook.io/coolvibes) and the localized GitBook overview for each supported language. Published language overviews link back to their corresponding places, group discovery and contact pages. The build checks language destinations in generated HTML and Markdown. The documentation check validates the return links in the Git Sync source. These are link checks only.
+
 ## Regional discovery and public groups — 2026-12-30
 
 The [public route list](../src/seo/publicLocales.ts) selects language editions for landing, legal, organization, brand, venue and group pages. The [build plugin](../scripts/public-pages.tsx) emits the corresponding HTML, alternate links, page schema, sitemap and localized Markdown. The public catalog uses [curated city examples](../src/seo/cities.json) and [official country group copy](../scripts/country-groups.json) checked against the public Core directory on 2026-12-30. Recheck the public usernames, visibility and official translations against Core before refreshing these snapshots. Actual group participation and venue opening status can change.

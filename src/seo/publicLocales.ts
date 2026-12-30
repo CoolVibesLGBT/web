@@ -6,6 +6,13 @@ import groupRegions from './groupRegions.json'
 export type City = typeof cities[number]
 export type Locale = typeof SUPPORTED_LOCALES[number]
 export const english = SUPPORTED_LOCALES.find(locale => locale.lang === 'en')!
+export function documentationUrl(lang: string) {
+  const root = 'https://ersan-yakit.gitbook.io/coolvibes'
+  return lang !== 'en' && SUPPORTED_LOCALES.some(item => item.lang === lang)
+    ? root + '/languages/readme.' + lang
+    : root
+}
+
 export const plainPaths = ['/', '/places', '/discover/groups', '/team', '/imprint', '/contact', '/brandkit', '/legal',
   '/legal/privacy', '/legal/terms', '/legal/cookies', '/legal/guidelines',
   '/legal/accessibility', '/legal/about', '/legal/help', '/legal/conduct']

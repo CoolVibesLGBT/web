@@ -1,4 +1,12 @@
 {
+  "gitBookReview": {
+    "date": "2026-12-30",
+    "routes": ["/", "/lang/:locale", "/legal", "/contact", "/team", "/imprint", "/brandkit"],
+    "scope": ["Documentation links to the published overview in the active language", "Localized links back to places, groups and contact from GitBook"],
+    "assets": ["Existing translated text links and GitBook overviews"],
+    "verification": ["scripts/check-built-assets.mjs", "scripts/check-documentation.mjs"],
+    "limits": "Link and publication checks. No visual or physical device certification."
+  },
   "regionalDiscoveryReview": {
     "date": "2026-12-30",
     "routes": ["/lang/:locale", "/lang/:locale/:publicPage", "/places", "/places/in/:city", "/discover/groups", "/messages/groups", "/group/:username", "/invite/:token"],

@@ -4,6 +4,14 @@
 
 CoolVibes connects social publishing, friendship and dating for LGBTIQA+ adults and respectful allies. The web app contains both public discovery/brand pages and authenticated community workflows.
 
+## Explore without signing in
+
+Open [Places](https://coolvibes.gay/places) or a city page such as [İstanbul](https://coolvibes.gay/places/in/istanbul) to browse public venue information. City pages start at a fixed area without requesting your location.
+
+[Discover groups](https://coolvibes.gay/discover/groups) lists public conversations. The [Türkiye preview](https://coolvibes.gay/group/group_tr) shows its title and description. Guests see blurred pictures. Choose Join to sign in or register. Reading messages requires access to the conversation. Keep private invitation links confidential.
+
+Use [Contact](https://coolvibes.gay/contact) to choose a support topic. After signing in, review the destination account and send your message when ready.
+
 ## Share and participate
 
 The feed and post detail use the shared post renderer. The frontend includes text and media posts, replies, reactions, bookmarks, polls, event composition and event responses. Media galleries and confirmations escape feed containment. Long collections retain pagination and virtualization. Data availability and authorization are decided by the backend.
@@ -37,6 +45,9 @@ Appearance settings provide system/light/dark variants, accents, message sizing,
 | `/legal` and `/legal/*` | Legal, community, accessibility and help pages |
 | `/pride`, `/home` | Community feed |
 | `/search`, `/nearby`, `/match` | Discovery and dating |
+| `/discover/groups` and `/group/<username>` | Public directory and group previews |
+| `/places/in/<city>` | City guides and maps |
+| `/lang/<locale>` | Localized public pages |
 | `/messages` | Private and group conversations |
 | `/profile`, `/<username>` | Own or member profile, subject to visibility rules |
 | `/places`, `/places/<id>` | Place discovery and details |

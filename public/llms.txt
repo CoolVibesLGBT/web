@@ -102,4 +102,7 @@ A guest can browse the place directory and public group previews. Group images a
 
 - [Core OpenAPI](https://api.coolvibes.gay/docs/openapi.json) — Current public transport and action schemas. Published interfaces remain subject to service permissions.
 - [Translated profile catalog](https://raw.githubusercontent.com/CoolVibesLGBT/.github/HEAD/docs/profile-catalog.json) — Source labels and selection metadata. No member choices.
-- [Project documentation](https://github.com/CoolVibesLGBT/web/blob/main/SUMMARY.md) — Client architecture, localization, build and contribution guidance.
+- [CoolVibes Documentation](https://ersan-yakit.gitbook.io/coolvibes) — Published guides to the product, architecture, localization and contribution process.
+- [GitBook page index](https://ersan-yakit.gitbook.io/coolvibes/llms.txt) — Individual guides and 23 language overviews.
+- [GitBook documentation in one file](https://ersan-yakit.gitbook.io/coolvibes/llms-full.txt) — The entire documentation site, including setup and testing.
+- [GitBook documentation MCP](https://ersan-yakit.gitbook.io/coolvibes/~gitbook/mcp) — Search published documentation. This service is separate from CoolVibes Core.

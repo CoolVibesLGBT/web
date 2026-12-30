@@ -2,11 +2,11 @@
   <img src="public/images/brand/dott-v3/wordmark.png" alt="CoolVibes" width="420">
 </p>
 
-# CoolVibes Web - Opensource LGBTIQA+ Social Network 
+# CoolVibes Web — Open-source LGBTIQA+ social network
 
 **Your colors. Your people.** A multilingual social and dating web application for the LGBTIQA+ community and respectful allies, aged 18 and over.
 
-[Website](https://coolvibes.gay) · [Brandkit](https://coolvibes.gay/brandkit) · [Documentation contents](SUMMARY.md) · [Getting started](docs/guide/getting-started.md) · [Issues](https://github.com/CoolVibesLGBT/web/issues) · [Download for VS Code](https://marketplace.visualstudio.com/items?itemName=CoolVibes.coolvibes-vscode-extension)
+[Website](https://coolvibes.gay) · [Brandkit](https://coolvibes.gay/brandkit) · [Documentation](https://ersan-yakit.gitbook.io/coolvibes) · [Getting started](docs/guide/getting-started.md) · [Issues](https://github.com/CoolVibesLGBT/web/issues) · [Download for VS Code](https://marketplace.visualstudio.com/items?itemName=CoolVibes.coolvibes-vscode-extension)
 
 ![CoolVibes English hero — an illustrated queer community in New York](docs/assets/heroes/en.jpg)
 
@@ -154,9 +154,9 @@ Keep changes focused, use the `@/` import alias for new shared imports, preserve
 
 ## GitBook and GitHub
 
-This README is the English landing page for both GitHub and a GitBook Git Sync space. [gitbook-docs.yaml](gitbook-docs.yaml) defines the site structure and maps CoolVibes Documentation to the repository root. [SUMMARY.md](SUMMARY.md) provides page navigation; [.gitbook.yaml](.gitbook.yaml) declares the space's root and entry files. In GitBook's Content mapping screen, choose `gitbook-docs.yaml` with the repository root as the Project directory. Translated overviews are ordinary Markdown pages with relative image links, so they remain usable in the repository too.
+[CoolVibes Documentation](https://ersan-yakit.gitbook.io/coolvibes) publishes this overview, seven guides and 22 translated introductions from the `main` branch. The [navigation file](SUMMARY.md) lists the published pages. See [GitBook publishing](docs/guide/gitbook.md) for the mapping and maintenance steps.
 
-The files are **ready to import**; this change does not create or publish an external GitBook site. [GitBook setup](docs/guide/gitbook.md).
+For AI clients, the [project documentation index](https://ersan-yakit.gitbook.io/coolvibes/llms.txt) covers the published guides. The [product reference](https://coolvibes.gay/llms.txt) covers features, access rules, groups, places and supported clients. [Product JSON](https://coolvibes.gay/product.json) provides structured links.
 
 ## Privacy, licensing and attribution
 

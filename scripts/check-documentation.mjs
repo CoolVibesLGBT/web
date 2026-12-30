@@ -30,6 +30,13 @@ for (const locale of locales) {
   assert(read(doc).includes(`assets/heroes/${locale}.jpg`), `${doc} uses incorrect hero`)
   assert(summary.includes(`](${doc})`), `${doc} missing from GitBook`)
 }
+for (const edition of json('public/product.json').regional_editions) {
+  if (edition.code === 'en') continue
+  const overview = read('docs/readme/README.' + edition.code + '.md')
+  for (const href of [edition.home, edition.places, edition.groups, edition.home + '/contact']) {
+    assert(overview.includes('](' + href + ')'), 'Missing localized link to ' + href)
+  }
+}
 const flatten = (value, prefix = '') => Object.fromEntries(Object.entries(value).flatMap(([key, item]) => typeof item === 'object' && item !== null ? Object.entries(flatten(item, prefix + key + '.')) : [[prefix + key, item]]))
 const tokens = value => [...String(value).matchAll(/\{\{([^}]+)\}\}/g)].map(m => m[1]).sort()
 for (const ns of ['common', 'landing', 'legal', 'auth']) {

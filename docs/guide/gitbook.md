@@ -2,7 +2,14 @@
 
 [Download CoolVibes for VS Code](https://marketplace.visualstudio.com/items?itemName=CoolVibes.coolvibes-vscode-extension)
 
-This repository is prepared for **one GitBook Git Sync space** with an English overview, detailed guides and a language section containing all 23 localized overviews. It also remains readable directly on GitHub.
+[CoolVibes Documentation](https://ersan-yakit.gitbook.io/coolvibes) is public. Git Sync reads the `main` branch of [CoolVibesLGBT/web](https://github.com/CoolVibesLGBT/web). One space contains the English overview, seven guides and 22 translated introductions.
+
+## Public resources
+
+- [Documentation sitemap](https://ersan-yakit.gitbook.io/coolvibes/sitemap.xml) lists the published pages.
+- [GitBook index](https://ersan-yakit.gitbook.io/coolvibes/llms.txt) links to the Markdown pages. [Full documentation](https://ersan-yakit.gitbook.io/coolvibes/llms-full.txt) combines them for readers that prefer one file.
+- [Documentation MCP](https://ersan-yakit.gitbook.io/coolvibes/~gitbook/mcp) provides access to published documentation. It is separate from the Core service.
+- [Product reference](https://coolvibes.gay/llms.txt) explains feature availability, access rules and public group previews. [Product JSON](https://coolvibes.gay/product.json) includes regional links and machine-readable metadata.
 
 ## Configuration
 
@@ -37,17 +44,14 @@ structure:
 
 `SUMMARY.md` explicitly selects the pages to import, avoiding an automatically generated navigation tree containing internal audit JSON or unrelated source files. Images and links use repository-relative paths. Language hero images are JPEG exports for dependable documentation rendering; the app continues using AVIF.
 
-This follows [GitBook's official Git Sync content configuration](https://gitbook.com/docs/docs-as-code/git-sync/content-configuration). The configuration prepares content; it does not connect an account or publish a site.
+This follows [GitBook's official Git Sync content configuration](https://gitbook.com/docs/docs-as-code/git-sync/content-configuration).
 
-## Import
+## Verify publication
 
-1. Ensure `gitbook-docs.yaml`, `.gitbook.yaml`, `README.md`, `SUMMARY.md` and their linked documentation/assets are committed and pushed to the branch you select in GitBook.
-2. Connect the site's Git Sync to `CoolVibesLGBT/web` and that branch. Set **Project directory** to the repository root (blank, or `./` if the UI requests a value).
-3. Under **Content mapping → Site structure**, select **`gitbook-docs.yaml`**. The declared space maps to **`./`**, not `./docs`; the README and SUMMARY are in the repository root.
-4. For the initial import, sync **GitHub → GitBook**. Review the overview, guides, language navigation and images in GitBook preview.
-5. Choose visibility, domain and publishing settings in GitBook when ready.
-
-No GitBook workspace, credentials or destination was supplied for this task, so no external publication has been performed. Dedicated translated GitBook spaces are a separate site configuration choice; this version provides explicit language pages in a single space.
+1. Run `node scripts/check-documentation.mjs` before pushing documentation changes.
+2. After the GitBook sync check on `main` completes, open the changed page in a browser without signing in.
+3. Check the published navigation, language links and image paths. Compare the [page sitemap](https://ersan-yakit.gitbook.io/coolvibes/sitemap-pages.xml) with `SUMMARY.md`.
+4. If the public URL changes, update `documentationUrl` in `src/seo/publicLocales.ts` and the links in the web product guides.
 
 ## Updating content
 

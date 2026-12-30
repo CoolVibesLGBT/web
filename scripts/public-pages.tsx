@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 import type Landing from '../src/locales/en/landing.json'
 import type Legal from '../src/locales/en/legal.json'
 import type Common from '../src/locales/en/common.json'
-import { alternates, cityCopy, cityPath, localePath, pageSchema, variants, type Locale } from '../src/seo/publicLocales'
+import { alternates, cityCopy, cityPath, documentationUrl, localePath, pageSchema, variants, type Locale } from '../src/seo/publicLocales'
 import cities from '../src/seo/cities.json'
 import countryGroups from './country-groups.json'
 import { guideFiles } from './product-guides'
@@ -163,6 +163,7 @@ function renderPage(shell: string, path: string, locale: Locale, copy: ReturnTyp
       <a href="/imprint">{legal.organization.imprint}</a>
       <a href="/contact">{common.places.contact}</a>
       <a href="/brandkit">{landing.brandkit.title}</a>
+      <a href={documentationUrl(locale.lang)}>{landing.documentation}</a>
     </nav>
   </main>).replace(/href="(\/[^"#]*)(#[^"]*)?"/g, (_, base, hash) =>
     'href="' + (pages[base] ? localePath(base, locale) : base) + (hash || '') + '"')
@@ -189,6 +190,7 @@ function regionalGuide(locale: Locale, { pages, landing, legal, common }: Return
     '## ' + common.places.contact,
     ...Object.entries(contactTopics).map(([key, handle]) => '- ' + legal.pages[key as keyof typeof legal.pages].title + ' → @' + handle),
     '## ' + landing.documentation,
+    '[CoolVibes Documentation](' + documentationUrl(locale.lang) + ')',
     '[' + common.messages.discover_groups + '](https://coolvibes.gay/llms/country-groups.md)',
     links.join('\n'), '',
   ].join('\n\n')

@@ -2,11 +2,12 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Heart, MessageCircle, Phone, MapPin } from 'lucide-react';
+import { documentationUrl } from '@/seo/publicLocales';
 import { useTheme } from '../../contexts/ThemeContext';
-import { DEFAULT_APP_MOTTO, DEFAULT_APP_NAME, PROJECT_GUIDES_URL } from '@/constants/constants';
+import { DEFAULT_APP_MOTTO, DEFAULT_APP_NAME } from '@/constants/constants';
 
 const Footer: React.FC = () => {
-  const { t } = useTranslation('landing');
+  const { t, i18n } = useTranslation('landing');
   const currentYear = new Date().getFullYear();
   const { theme } = useTheme();
 
@@ -30,7 +31,7 @@ const Footer: React.FC = () => {
       { name: 'Accessibility', href: '/legal/accessibility' },
     ],
     resources: [
-      { name: t('documentation'), href: PROJECT_GUIDES_URL },
+      { name: t('documentation'), href: documentationUrl(i18n.language) },
       { name: 'Events', href: '#' },
       { name: 'Communities', href: '#' },
       { name: 'Professional Network', href: '#' },

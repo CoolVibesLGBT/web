@@ -1,4 +1,3 @@
-import { PROJECT_GUIDES_URL } from '@/constants/constants'
 import { usePublicMetrics } from '@/hooks/usePublicMetrics'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { Link, useNavigate } from '@/router'
+import { documentationUrl } from '@/seo/publicLocales'
 import { useSEO } from '@/hooks/useSEO'
 import LanguageSelector, {
   getLanguageFlagDisplay,
@@ -387,7 +387,7 @@ export default function LandingPage() {
             <p>{t('footer_motto')}</p>
           </div>
           <nav aria-label={t('footer_nav')}>
-            <a href={PROJECT_GUIDES_URL}>{t('documentation')}</a>
+            <a href={documentationUrl(languageCode)}>{t('documentation')}</a>
             <Link to="/about">{t('pages.about.title', { ns: 'legal' })}</Link>
             <Link to="/team">{t('organization.team', { ns: 'legal' })}</Link>
             <Link to="/discover/groups">{t('messages.discover_groups', { ns: 'common' })}</Link>
