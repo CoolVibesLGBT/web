@@ -1,5 +1,13 @@
 # Web interface design record
 
+## Profile and post visibility — 2026-12-30
+
+The post composer uses the profile setting as its default. A public account can choose everyone, community members, friends, followers, mutual follows or only the author. Restricted accounts can keep their profile limit or choose the author alone. Unknown settings default to the author alone. Selecting a place resets the audience to the author. Opening location search no longer asks the browser for a position. The current-location button remains available.
+
+The [privacy checks](../scripts/ui/privacy.mjs) use intercepted requests on localhost. They verify the available options and submitted audience for five profile settings at 320, 390, 820 and 1440 CSS pixels across Turkish, English and Arabic, including dark mode and enlarged RTL text. At 320px the fixture saves the friends setting, reopens the composer, searches for a place and checks the submitted coordinates and audience. At 390px it checks that an older public post on a private profile has no share button or public preview and its image loads with authentication. Guest, following, editor, public post and chat media fixtures are separate checks.
+
+The API must enforce both the current profile setting and the stored audience. The companion Core repository tests use a separate local PostgreSQL database. The browser fixtures do not exercise deployed services, physical devices or actual GPS. No screenshots were captured.
+
 ## Writing, publishing and reading articles — 2026-12-30
 
 The editor, feed and biography use the same Lexical text classes. Changes to case, underline and strikethrough now appear in the document. In a preview, tapping a concealed link reveals its text first. Enter and Space also reveal text. The editor keeps it readable while composing. Wide tables scroll inside the article. On a touch viewport the composer and biography editor do not take focus on entry.

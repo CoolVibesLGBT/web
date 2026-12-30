@@ -2,7 +2,7 @@ import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
 import { Sheet } from '@/components/ui/Interface';
 import { useState, useEffect, useCallback, useMemo, startTransition } from 'react';
-import { ChevronRight, MapPinPlus, Globe, RefreshCw } from 'lucide-react';
+import { ChevronRight, MapPinPlus, RefreshCw } from 'lucide-react';
 import CheckInTagPicker from '@/features/checkin/CheckInTagPicker';
 import { useNavigate, useLocation } from '@/router';
 import { useTranslation } from 'react-i18next';
@@ -256,9 +256,6 @@ function AccountCheckIns() {
                     onClose={handleCloseCreate}
                     title={t('app.nav.checkin')}
                     className="cv-panel-sheet cv-checkin-selector-sheet"
-                    headerActions={<span className="cv-checkin-audience" title={t('create_post.audience_public_desc')}>
-                        <Globe aria-hidden="true" />{t('create_post.audience_public_label')}
-                    </span>}
                 >
                     <CreatePost
                         postKind="checkin"

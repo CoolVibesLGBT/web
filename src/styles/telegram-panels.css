@@ -189,9 +189,12 @@
   padding: .35rem var(--checkin-pad); gap: .47rem;
 }
 .cv-checkin-selector-sheet > .cv-sheet-header h2 { font-size: 1.059rem; font-weight: 600; text-align: center; }
-.cv-checkin-audience { display: flex; justify-self: end; gap: .3rem; align-items: center; color: var(--cv-neutral-2); font-size: .823rem; overflow-wrap: anywhere; }
-.cv-checkin-audience svg { flex: none; width: .941rem; height: .941rem; }
 .cv-checkin-selector-sheet > .cv-sheet-body { flex: 1; padding: 0; gap: 0; }
+.cv-post-audience { display: flex; align-items: center; gap: .47rem; min-width: 0; min-height: 44px; padding-inline: 1rem; color: var(--cv-neutral-2); font-size: .88rem; }
+.cv-post-audience svg { flex: none; width: 1.06rem; height: 1.06rem; }
+.cv-post-audience select { min-height: 44px; min-width: 0; flex: 1; background-color: transparent; color: inherit; font: inherit; cursor: pointer; }
+.cv-post-audience select:disabled { opacity: 1; cursor: default; }
+.cv-post-audience option { background: var(--cv-popup-surface); color: var(--cv-neutral-1); }
 .cv-create-post-integrated { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; background: var(--cv-popup-background); }
 .cv-checkin-choices { position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding-inline: var(--checkin-pad); }
 .cv-checkin-place { display: flex; align-items: center; flex-wrap: wrap; border-radius: 18px; background: var(--cv-composer-fill); }

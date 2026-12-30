@@ -1,3 +1,4 @@
+import { PostImage } from '@/features/media/PostMedia';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
@@ -8,6 +9,7 @@ export interface PostGalleryImage {
   id: string;
   src: string;
   previewSrc: string | null;
+  restricted?: boolean;
 }
 
 function GalleryPhoto({ image, label }: { image: PostGalleryImage; label: string }) {
@@ -19,11 +21,11 @@ function GalleryPhoto({ image, label }: { image: PostGalleryImage; label: string
   return (
     <div className="cv-post-gallery-stage" aria-busy={status === 'loading'}>
       {preview && status !== 'loaded' && (
-        <img src={preview} alt={status === 'failed' ? label : ''} decoding="async" draggable={false}
+        <PostImage restricted={image.restricted} onFailure={() => setPreviewFailed(true)} src={preview} alt={status === 'failed' ? label : ''} decoding="async" draggable={false}
           onError={() => setPreviewFailed(true)} />
       )}
       {status !== 'failed' && (
-        <img src={image.src} alt={label} decoding="async" fetchPriority="high" draggable={false}
+        <PostImage restricted={image.restricted} onFailure={() => setStatus('failed')} src={image.src} alt={label} decoding="async" fetchPriority="high" draggable={false}
           data-loading={preview && status === 'loading' ? true : undefined}
           onLoad={() => setStatus('loaded')} onError={() => setStatus('failed')} />
       )}

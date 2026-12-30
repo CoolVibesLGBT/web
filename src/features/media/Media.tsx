@@ -1,5 +1,5 @@
 import React from 'react';
-import VideoPlayer from './VideoPlayer';
+import { PostImage, PostVideo } from './PostMedia';
 import { getSafeImageURL } from '../../helpers/helpers';
 
 interface MediaProps {
@@ -38,13 +38,13 @@ const Media: React.FC<MediaProps> = ({ media }) => {
       className={`break-inside-avoid mb-2 sm:mb-3 rounded-lg overflow-hidden cursor-pointer group`}
     >
       {isVideo ? (
-        <VideoPlayer 
+        <PostVideo restricted
           src={media.file.url}
           className="w-full h-auto"
         />
       ) : (
         <div className="relative">
-          <img
+          <PostImage restricted
             src={imageUrl}
             alt=""
             className="w-full h-auto rounded-lg"

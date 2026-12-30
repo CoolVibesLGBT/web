@@ -1,4 +1,12 @@
 {
+  "privacyReview": {
+    "date": "2026-12-30",
+    "routes": ["/profile?edit=1", "/:username", "/?compose=post", "/checkin", "/:username/status/:postId"],
+    "scope": ["Profile audience and post defaults", "Narrower post audience", "Explicit location selection", "Restricted post metadata and media"],
+    "assets": ["Existing Lucide Globe, Users and Lock icons", "Native select", "Existing locale labels and Roboto fonts"],
+    "verification": ["scripts/ui/privacy.mjs", "scripts/ui/profile.mjs", "scripts/ui/profile-tabs.mjs", "scripts/ui/photos.mjs", "scripts/ui/profile-follow.mjs", "scripts/ui/profile-guest.mjs", "scripts/ui/article.mjs", "scripts/ui/posts.mjs", "scripts/ui/bio.mjs", "scripts/ui/protected-chat-media.mjs"],
+    "limits": "Local Chromium with intercepted requests. Check-in selection verified at 320px and restricted attachment loading at 390px. No production accounts, physical devices, live coordinates, real uploads or screenshots."
+  },
   "articleReview": {
     "date": "2026-12-30",
     "routes": ["/?compose=post", "/?tab=flows", "/:username/status/:postId", "/profile", "/profile?edit=1", "/:username", "/places/:publicId"],

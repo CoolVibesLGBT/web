@@ -6,8 +6,6 @@
 .cv-article-trailing { display: flex; justify-content: flex-end; gap: .35rem; }
 .cv-article-title { min-width: 0; text-align: center; }
 .cv-article-title h2 { overflow: hidden; color: var(--cv-neutral-1); font-size: 1rem; line-height: 1.3; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.cv-article-title p { display: flex; align-items: center; justify-content: center; gap: .25rem; color: var(--cv-neutral-2); font-size: .765rem; line-height: 1.3; }
-.cv-article-title p svg { flex: none; width: .765rem; height: .765rem; }
 .cv-article-round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--cv-composer-fill); color: var(--cv-neutral-1); }
 .cv-article-round svg { width: 28px; height: 28px; }
 .cv-article-round svg.lucide { width: 19px; height: 19px; }
@@ -39,7 +37,6 @@
 .cv-article.is-embedded > .cv-article-header { grid-template-columns: minmax(0, 1fr) auto; }
 .cv-article.is-embedded .cv-article-leading { display: none; }
 .cv-article.is-embedded .cv-article-title { padding-inline-start: .294rem; text-align: start; }
-.cv-article.is-embedded .cv-article-title p { justify-content: flex-start; }
 .cv-article.is-embedded > .cv-composer-scroll { overflow: visible; }
 
 /* The profile biography uses the same surface and text tools inside a form. */

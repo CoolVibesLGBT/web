@@ -1,3 +1,5 @@
+import { useAuth } from '@/contexts/AuthContext';
+import { postAudiences, profilePrivacy, type PostAudience } from './audience';
 import { articleTextTheme } from '@/features/editor/Lexical/articleText';
 import { GroupedSection, ListRow, Sheet } from '@/components/ui/Interface';
 import { EmojiNode } from '@/features/editor/Lexical/nodes/EmojiNode';
@@ -190,7 +192,9 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [selectedVideos, setSelectedVideos] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
-  const [audience] = useState<'public' | 'community' | 'private'>('public');
+  const { user } = useAuth();
+  const privacy = profilePrivacy(user?.privacy_level);
+  const [selection, setSelection] = useState<PostAudience | null>(null);
   const [polls, setPolls] = useState<PollDraft[]>([]);
   const [isPollActive, setIsPollActive] = useState(false);
   const [isEventActive, setIsEventActive] = useState(false);
@@ -214,7 +218,15 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const isCheckIn = postKind === 'checkin';
   const [showFormatting, setShowFormatting] = useState(false);
   const [, setCharCount] = useState(0);
-  const [location, setLocation] = useState<{ address: string; lat: number; lng: number } | null>(null);
+  const [location, setLocationValue] = useState<{ address: string; lat: number; lng: number } | null>(null);
+  // Attaching a new point requires a fresh decision to share it beyond the owner.
+  const setLocation = React.useCallback((point: typeof location) => {
+    if (point) setSelection('private');
+    setLocationValue(point);
+  }, []);
+  const allowedAudiences = postAudiences(privacy);
+  const audience = selection === null ? (isCheckIn || location ? 'private' : privacy)
+    : allowedAudiences.includes(selection) ? selection : 'private';
   const [locationQuery, setLocationQuery] = useState('');
   const [locationResults, setLocationResults] = useState<NominatimPlace[]>([]);
   const [isLocationSearching, setIsLocationSearching] = useState(false);
@@ -224,8 +236,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
   const [nearbyError, setNearbyError] = useState(false);
   const [pickerPreviewCoords, setPickerPreviewCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [pickerPreviewLabel, setPickerPreviewLabel] = useState<string | null>(null);
-  const [isPreviewLocating, setIsPreviewLocating] = useState(false);
-  const [didRequestPreview, setDidRequestPreview] = useState(false);
   const [pollErrors, setPollErrors] = useState<Record<string, string>>({});
   // Single emoji/sticker/GIF panel (one button, tabbed inside — matches the chat composer).
   const [emojiPanelTab, setEmojiPanelTab] = useState<'emoji' | 'stickers' | 'gifs' | null>(null);
@@ -404,8 +414,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
       setIsNearbyLoading(false);
       setPickerPreviewCoords(null);
       setPickerPreviewLabel(null);
-      setIsPreviewLocating(false);
-      setDidRequestPreview(false);
     }
   }, [isLocationPickerOpen]);
 
@@ -666,7 +674,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
       content: JSON.stringify(contentJSON),
       images: selectedImages,
       videos: selectedVideos,
-      audience: audience,
+      audience,
       ...(postTitle && postTitle.trim().length > 0 ? { title: postTitle.trim() } : {}),
       ...(isEventActive ? { kind: 'event' } : postKind ? { kind: postKind } : {}),
       ...(parentPostId && { parentPostId }),
@@ -769,6 +777,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
       setPolls([]);
       setPollErrors({});
       setCharCount(0);
+      setSelection(null);
       setLocation(null);
 
       // Clear editor content
@@ -1005,43 +1014,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
     setPickerPreviewCoords({ lat: location.lat, lng: location.lng });
     setPickerPreviewLabel(location.address);
   }, [location]);
-
-  useEffect(() => {
-    if (!isLocationPickerOpen) return;
-    if (location || hasLocationQuery || locationResults.length > 0 || pickerPreviewCoords) return;
-    if (isPreviewLocating || didRequestPreview) return;
-    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
-
-    setDidRequestPreview(true);
-    setIsPreviewLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setPickerPreviewCoords({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-        setPickerPreviewLabel(tp('location_preview_current', 'Your location'));
-        setIsPreviewLocating(false);
-      },
-      () => {
-        setIsPreviewLocating(false);
-      },
-      {
-        enableHighAccuracy: false,
-        timeout: 8000,
-        maximumAge: 300000,
-      }
-    );
-  }, [
-    isLocationPickerOpen,
-    location,
-    hasLocationQuery,
-    locationResults.length,
-    pickerPreviewCoords,
-    isPreviewLocating,
-    didRequestPreview,
-    tp
-  ]);
 
   // Poll helper functions
   const addPoll = () => {
@@ -1483,11 +1455,25 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
 
 
-  const audienceOptions = [
-    { value: 'public', icon: Globe, label: tp('audience_public_label', 'Everyone'), description: tp('audience_public_desc', 'Anyone can see this post') },
-    { value: 'community', icon: Users, label: tp('audience_community_label', 'Community'), description: tp('audience_community_desc', 'Only community members can see this post') },
-    { value: 'private', icon: Lock, label: tp('audience_private_label', 'Private'), description: tp('audience_private_desc', 'Only you can see this post') },
-  ];
+  const audienceLabels: Record<PostAudience, string> = {
+    public: tp('audience_public_label', 'Everyone'),
+    community: tp('audience_community_label', 'Community'),
+    friends_only: t('profile.privacy_friends_only'),
+    followers_only: t('profile.privacy_followers_only'),
+    mutuals_only: t('profile.privacy_mutuals_only'),
+    private: tp('audience_private_label', 'Private'),
+  };
+  const AudienceIcon = audience === 'private' ? Lock : audience === 'public' ? Globe : Users;
+  const audiencePicker = (
+    <label className="cv-post-audience">
+      <AudienceIcon aria-hidden="true" />
+      <select aria-label={t('profile.privacy_level')} value={audience}
+        disabled={isSubmitting || allowedAudiences.length === 1}
+        onChange={event => setSelection(event.target.value as PostAudience)}>
+        {allowedAudiences.map(value => <option key={value} value={value}>{audienceLabels[value]}</option>)}
+      </select>
+    </label>
+  );
 
   // Event Kinds from context - show all without hardcoded categories
   const eventKinds = useMemo(() => {
@@ -1614,7 +1600,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
   // Forms that already have a title and a close action embed the editor without its own navigation.
   const isEmbedded = !isCheckIn && !canClose && !isFullScreen;
   const cannotSubmit = isSubmitting || (isCheckIn ? !location : !hasEditorContent && selectedImages.length === 0 && selectedVideos.length === 0 && polls.length === 0 && !isEventActive);
-  const audienceOption = audienceOptions.find(option => option.value === audience);
   const uploadStatus = uploadProgress === null ? null : uploadProgress < 100
     ? tp('uploading', 'Uploading {{progress}}%', { progress: uploadProgress })
     : tp('uploaded', 'Uploaded');
@@ -1633,9 +1618,6 @@ const CreatePost: React.FC<CreatePostProps> = ({
           </div>
           <div className="cv-article-title">
             <h2>{resolvedTitle}</h2>
-            {audienceOption && <p title={audienceOption.description}>
-              <audienceOption.icon aria-hidden="true" />{audienceOption.label}
-            </p>}
           </div>
           <div className="cv-article-trailing">
             {editorInstance && <ArticleHistory editor={editorInstance} disabled={isSubmitting} />}
@@ -1649,6 +1631,8 @@ const CreatePost: React.FC<CreatePostProps> = ({
           </div>
         </header>
       )}
+
+      {audiencePicker}
 
             {isCheckIn && (
               <div className="cv-checkin-choices">
@@ -2870,13 +2854,13 @@ const CreatePost: React.FC<CreatePostProps> = ({
                                     : 'bg-white text-gray-700'
                                     }`}
                                   >
-                                    {isPreviewLocating
+                                    {isGettingLocation
                                       ? <Loader2 className="w-5 h-5 animate-spin" />
                                       : <MapPin className="w-5 h-5" />
                                     }
                                   </div>
                                   <span>
-                                    {isPreviewLocating
+                                    {isGettingLocation
                                       ? tp('location_preview_loading', 'Finding your area...')
                                       : tp('location_preview_hint', 'Search to preview the map')}
                                   </span>

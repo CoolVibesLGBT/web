@@ -1,3 +1,4 @@
+import { PrivacyLevel, readPrivacyLevel } from '@/features/profile/privacy';
 import { validNewPassword } from '@/services/browserSession';
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
@@ -516,14 +517,6 @@ interface Media {
   created_at: string;
   updated_at: string;
   user: ProfileUser;
-}
-
-enum PrivacyLevel {
-  Public = "public",
-  FriendsOnly = "friends_only",
-  FollowersOnly = "followers_only",
-  MutualsOnly = "mutuals_only",
-  Private = "private",
 }
 
 interface BirthdatePickerProps {
@@ -1407,19 +1400,21 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
     return '';
   }, [user?.bio, user?.default_language, defaultLanguage]);
   // Link previews have no reveal control. Use the generic description for restricted or concealed bios.
-  const profileBioExcerpt = user?.privacy_level === PrivacyLevel.Public && !/background-color:\s*currentcolor/i.test(profileBioText)
+  const publicProfile = user?.privacy_level === PrivacyLevel.Public;
+  const profileBioExcerpt = publicProfile && !/background-color:\s*currentcolor/i.test(profileBioText)
     ? htmlToPlainText(profileBioText).slice(0, 150)
     : '';
   useSEO({
-    title: profileDisplayName ? `${profileDisplayName} (@${profileUsername})` : profileUsername ? `@${profileUsername}` : 'Profile',
-    description: profileBioExcerpt
+    noindex: !publicProfile,
+    title: !publicProfile ? t('app.nav.profile') : profileDisplayName ? `${profileDisplayName} (@${profileUsername})` : profileUsername ? `@${profileUsername}` : 'Profile',
+    description: !publicProfile ? t('profile.privacy_locked_title') : profileBioExcerpt
       ? `${profileDisplayName} on CoolVibes – ${profileBioExcerpt}`.trim()
       : `${profileDisplayName || profileUsername}'s profile on CoolVibes, the LGBTIQA+ social platform.`,
     canonical: profileUsername ? `/${profileUsername}` : '/profile',
     type: 'profile',
   });
   const profileJsonLd = React.useMemo(() => {
-    if (!profileUsername) return null;
+    if (!publicProfile || !profileUsername) return null;
     const profileUrl = `${SITE_URL}/${profileUsername}`;
     const avatarUrl = avatarSources(user, 'large')[0];
     const description = profileBioExcerpt
@@ -1434,7 +1429,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
       description,
       image: avatarUrl || undefined,
     };
-  }, [profileUsername, profileDisplayName, profileBioExcerpt, user?.public_id, user?.avatar]);
+  }, [publicProfile, profileUsername, profileDisplayName, profileBioExcerpt, user?.public_id, user?.avatar]);
   const [isSaving, setIsSaving] = useState(false);
   const [editFormData, setEditFormData] = useState<Partial<ProfileUser>>({});
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
@@ -1674,7 +1669,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
   );
 
   // Check if viewing own profile
-  const isOwnProfile = isAuthenticated && authUser && user && (authUser.username === user.username || authUser.id === user.id);
+  const isOwnProfile = Boolean(isAuthenticated && authUser && user &&
+    (authUser.public_id != null && user.public_id != null
+      ? String(authUser.public_id) === String(user.public_id)
+      : authUser.id != null && String(authUser.id) === String(user.id)));
   const openPhotoRequests = !!isOwnProfile && !inline && !isEmbed && location.pathname + location.search === photoRequestsRoute;
   useEffect(() => {
     if (!openPhotoRequests || loading) return;
@@ -1706,10 +1704,9 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
     }
   }, [closeProfileEditMode, inline, isEmbed, isEditMode, isEditRoute, isOwnProfile, user]);
   type PrivacyGateReason = 'login' | 'followers' | 'mutuals' | 'friends' | 'private' | null;
-  const viewedProfilePrivacyLevel = (user?.privacy_level as PrivacyLevel | undefined) ?? PrivacyLevel.Public;
+  const viewedProfilePrivacyLevel = readPrivacyLevel(user?.privacy_level) ?? PrivacyLevel.Private;
   const activePrivacyLevel =
-    (editFormData.privacy_level as PrivacyLevel | undefined) ??
-    viewedProfilePrivacyLevel;
+    readPrivacyLevel(editFormData.privacy_level) ?? readPrivacyLevel(user?.privacy_level);
 
   const viewerFollowsProfile = React.useMemo(() => {
     if (isOwnProfile) {
@@ -1770,6 +1767,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
 
       switch (viewedProfilePrivacyLevel) {
         case PrivacyLevel.Private:
+        default:
           return {
             canViewSensitiveProfileSections: false,
             gateReason: 'private' as PrivacyGateReason,
@@ -1790,7 +1788,6 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
             gateReason: isFriendConnection ? null : ('friends' as PrivacyGateReason),
           };
         case PrivacyLevel.Public:
-        default:
           return {
             canViewSensitiveProfileSections: true,
             gateReason: null as PrivacyGateReason,
@@ -2328,7 +2325,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
         website: user.website || '',
         languages: user.languages || [],
         date_of_birth: normalizedDateOfBirth || undefined,
-        privacy_level: (user as any).privacy_level || PrivacyLevel.Public,
+        privacy_level: readPrivacyLevel(user.privacy_level),
         location: getPreferredLocationForEdit() || undefined,
       } as any);
       setIsBirthdateSectionOpen(Boolean(normalizedDateOfBirth));
@@ -2348,7 +2345,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
         website: user.website || '',
         languages: user.languages || [],
         date_of_birth: normalizedDateOfBirth || undefined,
-        privacy_level: user.privacy_level || PrivacyLevel.Public,
+        privacy_level: readPrivacyLevel(user.privacy_level),
         location: getPreferredLocationForEdit() || undefined,
       } as any);
       setIsBirthdateSectionOpen(Boolean(normalizedDateOfBirth));
@@ -2581,7 +2578,11 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
 
       const response: { user?: ProfileUser; target_user?: ProfileUser; followee?: ProfileUser; posts?: unknown[]; medias?: unknown[];[key: string]: unknown } | undefined = (await api.updateProfile(formData as any)) as any;
 
-      // Update local user state from API response if available
+      // A failed or partial response must not appear to have changed privacy.
+      if (response?.success === false || (editFormData.privacy_level !== user.privacy_level &&
+        response?.user?.privacy_level !== editFormData.privacy_level)) {
+        throw new Error('Profile privacy was not confirmed');
+      }
       if (response?.user) {
         const normalizedUser = normalizeProfileUser(response.user);
         if (normalizedUser) {
@@ -2617,16 +2618,13 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
 
       closeProfileEditMode({ replace: true });
     } catch (err: unknown) {
-      console.error('Error updating profile:', err);
-      setError((err as any).response?.data?.message || 'Failed to update profile');
+      setError((err as any)?.response?.data?.message || t('chat_actions.action_failed'));
     } finally {
       setIsSaving(false);
     }
   };
 
   // Track last fetched username to prevent unnecessary refetches
-  const lastFetchedUsernameRef = useRef<string | null>(null);
-
   // Hard-lock edit mode to own profile route. If user navigates to another profile while editing,
   // immediately redirect back to own profile and keep editing state on the owner.
   useEffect(() => {
@@ -2638,13 +2636,6 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
     }
     navigate(`/${authUser.username}`, { replace: true });
   }, [isEditMode, isAuthenticated, authUser, isViewingOwnProfileRoute, navigate]);
-
-  // Reset last fetched username when username prop changes
-  useEffect(() => {
-    if (lastFetchedUsernameRef.current !== username) {
-      lastFetchedUsernameRef.current = null;
-    }
-  }, [username]);
 
   // Update user from authUser when viewing own profile and authUser updates
   useEffect(() => {
@@ -2672,94 +2663,36 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
       following_count: followingCount,
     });
     setLoading(false);
-    lastFetchedUsernameRef.current = username;
   }, [username, isAuthenticated, authUser, isViewingOwnProfileRoute]);
 
-  // Fetch user data from API (only for other users' profiles)
+  // A profile result belongs to one viewer and route. Ignore delayed responses
+  // after sign-out, account changes or navigation to another profile.
   useEffect(() => {
-    const fetchUserData = async () => {
-      if (!username) {
-        return;
-      }
-
-      // Never fetch another user's profile while editing; edit screen must stay on owner profile.
-      if (isEditMode) {
-        return;
-      }
-
-      // Skip if viewing own profile (handled by separate useEffect above)
-      if (isViewingOwnProfileRoute) {
-        return;
-      }
-
-      // Skip if we already fetched this username
-      if (lastFetchedUsernameRef.current === username) {
-        return;
-      }
-
-      console.log('ProfileScreen - fetchUserData called, username:', username);
-
-      try {
-        setLoading(true);
-        setError(null);
-
-        console.log('ProfileScreen - Fetching profile for username:', username);
-        const requestBody = { nickname: username };
-        console.log('ProfileScreen - Request body:', requestBody);
-
-        const response = await api.fetchProfileByNickname(username);
-
-        console.log('ProfileScreen - API response:', response);
-
-        // Handle different response structures
-        const userData = (response as any)?.user || response;
-
-        if (!userData) {
-          throw new Error('User not found');
-        }
-
-        const followerCountFromEngagements =
-          userData.engagements?.counts?.follower_count ??
-          userData.followers_count ??
-          0;
-        const followingCountFromEngagements =
-          userData.engagements?.counts?.following_count ??
-          userData.following_count ??
-          0;
-
-        const normalizedUserData = {
-          ...userData,
-          profile_image_url: (userData as any).avatar?.file?.url || (userData as any).profile_image_url || undefined,
-          cover_image_url: getProfileCoverUrl(userData) ?? undefined,
-          followers_count: followerCountFromEngagements,
-          following_count: followingCountFromEngagements,
-        };
-
-        console.log('ProfileScreen - Normalized user data:', normalizedUserData);
-
-        setUser(normalizedUserData as ProfileUser);
-        lastFetchedUsernameRef.current = username;
-      } catch (err: any) {
-        console.error('Error fetching user:', err);
-        const errorMessage = (err as any)?.response?.data?.message || (err as any)?.message || 'Failed to load profile';
-        setError(errorMessage);
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (username) {
-      fetchUserData();
-    }
-  }, [username, authUser, isAuthenticated, isEditMode, isViewingOwnProfileRoute, setUser, setError, setLoading]); // Removed api, added authUser and isAuthenticated
+    if (!username || isViewingOwnProfileRoute || (isEditMode && isAuthenticated)) return;
+    let active = true;
+    setLoading(true);
+    setUser(null);
+    setActiveTab('profile');
+    setError(null);
+    void api.fetchProfileByNickname(username).then(response => {
+      if (!active) return;
+      const profile = normalizeProfileUser(response?.user ?? response);
+      if (!profile?.username) throw new Error('Profile unavailable');
+      setUser(profile);
+    }).catch(() => {
+      if (active) setError(t('profile.user_not_found'));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [username, authUser?.id, isAuthenticated, isEditMode, isViewingOwnProfileRoute, t]);
 
   useEffect(() => {
-    if (canViewActivityTabs || activeTab === 'profile' || (isAuthenticated && activeTab === 'photos')) {
+    if (canViewActivityTabs || activeTab === 'profile') {
       return;
     }
     setActiveTab('profile');
-  }, [canViewActivityTabs, activeTab, isAuthenticated]);
+  }, [canViewActivityTabs, activeTab]);
 
   // Fetch posts based on active tab
   useEffect(() => {
@@ -2897,7 +2830,8 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
     followRequestRef.current = true;
     setIsFollowPending(true);
     setFollowError(false);
-    applyFollowing(!wasFollowing);
+    // Revoke on unfollow immediately. Only grant access after a confirmed follow.
+    if (wasFollowing) applyFollowing(false);
     try {
       const response = await api.toggleFollow({ followee_id: targetUser.public_id }) as { status: boolean; user?: ProfileUser };
       if (typeof response.status !== 'boolean') throw new Error('Missing follow status');
@@ -2976,6 +2910,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
       setShowAuthWizard(true);
       return;
     }
+    if (!canViewActivityTabs && id !== 'profile') return;
     setActiveTab(id as typeof activeTab);
     requestAnimationFrame(() => profileTabsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' }));
   };
@@ -3861,13 +3796,15 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
                                   <motion.button
                                     key={level}
                                     type="button"
+                                    aria-pressed={isActive}
+                                    disabled={isSaving}
                                     onClick={() =>
                                       setEditFormData({
                                         ...editFormData,
                                         privacy_level: level,
                                       })
                                     }
-                                    className={`px-4 py-2 rounded-full text-sm font-semibold transition-all border ${isActive
+                                    className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold transition-all border ${isActive
                                       ? theme === 'dark'
                                         ? 'bg-white text-black border-white shadow-lg shadow-white/10'
                                         : 'bg-gray-900 text-white border-gray-900 shadow-lg shadow-gray-900/10'
@@ -4947,7 +4884,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
               <div ref={profileTabsRef} className="cv-profile-tabs">
                 <ViewTabs items={[
                     { id: 'profile', label: t('profile.profile_tab') },
-                    { id: 'photos', label: t('social.photos'), locked: isPublicPreview },
+                    ...(canViewActivityTabs || isPublicPreview ? [{ id: 'photos', label: t('social.photos'), locked: isPublicPreview }] : []),
                     ...(isOwnProfile ? [{ id: 'friends', label: t('social.friends') }] : []),
                     ...(canViewActivityTabs || isPublicPreview ? [
                      { id: 'posts', label: t('profile.posts_tab'), locked: isPublicPreview },
@@ -4971,7 +4908,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
                     />
                   </GroupedSection>
                 </div>
-              ) : activeTab === 'photos' ? (
+              ) : activeTab === 'photos' && canViewActivityTabs ? (
                 <PhotoAlbum openRequests={openPhotoRequests} key={String(user.public_id || user.id)} ownerId={String(user.public_id || user.id)} own={!!isOwnProfile} embedded onClose={() => setActiveTab('profile')} />
               ) : activeTab === 'friends' && isOwnProfile ? (
                 <FriendsPanel embedded onClose={() => setActiveTab('profile')} />

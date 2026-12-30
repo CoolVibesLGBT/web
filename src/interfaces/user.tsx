@@ -79,6 +79,7 @@ export interface SexualOrientationTranslation {
 
 // === USER ===
 export interface User {
+  privacy_level?: string;
   is_premium?: boolean;
   hide_online_status?: boolean;
   hide_nearby?: boolean;

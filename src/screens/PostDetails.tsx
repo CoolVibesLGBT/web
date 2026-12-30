@@ -1,9 +1,11 @@
+import { isPublicPost } from '@/features/post/audience';
 import React, { useState, useEffect, useCallback, useRef, startTransition } from 'react';
 import { useParams, useNavigate } from '@/router';
 import { useTheme } from '../contexts/ThemeContext';
 import Post, { type PostProps, type ApiPost } from '../features/post/Post';
 import { articleExcerpt } from '@/features/post/articleContent';
 import { useApp } from '@/contexts/AppContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { api } from '../services/api';
 import { PostSkeleton } from '../features/post/Flows';
 import { useSEO } from '../hooks/useSEO';
@@ -14,6 +16,11 @@ import { getSafeImageURL, htmlToPlainText, serializeJsonLd } from '../helpers/he
 type PostDetailsProps = Omit<PostProps, 'post' | 'defaultShowReply' | 'loadChildren'>;
 type PostFetchResponse = ApiPost | { post?: ApiPost; data?: { post?: ApiPost } };
 
+function lostPostAccess(error: unknown) {
+  const status = (error as { response?: { status?: number } } | null)?.response?.status;
+  return status === 401 || status === 403 || status === 404;
+}
+
 const replyMasonryItemStyle: React.CSSProperties = {
   contentVisibility: 'auto',
   contain: 'layout paint style',
@@ -23,6 +30,7 @@ const replyMasonryItemStyle: React.CSSProperties = {
 const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restProps }) => {
   const { t } = useTranslation('common');
   const { defaultLanguage } = useApp();
+  const { user: viewer } = useAuth();
   const { postId, username } = useParams<{ postId: string; username?: string }>();
   const navigate = useNavigate();
   const { theme } = useTheme();
@@ -47,11 +55,12 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
     return item;
   }, [isDeletedMarker]);
 
-  const authorName = post?.author?.displayname || post?.author?.username;
+  const publicPost = isPublicPost(post) && !isDeletedMarker(post?.deleted_at) ? post : null;
+  const authorName = publicPost?.author?.displayname || publicPost?.author?.username;
   const postExcerpt = React.useMemo(() => {
-    if (!post || post.audience !== 'public' || isDeletedMarker(post.deleted_at)) return;
-    return htmlToPlainText(articleExcerpt(post.content, defaultLanguage)).slice(0, 120).trim() || undefined;
-  }, [post, defaultLanguage, isDeletedMarker]);
+    if (!publicPost || publicPost.audience !== 'public') return;
+    return htmlToPlainText(articleExcerpt(publicPost.content, defaultLanguage)).slice(0, 120).trim() || undefined;
+  }, [publicPost, defaultLanguage]);
   const canonicalPath = username && postId ? `/${username}/status/${postId}` : postId ? `/status/${postId}` : undefined;
   const canonicalUrl = canonicalPath ? `${SITE_URL}${canonicalPath}` : undefined;
   const seoTitle = authorName
@@ -61,14 +70,16 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
     ? t('post_details.seo.description_with_author', { name: authorName })
     : t('post_details.seo.description_default'));
   useSEO({
+    noindex: !publicPost,
     title: seoTitle,
     description: seoDescription,
-    canonical: canonicalPath,
+    canonical: publicPost ? canonicalPath : undefined,
     type: 'article',
-    image: getSafeImageURL(post?.attachments?.find(item => item.is_public && item.file?.mime_type?.startsWith('image/')), 'large') ?? undefined,
+    image: getSafeImageURL(publicPost?.attachments?.find(item => item.is_public && item.file?.mime_type?.startsWith('image/')), 'large') ?? undefined,
   });
 
   const postJsonLd = React.useMemo(() => {
+    const post = publicPost;
     if (!post || !canonicalUrl) return null;
     const authorUsername = post?.author?.username;
     const authorName = post?.author?.displayname || authorUsername || 'User';
@@ -95,7 +106,7 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
       },
       image: images.length > 0 ? images : undefined,
     };
-  }, [post, canonicalUrl, postExcerpt]);
+  }, [publicPost, canonicalUrl, postExcerpt]);
 
   // Handle post click - navigate to post detail page
   const handlePostClick = useCallback((postId: string, username: string) => {
@@ -203,7 +214,7 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
         redirectTimeoutRef.current = null;
       }
     };
-  }, [postId, t, navigate, isDeletedMarker, resolveFetchedPost]);
+  }, [postId, viewer?.public_id, t, navigate, isDeletedMarker, resolveFetchedPost]);
 
   useEffect(() => {
     if (!postId || processingAttachmentCount === 0) return;
@@ -231,7 +242,7 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
         if (cancelled || !isMountedRef.current) return;
 
         const resolvedPost = resolveFetchedPost(postData);
-        if (!resolvedPost) return;
+        if (!resolvedPost) { setPost(null); return; }
         handlePostUpdate(resolvedPost);
 
         const stillProcessing = Array.isArray(resolvedPost?.attachments)
@@ -242,7 +253,7 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
         }
       } catch (err) {
         if (!cancelled) {
-          console.error('Error refreshing post details while media is processing:', err);
+          if (lostPostAccess(err)) { setPost(null); return; }
           scheduleRefresh(5000);
         }
       }
@@ -276,7 +287,7 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
       const resolvedPost = resolveFetchedPost(postData);
       if (resolvedPost) handlePostUpdate(resolvedPost);
     } catch (err) {
-      console.error('Error refreshing post details:', err);
+      if (lostPostAccess(err)) setPost(null);
     }
   }, [postId, resolveFetchedPost, handlePostUpdate]);
 

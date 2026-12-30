@@ -1,3 +1,4 @@
+import { isPublicPost } from './audience';
 import { articleTextTheme } from '@/features/editor/Lexical/articleText';
 import AvatarImage from '@/components/ui/AvatarImage'
 import { EmojiNode } from '@/features/editor/Lexical/nodes/EmojiNode';
@@ -16,7 +17,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useApp } from '../../contexts/AppContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import PostReply from './PostReply';
-import VideoPlayer from '../media/VideoPlayer';
+import { PostImage, PostVideo } from '@/features/media/PostMedia';
 import ReportButton from '../../components/ui/ReportButton';
 import ShareButton from '../../components/ui/ShareButton';
 import TipButton from '../../components/ui/TipButton';
@@ -80,6 +81,7 @@ interface ApiPost {
   parent_id?: string;
   children?: ApiPost[];
   author: {
+    privacy_level?: string;
     id: string;
     public_id: number;
     username: string;
@@ -1399,15 +1401,16 @@ const Post: React.FC<PostProps> = ({
     return post.attachments.filter(att => att?.file?.mime_type?.startsWith('image/'));
   }, [post.attachments]);
 
+  const restricted = !isPublicPost(post);
   const galleryImages = useMemo<PostGalleryImage[]>(
     () => imageAttachments.flatMap((attachment) => {
       const src = getAttachmentUrl(attachment, ['large', 'medium', 'small', 'original']);
       if (!src) return [];
       const previewVariant = imageAttachments.length > 5 ? 'small' : 'medium';
       const previewSrc = getAttachmentUrl(attachment, [previewVariant, 'large', 'medium', 'small', 'original']);
-      return [{ id: attachment.id, src, previewSrc }];
+      return [{ id: attachment.id, src, previewSrc, restricted }];
     }),
-    [imageAttachments, getAttachmentUrl],
+    [imageAttachments, getAttachmentUrl, restricted],
   );
 
   const galleryImageIndexById = useMemo(
@@ -1857,7 +1860,7 @@ const Post: React.FC<PostProps> = ({
     return (
       <div key={key} className={`${containerClassName} cv-post-photo`} data-concealed={concealed || undefined}>
         {!isLoaded && <ImageShimmer className="absolute inset-0 h-full w-full" />}
-        <img
+        <PostImage restricted={restricted}
           src={imageUrl}
           alt={alt}
           loading="lazy"
@@ -2031,7 +2034,7 @@ const Post: React.FC<PostProps> = ({
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{formattedViewCount}</span>
             </span>
-            <ShareButton
+            {isPublicPost(post) && <ShareButton
               url={resolveAppUrl(`/status/${post.public_id}`)}
               title={post.author.displayname}
               trigger={
@@ -2053,7 +2056,7 @@ const Post: React.FC<PostProps> = ({
                   <Share className="w-5 h-5" />
                 </motion.button>
               }
-            />
+            />}
             <div className="relative" ref={menuRef}>
               <motion.button
                 data-no-post-click="true"
@@ -2173,7 +2176,7 @@ const Post: React.FC<PostProps> = ({
                     const posterUrl = getSafeImageURL(attachment, 'poster') || '';
 
                     return (
-                      <VideoPlayer
+                      <PostVideo restricted={restricted}
                         key={attachment.id || index}
                         src={videoUrl}
                         poster={posterUrl}
@@ -2238,7 +2241,7 @@ const Post: React.FC<PostProps> = ({
                     <div className="grid grid-cols-1 gap-2">
                       <div className="cv-post-photo relative mx-auto w-fit max-w-full overflow-hidden rounded-2xl" data-concealed={concealed || undefined}>
                         {!isLoaded && <ImageShimmer className="absolute inset-0 w-full h-full" />}
-                        <img
+                        <PostImage restricted={restricted}
                           src={imageUrl}
                           alt="Post attachment"
                           loading="lazy"
@@ -3422,7 +3425,7 @@ const Post: React.FC<PostProps> = ({
               </span>
             </motion.button>
             {user && String(user.public_id) !== String(post.author?.public_id ?? post.author_id) &&
-              (!post.audience || post.audience === 'public') && (
+              isPublicPost(post) && (
             <div
               data-no-post-click="true"
               onClick={(e) => e.stopPropagation()}
@@ -3531,8 +3534,7 @@ const Post: React.FC<PostProps> = ({
               isOpen={true}
               onClose={() => setShowReply(false)}
               parentPostId={`${post.public_id}`}
-              onReply={async (content, parentPostId) => {
-                console.log('Reply posted:', content, 'Parent ID:', parentPostId);
+              onReply={async () => {
                 setShowReply(false);
 
                 // Always fetch the updated post to get the new comment
