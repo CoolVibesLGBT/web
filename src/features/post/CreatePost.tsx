@@ -1633,7 +1633,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
             )}
           </div>
           <div className="cv-article-title">
-            <h2>{composerTitle}</h2>
+            <h2 aria-label={resolvedTitle}>{composerTitle}</h2>
           </div>
           <div className="cv-article-trailing">
             {editorInstance && <ArticleHistory editor={editorInstance} disabled={isSubmitting} />}

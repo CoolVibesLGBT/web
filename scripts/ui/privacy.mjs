@@ -53,8 +53,10 @@ try {
     const menu = page.getByRole('menu', { name: profile.privacy_level, exact: true })
     await dialog.locator('.cv-article-history').waitFor({ timeout: 30000 })
     await page.evaluate(() => document.fonts.ready)
+    await expect(dialog.getByRole('heading', { name: composer.title, exact: true })).toBeVisible()
     await expect(audience).toHaveAttribute('value', item.privacy)
     const label = value => composer['audience_' + value + '_label'] ?? profile['privacy_' + value]
+    await expect(audience).toHaveAccessibleName(`${composer.title}, ${profile.privacy_level}, ${label(item.privacy)}`)
     await expect(audience.locator('.cv-post-visibility')).toHaveText(label(item.privacy))
     assert(await audience.evaluate(el => {
       const box = el.getBoundingClientRect()
