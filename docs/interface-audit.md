@@ -1,5 +1,11 @@
 # Web interface design record
 
+## Public links, team and imprint — 2026-12-30
+
+The [public path mapping](../src/features/legal/publicRoutes.ts) serves terms, privacy, privacy-policy, support and about at the corresponding existing legal documents. Both contact-us and legal/contact share the contact document. The imprint is also available at impressum. Team and imprint have separate canonical URLs and use existing public project and contact links. No personal profiles or unverified business identifiers are included.
+
+The build now emits 15 canonical pages plus 8 aliases. A local production check opened these with JavaScript disabled, then verified canonical and Open Graph URLs in Turkish and English after React loaded. The [public route checks](../scripts/ui/public-pages.mjs) exercised all requested addresses at 390 px in English. Selected pages also passed at 320 px in Turkish, 820 px with enlarged Arabic RTL and 1440 px in German with a signed-in fixture. Checks covered artwork decoding, horizontal containment, scrolling, keyboard navigation to Team and browser Back. These were Chrome fixtures with intercepted services. Email delivery, physical devices and legal completeness were outside the check.
+
 ## Registration and first contribution — 2026-12-30
 
 The main action on the landing page selects registration. The header selects sign-in. Each opens the two existing choices. The adjacent link opens Places without an account. Places waits for an explicit request before asking for location. Search filters the loaded venues, including multi-language names, town and address. Denying permission keeps the list available. The default map centre is Istanbul.

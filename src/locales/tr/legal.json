@@ -13,6 +13,15 @@
   "not_found_body": "Aradığın belgeye ulaşılamıyor.",
   "image_alt": "{{title}} için, farklı beden tiplerinde yetişkin gay şehir sakinlerinin bulunduğu gökkuşağı temalı şehir illüstrasyonu.",
   "copyright": "CoolVibes. Bütün renklerinle.",
+  "organization": {
+    "team": "Ekibimiz",
+    "team_description": "CoolVibes’ı 18 yaş üstü LGBTİ+ bireyler için geliştiriyoruz. Çalışmalarımızı takip edebilir, bir fikir paylaşabilir veya topluluk iş birliği önerebilirsin.",
+    "development": "Yazılım geliştirme",
+    "partnerships": "Basın ve iş birlikleri",
+    "imprint": "Künye",
+    "imprint_description": "Site bilgilerini ve içerik düzeltmeleriyle gizlilik talepleri için iletişim adreslerini burada bulabilirsin.",
+    "editorial": "Yayın ve düzeltme talepleri"
+  },
   "pages": {
     "privacy": {
       "title": "Gizlilik Politikası",

@@ -13,6 +13,15 @@
   "not_found_body": "探しているドキュメントは見つかりません。",
   "image_alt": "{{title}} の虹をテーマにしたゲイシティのイラスト。さまざまな体型の成人の人間が描かれています。",
   "copyright": "クールバイブス。あなたの色で。",
+  "organization": {
+    "team": "チーム紹介",
+    "team_description": "私たちは成人のLGBTQ+の方々に向けてCoolVibesを開発しています。開発状況をご覧いただけます。アイデアやコミュニティとの連携のご提案もお待ちしています。",
+    "development": "開発情報",
+    "partnerships": "取材・提携",
+    "imprint": "サイト運営情報",
+    "imprint_description": "サイトの基本情報と、掲載内容の訂正やプライバシーに関するお問い合わせ先です。",
+    "editorial": "掲載内容のお問い合わせ・訂正"
+  },
   "pages": {
     "privacy": {
       "title": "プライバシー ポリシー",

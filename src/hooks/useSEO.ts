@@ -32,8 +32,9 @@ function setLink(rel: string, href: string) {
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
-export function useSEO(options: SEOOptions = {}) {
+export function useSEO(options: SEOOptions = {}, enabled = true) {
   useIsomorphicLayoutEffect(() => {
+    if (!enabled) return
     const path = typeof window !== 'undefined' ? window.location.pathname : undefined
     const resolved = resolveSeo(options, path)
 
@@ -60,6 +61,7 @@ export function useSEO(options: SEOOptions = {}) {
     setMeta('twitter:site', SITE_TWITTER_HANDLE)
     setMeta('twitter:creator', SITE_TWITTER_HANDLE)
   }, [
+    enabled,
     options.title,
     options.description,
     options.keywords,

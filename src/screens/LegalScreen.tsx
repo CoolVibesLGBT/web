@@ -7,7 +7,7 @@ import LegalIllustration from '@/features/legal/LegalIllustration'
 import PublicHeader from '@/features/landing/PublicHeader'
 import Brand from '@/features/landing/Brand'
 import { getLanguageTag, normalizeLanguage } from '@/i18n/language'
-import { contacts } from '@/features/legal/contacts'
+import { organizationPages } from '@/features/legal/contacts'
 import { LEGAL_PAGES, type LegalPage } from '@/features/legal/legalContent'
 import LanguageSelector, {
   getLanguageFlagDisplay,
@@ -21,7 +21,7 @@ const entries = Object.entries(LEGAL_PAGES) as [
   (typeof LEGAL_PAGES)[LegalPage],
 ][]
 
-export default function LegalScreen() {
+export default function LegalScreen({ path }: { path: string }) {
   const { t, i18n } = useTranslation('legal')
   const { t: landing } = useTranslation('landing')
   const { isAuthenticated } = useAuth()
@@ -30,8 +30,14 @@ export default function LegalScreen() {
   const rootRef = useRef<HTMLDivElement>(null)
   const [languageOpen, setLanguageOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
-  const isContact = /^\/(?:legal\/)?contact\/?$/.test(location.pathname)
-  const requestedPage = isContact ? undefined : location.pathname.match(/^\/legal\/([^/]+)\/?$/)?.[1]
+  const isContact = path === '/contact'
+  const organization = organizationPages(
+    key => t(`organization.${key}`),
+    key => t(`pages.${key}.title`),
+  )
+  const info = path === '/team' || path === '/imprint' ? organization[path] : undefined
+  const directory = isContact ? organization['/contact'] : info
+  const requestedPage = path.match(/^\/legal\/(.+)$/)?.[1]
   const currentPage =
     requestedPage &&
     Object.prototype.hasOwnProperty.call(LEGAL_PAGES, requestedPage)
@@ -43,13 +49,13 @@ export default function LegalScreen() {
   const title =
     currentPage && page
       ? t(`pages.${currentPage}.title`, { defaultValue: page.title })
-      : isContact ? t('places.contact', { ns: 'common' }) : t('center_title')
+      : isContact ? t('places.contact', { ns: 'common' }) : info?.title ?? t('center_title')
   const description =
     currentPage && page
       ? t(`pages.${currentPage}.description`, {
           defaultValue: page.description,
         })
-      : isContact ? t('need_help') : t('center_description')
+      : isContact ? t('need_help') : info?.description ?? t('center_description')
   const notFound = Boolean(requestedPage && !page)
   const titleFor = (key: LegalPage) =>
     t(`pages.${key}.title`, { defaultValue: LEGAL_PAGES[key].title })
@@ -59,7 +65,7 @@ export default function LegalScreen() {
     description: currentPage && page
       ? t(`pages.${currentPage}.sections.0.body`, { defaultValue: page.sections[0].body })
       : description,
-    canonical: isContact ? '/contact' : currentPage ? `/legal/${currentPage}` : '/legal',
+    canonical: notFound ? '/legal' : path,
     noindex: notFound,
   })
   useEffect(() => {
@@ -86,14 +92,14 @@ export default function LegalScreen() {
         {landing('skip')}
       </a>
       <PublicHeader onHome={() => navigate('/')} onLogin={join} loginLabel={landing(isAuthenticated ? 'open_app' : 'login')} onLanguage={() => setLanguageOpen(true)} language={language} flag={flag.src} navigation={[
-        { label: isContact ? t('places.contact', { ns: 'common' }) : t('center_title'), onSelect: () => navigate('/legal') },
+        { label: t('center_title'), onSelect: () => navigate('/legal') },
       ]} />
 
       <main id="legal-content" className="cv-legal-main">
         <nav className="cv-legal-breadcrumb" aria-label={t('all_documents')}>
           <Link to="/">{t('home')}</Link>
           <Link to="/legal">{t('center_title')}</Link>
-          {(page || isContact) && (
+          {(page || directory) && (
             <>
               <span aria-current="page">{title}</span>
             </>
@@ -114,7 +120,7 @@ export default function LegalScreen() {
               <h1>{title}</h1>
               <p>{description}</p>
             </header>
-            {!isContact && (
+            {!directory && (
               <LegalIllustration
                 page={currentPage || 'about'}
                 className="cv-legal-cover"
@@ -122,18 +128,18 @@ export default function LegalScreen() {
                 eager
               />
             )}
-            {isContact ? (
+            {directory ? (
               <div className="cv-legal-index">
-                {contacts.map(([key, address]) => (
-                  <a className="cv-legal-index-item" key={key} href={`mailto:${address}`}>
-                    <LegalIllustration page={key} className="cv-legal-index-image" />
+                {directory.links.map(({ heading, href, text, art, panel }) => (
+                  <a className="cv-legal-index-item" href={href} key={href} referrerPolicy="no-referrer">
+                    <LegalIllustration page={art} panel={panel} className="cv-legal-index-image" />
                     <div>
-                      <h2>{titleFor(key)}</h2>
-                      <span className="cv-legal-read" dir="ltr">{address}</span>
+                      <h2>{heading}</h2>
+                      <span className="cv-legal-read" dir="ltr">{text}</span>
                     </div>
                   </a>
                 ))}
-                <Link className="cv-legal-read" to="/legal/help">{t('help_cta')}</Link>
+                {isContact && <Link className="cv-legal-read" to="/legal/help">{t('help_cta')}</Link>}
               </div>
             ) : page && currentPage ? (
               <>
@@ -262,6 +268,9 @@ export default function LegalScreen() {
         </p>
         <Link to="/">{t('home')}</Link>
         <a href="https://docs.coolvibes.gay/">{landing('documentation')}</a>
+        <Link to="/team">{organization['/team'].title}</Link>
+        <Link to="/imprint">{organization['/imprint'].title}</Link>
+        <Link to="/contact">{t('places.contact', { ns: 'common' })}</Link>
         <Link to="/brandkit">{landing('brandkit.title')}</Link>
       </footer>
       <LanguageSelector

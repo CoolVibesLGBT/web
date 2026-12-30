@@ -50,6 +50,7 @@ import IllustratedIcon from '@/components/ui/IllustratedIcon';
 import '@/features/illustrations/IllustratedNavigation.css';
 import { getLanguageTag, normalizeLanguage } from '@/i18n/language';
 import { useSEO } from '@/hooks/useSEO';
+import { legalPath } from '@/features/legal/publicRoutes';
 import { getRouteSeo } from '@/seo/routeSeo';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_APP_MOTTO, DEFAULT_APP_NAME } from './constants/constants';
@@ -80,8 +81,6 @@ const RESERVED_SINGLE_SEGMENT_ROUTES = new Set([
   'checkin',
   'home',
   'landing',
-  'legal',
-  'contact',
   'brandkit',
   'live',
   'match',
@@ -363,12 +362,13 @@ function AppContent() {
     if (routeSeoPath === '/brandkit') return { ...seo, title: t('brandkit.title', { ns: 'landing' }), description: t('brandkit.description', { ns: 'landing' }) };
     return seo;
   }, [isAuthenticated, routeSeoPath, t]);
-  useSEO(routeSeo);
-
   const normalizedPath = React.useMemo(
     () => normalizePath(location.pathname || '/'),
     [location.pathname]
   );
+  const legalRoute = legalPath(normalizedPath);
+  // The localized legal screen owns its canonical and metadata on every navigation.
+  useSEO(routeSeo, !legalRoute);
   const isHomePerformanceRoute = normalizedPath === '/' || normalizedPath === '/home' || normalizedPath === '/pride';
 
   React.useEffect(() => {
@@ -389,7 +389,7 @@ function AppContent() {
   const routeElement = React.useMemo(() => {
     const path = normalizedPath;
 
-    if (!isAuthReady && path !== '/landing' && path !== '/contact' && path !== '/brandkit' && !path.startsWith('/legal') && path !== '/splash') {
+    if (!isAuthReady && path !== '/landing' && !legalRoute && path !== '/brandkit' && path !== '/splash') {
       if (!restoreFailed) return <RouteLoader />;
       return (
         <div className="flex min-h-dvh items-center justify-center p-4" role="alert">
@@ -421,7 +421,7 @@ function AppContent() {
       return <ProfileEngagementsScreen />;
     }
     if (path === '/brandkit') return <BrandkitScreen />;
-    if (path === '/contact' || path === '/legal' || path.startsWith('/legal/')) return <LegalScreen />;
+    if (legalRoute) return <LegalScreen path={legalRoute} />;
 
     // Protected routes
     if (path === '/' || path === '/home' || path === '/pride') {
@@ -551,7 +551,7 @@ function AppContent() {
     }
 
     return <HomeScreen />;
-  }, [isAuthReady, isAuthenticated, liveEnabled, normalizedPath, restoreFailed, retryAuthentication, logout, t, viewerId]);
+  }, [isAuthReady, isAuthenticated, liveEnabled, normalizedPath, legalRoute, restoreFailed, retryAuthentication, logout, t, viewerId]);
 
   // Update activeScreen based on current URL
   React.useEffect(() => {
@@ -798,11 +798,10 @@ function AppContent() {
   }, []);
 
   const isLandingRoute = normalizedPath === '/landing' || (normalizedPath === '/' && !isAuthenticated);
-  const isLegalRoute = normalizedPath === '/contact' || normalizedPath === '/legal' || normalizedPath.startsWith('/legal/');
-  const isPublicPage = isLandingRoute || isLegalRoute || normalizedPath === '/brandkit';
+  const isPublicPage = isLandingRoute || Boolean(legalRoute) || normalizedPath === '/brandkit';
   const isPostDetailRoute = /^\/[^/]+\/status\/[^/]+$/.test(normalizedPath) || /^\/status\/[^/]+$/.test(normalizedPath);
   const singleSegment = normalizedPath.match(/^\/([^/]+)$/)?.[1] || null;
-  const isProfileShellRoute = normalizedPath === '/profile' || Boolean(singleSegment && !RESERVED_SINGLE_SEGMENT_ROUTES.has(singleSegment));
+  const isProfileShellRoute = normalizedPath === '/profile' || Boolean(!legalRoute && singleSegment && !RESERVED_SINGLE_SEGMENT_ROUTES.has(singleSegment));
   const isProfileEditRoute = isProfileShellRoute && new URLSearchParams(location.search || '').get('edit') === '1';
   const isCheckInDetailRoute = /^\/checkin\/[^/]+$/.test(normalizedPath);
   const isClassifiedDetailRoute = /^\/classifieds\/[^/]+$/.test(normalizedPath);

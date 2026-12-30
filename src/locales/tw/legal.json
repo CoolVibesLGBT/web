@@ -16,6 +16,15 @@
   "theme_light": "淺色",
   "theme_dark": "深色",
   "section_image_alt": "{{heading}}：以粉紅、紫色與彩虹色調描繪不同體型及膚色成年同志居民的復古冒險風格插畫。",
+  "organization": {
+    "team": "我們的團隊",
+    "team_description": "我們為 LGBTQ+ 成年人開發 CoolVibes。歡迎追蹤開發進度、分享想法，或提出社群合作提案。",
+    "development": "軟體開發",
+    "partnerships": "媒體與合作",
+    "imprint": "網站資訊",
+    "imprint_description": "網站資訊及內容更正與隱私權相關請求的聯絡方式。",
+    "editorial": "編輯與內容更正"
+  },
   "pages": {
     "privacy": {
       "title": "隱私權政策",

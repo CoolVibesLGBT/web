@@ -387,8 +387,12 @@ export default function LandingPage() {
           </div>
           <nav aria-label={t('footer_nav')}>
             <a href="https://docs.coolvibes.gay/">{t('documentation')}</a>
+            <Link to="/about">{t('pages.about.title', { ns: 'legal' })}</Link>
+            <Link to="/team">{t('organization.team', { ns: 'legal' })}</Link>
+            <Link to="/support">{t('pages.help.title', { ns: 'legal' })}</Link>
             <Link to="/contact">{t('places.contact', { ns: 'common' })}</Link>
             <Link to="/brandkit">{t('brandkit.title')}</Link>
+            <Link to="/imprint">{t('organization.imprint', { ns: 'legal' })}</Link>
             <Link to="/legal/terms">{t('terms')}</Link>
             <Link to="/legal/privacy">{t('privacy')}</Link>
             <Link to="/legal/guidelines">{t('guidelines')}</Link>

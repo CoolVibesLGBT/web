@@ -13,6 +13,15 @@
   "not_found_body": "Dokumen yang Anda cari tidak tersedia.",
   "image_alt": "Ilustrasi kota gay bertema pelangi untuk {{title}}, dengan penghuni manusia dewasa dengan tipe tubuh berbeda.",
   "copyright": "Getaran Keren. Dalam semua warnamu.",
+  "organization": {
+    "team": "Tim kami",
+    "team_description": "Kami mengembangkan CoolVibes untuk orang dewasa LGBTQ+. Ikuti perkembangannya, bagikan ide, atau usulkan kerja sama komunitas.",
+    "development": "Pengembangan perangkat lunak",
+    "partnerships": "Pers dan kemitraan",
+    "imprint": "Informasi penerbit",
+    "imprint_description": "Informasi situs dan kontak untuk koreksi editorial dan permintaan terkait privasi.",
+    "editorial": "Redaksi dan koreksi"
+  },
   "pages": {
     "privacy": {
       "title": "Kebijakan Privasi",

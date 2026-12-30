@@ -31,7 +31,7 @@ const index = inspect('index.html')
 const site = 'https://coolvibes.gay'
 const sitemap = inspect('sitemap.xml')
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
-const publicPaths = ['/', '/places', '/contact', '/brandkit', '/legal',
+const publicPaths = ['/', '/places', '/contact', '/team', '/imprint', '/brandkit', '/legal',
   ...Object.keys(JSON.parse(readFileSync(new URL('../src/locales/en/legal.json', import.meta.url))).pages)
     .map(slug => '/legal/' + slug)]
 assert.deepEqual(locations.sort(), publicPaths.map(route => site + route).sort())
@@ -51,6 +51,16 @@ for (const route of publicPaths) {
   for (const match of html.matchAll(/<a href="(\/[^"]*)"/g)) links.add(match[1])
 }
 for (const route of publicPaths) assert.ok(links.has(route), 'Missing public link to ' + route)
+const publicAliases = {
+  terms: 'legal/terms', privacy: 'legal/privacy', 'privacy-policy': 'legal/privacy',
+  support: 'legal/help', about: 'legal/about', 'contact-us': 'contact',
+  impressum: 'imprint', 'legal/contact': 'contact',
+}
+for (const [alias, canonical] of Object.entries(publicAliases)) {
+  assert.equal(inspect(alias + '.html'), inspect(canonical + '.html'), 'Wrong document for /' + alias)
+}
+assert.match(inspect('team.html'), /href="https:\/\/github.com\/CoolVibesLGBT"/)
+assert.match(inspect('imprint.html'), /href="mailto:hello@coolvibes\.gay"/)
 assert.doesNotMatch(inspect('_cv/shell.html'), /rel="canonical"|property="og:url"|cv-public-document/)
 console.log('Checked', publicPaths.length, 'public documents and the dynamic route fallback')
 for (const match of index.matchAll(/<(?:script|link|img|source)\b[^>]*?\b(?:href|src)=["']([^"']+)["']/gi)) {

@@ -36,6 +36,7 @@
   margin-bottom: 17px !important;
 }
 .cv-legal-title h1 {
+  overflow-wrap: anywhere;
   font-size: clamp(35px, 4.4vw, 56px);
   line-height: 1.12;
   letter-spacing: -0.045em;
@@ -243,6 +244,8 @@
 }
 .cv-legal-read {
   display: inline-flex;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 10px;
   color: var(--landing-pink);
@@ -276,6 +279,7 @@
 }
 .cv-legal-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 25px;
@@ -289,6 +293,7 @@
   font-size: 0.765rem;
 }
 .cv-legal-footer > a {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 9px;

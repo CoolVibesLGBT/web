@@ -5,10 +5,12 @@ import landing from '../src/locales/en/landing.json'
 import legal from '../src/locales/en/legal.json'
 import common from '../src/locales/en/common.json'
 import { resolveSeo, SITE_NAME } from '../src/seo/seoConfig'
-import { contacts } from '../src/features/legal/contacts'
+import { legalAliases } from '../src/features/legal/publicRoutes'
+import { organizationPages } from '../src/features/legal/contacts'
 
 // Only reviewed, public copy belongs here. No API calls, account data or geolocation.
 type PublicPage = { title: string; description: string; summary?: string; body: ReactNode }
+const organization = organizationPages(key => legal.organization[key], key => legal.pages[key].title)
 const documents = Object.entries(legal.pages)
 const directory = <ul>{documents.map(([slug, page]) =>
   <li key={slug}><a href={'/legal/' + slug}>{page.title}</a></li>
@@ -43,14 +45,16 @@ const pages: Record<string, PublicPage> = {
       <p>{landing.brandkit.spacing} {landing.brandkit.preserve} {landing.brandkit.contrast}</p>
     </>,
   },
-  '/contact': {
-    title: common.places.contact,
-    description: legal.need_help,
-    body: <ul>{contacts.map(([key, email]) =>
-      <li key={key}>{legal.pages[key].title} <a href={'mailto:' + email}>{email}</a></li>
-    )}</ul>,
-  },
   '/legal': { title: legal.center_title, description: legal.center_description, body: directory },
+}
+for (const [path, info] of Object.entries(organization)) {
+  pages[path] = {
+    title: 'title' in info ? info.title : common.places.contact,
+    description: 'description' in info ? info.description : legal.need_help,
+    body: <ul>{info.links.map(({ heading, href, text }) =>
+      <li key={href}>{heading} <a href={href} referrerPolicy="no-referrer">{text}</a></li>
+    )}</ul>,
+  }
 }
 for (const [slug, page] of documents) {
   pages['/legal/' + slug] = {
@@ -83,6 +87,8 @@ function renderPage(shell: string, path: string, page: PublicPage) {
     {page.body}
     <nav><a href="/legal">{legal.center_title}</a>
       <a href="/legal/privacy">{legal.pages.privacy.title}</a>
+      <a href="/team">{legal.organization.team}</a>
+      <a href="/imprint">{legal.organization.imprint}</a>
       <a href="/contact">{common.places.contact}</a>
       <a href="/brandkit">{landing.brandkit.title}</a>
     </nav>
@@ -112,6 +118,9 @@ export function publicPages(): Plugin {
           const source = renderPage(shell, path, page)
           if (path === '/') index.source = source
           else this.emitFile({ type: 'asset', fileName: path.slice(1) + '.html', source })
+          for (const [alias, canonical] of legalAliases) {
+            if (canonical === path) this.emitFile({ type: 'asset', fileName: alias.slice(1) + '.html', source })
+          }
         }
       },
     },

@@ -13,6 +13,15 @@
   "not_found_body": "Das gesuchte Dokument ist nicht verfügbar.",
   "image_alt": "Eine Illustration einer schwulen Stadt mit Regenbogenmotiv für {{title}}, mit erwachsenen menschlichen Bewohnern unterschiedlicher Körpertypen.",
   "copyright": "CoolVibes. In all deinen Farben.",
+  "organization": {
+    "team": "Unser Team",
+    "team_description": "Wir entwickeln CoolVibes für LGBTQ+ Erwachsene. Verfolge die Entwicklung, teile eine Idee oder schlage eine Zusammenarbeit vor.",
+    "development": "Entwicklung",
+    "partnerships": "Presse und Kooperationen",
+    "imprint": "Impressum",
+    "imprint_description": "Angaben zur Website und Kontaktmöglichkeiten für redaktionelle Korrekturen und Datenschutzanfragen.",
+    "editorial": "Redaktion und Korrekturen"
+  },
   "pages": {
     "privacy": {
       "title": "Datenschutzrichtlinie",

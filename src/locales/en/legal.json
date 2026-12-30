@@ -13,6 +13,15 @@
   "not_found_body": "The document you’re looking for is not available.",
   "image_alt": "A rainbow-themed gay city illustration for {{title}}, with adult human residents of different body types.",
   "copyright": "CoolVibes. In all your colors.",
+  "organization": {
+    "team": "Our team",
+    "team_description": "We build CoolVibes for LGBTQ+ adults. Follow development, share an idea or suggest a community partnership.",
+    "development": "Development",
+    "partnerships": "Press and partnerships",
+    "imprint": "Imprint",
+    "imprint_description": "Website details and contacts for editorial corrections and privacy requests.",
+    "editorial": "Editorial enquiries and corrections"
+  },
   "pages": {
     "privacy": {
       "title": "Privacy Policy",

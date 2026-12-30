@@ -13,6 +13,15 @@
   "not_found_body": "Le document que vous recherchez n'est pas disponible.",
   "image_alt": "Une illustration d'une ville gay sur le thème de l'arc-en-ciel pour {{title}}, avec des résidents humains adultes de différents types de corps.",
   "copyright": "CoolVibes. Dans toutes vos couleurs.",
+  "organization": {
+    "team": "Notre équipe",
+    "team_description": "Nous développons CoolVibes pour les adultes LGBTQ+. Suivez le projet, partagez une idée ou proposez un partenariat avec la communauté.",
+    "development": "Développement",
+    "partnerships": "Presse et partenariats",
+    "imprint": "Mentions légales",
+    "imprint_description": "Informations sur le site et contacts pour les corrections éditoriales et les demandes concernant la vie privée.",
+    "editorial": "Rédaction et corrections"
+  },
   "pages": {
     "privacy": {
       "title": "Politique de confidentialité",

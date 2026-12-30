@@ -9,10 +9,6 @@
       "destination": "/"
     },
     {
-      "source": "/legal/contact",
-      "destination": "/contact"
-    },
-    {
       "source": "/(.+)",
       "destination": "/_cv/shell"
     }

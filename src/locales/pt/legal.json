@@ -13,6 +13,15 @@
   "not_found_body": "O documento que procura não está disponível.",
   "image_alt": "Uma ilustração de cidade gay com tema de arco-íris para {{title}}, com residentes humanos adultos de diferentes tipos de corpo.",
   "copyright": "CoolVibes. Em todas as suas cores.",
+  "organization": {
+    "team": "Nossa equipe",
+    "team_description": "Desenvolvemos o CoolVibes para pessoas adultas LGBTQ+. Acompanhe o desenvolvimento, compartilhe uma ideia ou proponha uma parceria com a comunidade.",
+    "development": "Desenvolvimento",
+    "partnerships": "Imprensa e parcerias",
+    "imprint": "Informações legais",
+    "imprint_description": "Informações do site e contatos para solicitar correções editoriais e tratar de questões de privacidade.",
+    "editorial": "Redação e correções"
+  },
   "pages": {
     "privacy": {
       "title": "Política de Privacidade",

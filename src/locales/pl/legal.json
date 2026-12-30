@@ -13,6 +13,15 @@
   "not_found_body": "Dokument, którego szukasz, jest niedostępny.",
   "image_alt": "Tęczowa ilustracja miasta gejowskiego dla {{title}}, przedstawiająca dorosłych mieszkańców o różnych typach budowy ciała.",
   "copyright": "CoolVibes. We wszystkich Twoich kolorach.",
+  "organization": {
+    "team": "Nasz zespół",
+    "team_description": "Tworzymy CoolVibes dla dorosłych osób LGBTQ+. Śledź rozwój projektu, podziel się pomysłem lub zaproponuj współpracę ze społecznością.",
+    "development": "Rozwój oprogramowania",
+    "partnerships": "Media i współpraca",
+    "imprint": "Informacje o wydawcy",
+    "imprint_description": "Informacje o witrynie oraz kontakt w sprawie korekt redakcyjnych i prywatności.",
+    "editorial": "Redakcja i korekty"
+  },
   "pages": {
     "privacy": {
       "title": "Polityka prywatności",

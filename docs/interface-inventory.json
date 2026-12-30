@@ -1,4 +1,13 @@
 {
+  "shortPublicRoutesReview": {
+    "date": "2026-12-30",
+    "routes": ["/terms", "/privacy", "/privacy-policy", "/support", "/impressum", "/imprint", "/team", "/about", "/contact", "/contact-us", "/legal/contact"],
+    "scope": ["Full HTML on direct loads", "No profile lookup", "Canonical and Open Graph URLs", "Keyboard navigation to Team and browser Back", "Public project and email links"],
+    "assets": ["Existing about, privacy, help and accessibility AVIF panels", "23 localized legal dictionaries"],
+    "verification": ["scripts/check-built-assets.mjs", "scripts/ui/public-pages.mjs", "Local production documents in Chrome with JavaScript disabled and enabled"],
+    "checks": ["All requested paths in English at 390 px", "Team, imprint, contact and privacy routes at 320 px in Turkish, 820 px in enlarged Arabic RTL and 1440 px in German with a member fixture", "Light and dark modes, link targets, scrolling and artwork decoding"],
+    "limits": "Browser fixtures only. No physical devices or email delivery checks. The imprint lists known site contacts. No registered entity, address or registry number was supplied."
+  },
   "guestEntryReview": {
     "date": "2026-12-30",
     "routes": ["/", "/places", "/?tab=flows", "/?compose=post", "/referrals"],
