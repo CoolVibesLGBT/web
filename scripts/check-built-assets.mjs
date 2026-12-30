@@ -35,12 +35,41 @@ const publicPaths = ['/', '/places', '/contact', '/team', '/imprint', '/brandkit
   ...Object.keys(JSON.parse(readFileSync(new URL('../src/locales/en/legal.json', import.meta.url))).pages)
     .map(slug => '/legal/' + slug)]
 assert.deepEqual(locations.sort(), publicPaths.map(route => site + route).sort())
+// A missing static file can still get HTTP 200 from the SPA fallback.
+const product = JSON.parse(inspect('product.json'))
+assert.equal(product.website, site)
+assert.equal(product.documentation.summary, site + '/llms.txt')
+assert.equal(product.documentation.complete_product_guide, site + '/llms-full.txt')
+assert.deepEqual(product.public_pages.sort(), locations)
+assert.deepEqual(product.locale_codes.slice().sort(), readdirSync(new URL('../src/locales/', import.meta.url), { withFileTypes: true })
+  .filter(entry => entry.isDirectory()).map(entry => entry.name).sort())
+const summary = inspect('llms.txt')
+const guide = inspect('llms-full.txt')
+const contactPage = inspect('contact.html')
+const handles = product.in_app_contact.accounts.map(account => account.handle)
+const linkedHandles = [...contactPage.matchAll(/href="\/contact#[^"]+">(@\w+)/g)].map(match => match[1])
+assert.deepEqual(handles.sort(), [...new Set(linkedHandles)].sort())
+for (const text of [summary, guide]) {
+  assert.match(text, /^# CoolVibes\b/)
+  assert.doesNotMatch(text, /<html\b|<script\b|mailto:|@coolvibes\.gay/i)
+  for (const url of locations) assert.ok(text.includes('(' + url + ')'), 'Missing guide link to ' + url)
+  for (const handle of handles) assert.ok(text.includes(handle), 'Missing contact ' + handle)
+}
+assert.ok(summary.includes('(' + product.documentation.complete_product_guide + ')'))
+assert.ok(summary.includes('(' + site + '/product.json)'))
+const landing = JSON.parse(readFileSync(new URL('../src/locales/en/landing.json', import.meta.url)))
+for (const [key, value] of Object.entries(landing)) {
+  if (/^faq_\d+_[qa]$/.test(key)) assert.ok(guide.includes(value), 'Update llms-full.txt for ' + key)
+}
 const titles = new Set()
 const links = new Set()
 for (const route of publicPaths) {
   const html = route === '/' ? index : inspect(route.slice(1) + '.html')
   const canonicals = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)]
   assert.deepEqual(canonicals.map(match => match[1]), [site + route], route)
+  for (const file of ['llms.txt', 'llms-full.txt', 'product.json']) {
+    assert.ok(html.includes('href="/' + file + '"'), 'Missing ' + file + ' on ' + route)
+  }
   assert.ok(html.includes('property="og:url" content="' + site + route + '"'), route)
   assert.doesNotMatch(html, /<meta name="robots"[^>]*noindex/i)
   assert.doesNotMatch(html, /mailto:|[a-z0-9._+-]+@coolvibes\.gay/i, route)
@@ -64,8 +93,8 @@ assert.match(inspect('team.html'), /href="https:\/\/github.com\/CoolVibesLGBT"/)
 for (const file of ['contact', 'imprint', 'team']) {
   assert.match(inspect(file + '.html'), /@core/)
 }
-assert.match(inspect('contact.html'), /@moderator/)
-assert.match(inspect('contact.html'), /@support/)
+assert.match(contactPage, /@moderator/)
+assert.match(contactPage, /@support/)
 assert.doesNotMatch(inspect('_cv/shell.html'), /rel="canonical"|property="og:url"|cv-public-document/)
 console.log('Checked', publicPaths.length, 'public documents and the dynamic route fallback')
 for (const match of index.matchAll(/<(?:script|link|img|source)\b[^>]*?\b(?:href|src)=["']([^"']+)["']/gi)) {

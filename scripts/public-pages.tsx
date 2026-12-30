@@ -78,6 +78,9 @@ function renderPage(shell: string, path: string, page: PublicPage) {
   const head = renderToStaticMarkup(<>
     <title>{title}</title>
     <link rel="canonical" href={canonicalUrl} />
+    <link rel="describedby" type="text/plain" href="/llms.txt" />
+    <link rel="describedby" type="text/plain" href="/llms-full.txt" />
+    <link rel="describedby" type="application/json" href="/product.json" />
     <meta name="description" content={summary} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={summary} />

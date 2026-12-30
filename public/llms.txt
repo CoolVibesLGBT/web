@@ -1,0 +1,36 @@
+# CoolVibes
+
+> CoolVibes is an LGBTQIA+ social network for adults aged 18 and over. People use the website to find friends, explore dating, share posts and discover places.
+
+The website works in a browser on phones and computers. Compatible browsers can install it as a web app. Current policy pages take priority over feature summaries. Availability depends on account settings, permissions, region and service configuration.
+
+## Product
+
+- [CoolVibes](https://coolvibes.gay/): Website and frequently asked questions.
+- [Full product guide](https://coolvibes.gay/llms-full.txt): Member journeys, installation, privacy controls and support.
+- [Product data](https://coolvibes.gay/product.json): JSON with platform status, language codes, features and contact topics.
+- [About](https://coolvibes.gay/legal/about): Mission and community.
+- [Places](https://coolvibes.gay/places): Open the directory to look up places. This guide contains no live venue or visitor data.
+
+## Help and community
+
+- [Help center](https://coolvibes.gay/legal/help): Account help and instructions for contacting support.
+- [Contact](https://coolvibes.gay/contact): Sign in to message @support for help, privacy or accessibility, @moderator for community issues, or @core for press and partnerships. The member sends the message.
+- [Community guidelines](https://coolvibes.gay/legal/guidelines): Participation and reporting.
+- [Code of conduct](https://coolvibes.gay/legal/conduct): Community expectations.
+- [Accessibility](https://coolvibes.gay/legal/accessibility): Access and feedback.
+
+## Policies
+
+- [Privacy](https://coolvibes.gay/legal/privacy): Data collection, use and account controls.
+- [Terms](https://coolvibes.gay/legal/terms): Eligibility and service terms.
+- [Cookies](https://coolvibes.gay/legal/cookies): Cookie information.
+- [All policies](https://coolvibes.gay/legal): Policy index.
+
+## Optional
+
+- [Team](https://coolvibes.gay/team): Development and partnerships.
+- [Imprint](https://coolvibes.gay/imprint): Website contacts.
+- [Brand kit](https://coolvibes.gay/brandkit): Official brand assets.
+- [Public project documentation](https://github.com/CoolVibesLGBT/web/blob/main/SUMMARY.md): Guides and multilingual project introductions.
+- [Core OpenAPI description](https://api.coolvibes.gay/docs/openapi.json): Interface documentation. Account permissions and authentication still apply.
