@@ -167,6 +167,18 @@ The local production build rendered public service responses at 320, 390, 1024, 
 
 The Settings row opens `/premium` behind the membership flag. The screen uses the shared navigation bar, grouped sections and list rows. A local Chromium fixture checked 320, 390, 820 and 1440 px in Turkish, English and Arabic, including dark mode and enlarged RTL text. It opened and dismissed the account deletion notice without submitting it, selected a monthly plan by keyboard, retried a failed request, and verified the hosted checkout and portal destinations. Only an API confirmation enabled the active membership state. A return URL alone showed a pending notice. The tested controls fit without horizontal overflow. Browser traffic to the provider was intercepted. No screenshot, native-device comparison or provider payment was performed.
 
+## Wallet withdrawals — 2026-12-30
+
+Core independently enables the withdrawal action in `/wallet`. The overview separates the withdrawable share from promotional and in-app funds. Only the withdrawable value is used for the withdrawal sheet. A new destination has its own verification and waiting period. The amount, conversion, network and address stay visible for the final single-use confirmation. A native sheet displays the network and exact asset conversion before confirmation. History shows reserved funds and the current payout status, with a separate positive row for a returned hold. No new media is needed.
+
+The `wallet-withdrawal` Playwright fixture passed at 320 and 1440 px in Turkish, 390 px in English dark mode, and 820 px in Arabic RTL dark mode with enlarged text. It covers excess precision, insufficient withdrawable funds despite a higher total, the rolling limit, address registration, waiting and rechecking, code length, explicit confirmation, replay without a stored code after an ambiguous response, history refresh, release and Escape. The 320 px case also covers password and local QR enrollment. The 1440 px case checks a temporary verification lock and a successful status recheck. Tests used local responses and dummy codes. A physical authenticator and real-time expiry were not tested in a browser. Gateway approval and on-chain payment were not performed.
+
+## Wallet deposits — 2026-12-30
+
+The authenticated `/wallet` overview offers deposits when Core returns configured terms. The shared sheet shows a single-order payment link or a personal deposit address, with the configured network and rate. Withdrawals are available when separately enabled. A signed-in Socket.IO event triggers a fresh balance and history read. The wallet also checks on visibility, focus and a timer while visible.
+
+`yarn check:ui wallet-deposit` passed in Chromium using Turkish at 320 and 1440 px, English dark mode at 390 px and Arabic RTL dark mode with enlarged text at 820 px. The fixture checked keyboard dismissal, the address, horizontal overflow, input precision, rejection of a different checkout host, stable retry keys, the Socket.IO signal and refresh on focus or polling. Fixtures used isolated API responses. Real checkout, wallet transfers, clipboard permissions, live signals and physical devices remain unverified.
+
 ## Wallet, composer and language checks — 2026-12-29
 
 The wallet fixture simulates a failed request, retries and checks the balance, signed transaction amounts and the notice that deposits and withdrawals are unavailable. The tip dialog prevents an unaffordable transfer, reuses the original transaction key after a service failure and checks the receipt before showing success.

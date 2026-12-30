@@ -134,6 +134,22 @@
     "assets": ["Bundled Lucide icons"],
     "limits": "Local fixtures only. Provider environment and physical devices remain unverified."
   },
+  "walletWithdrawalReview": {
+    "date": "2026-12-30",
+    "routes": ["/wallet"],
+    "flows": ["Withdrawable and in-app balances", "Authenticator enrollment and activation", "24-hour limit", "Register address and wait", "Review and authorize with a new code", "Temporary verification lock after failed attempts", "Retry without resending code", "Pending and finalized status", "Reversal and balance refresh"],
+    "assets": ["Existing Lucide arrow icon", "Shared Sheet and FormField controls", "Local QRCodeSVG authenticator setup"],
+    "verification": "Local Chromium DOM fixtures passed at 320, 390, 820 and 1440 px in Turkish, English and Arabic RTL, including dark mode, enlarged text, keyboard dismissal and history.",
+    "limits": "Setup at 320 px, verification lock at 1440 px. Fixtures simulate time and use dummy codes. No live payout, physical device, real authenticator scan or Gateway admin approval."
+  },
+  "walletDepositReview": {
+    "date": "2026-12-30",
+    "routes": ["/wallet"],
+    "flows": ["Server-controlled deposit availability", "Static address and asset network", "Payment link creation and retry", "Balance and transaction history refresh"],
+    "assets": ["Shared Lucide wallet, link and copy icons", "Native Sheet and FormField"],
+    "verification": "Playwright DOM fixtures passed at 320 px Turkish, 390 px English dark, 820 px Arabic RTL dark with enlarged text and 1440 px Turkish. Verified Escape, expired or untrusted destination handling in service tests, duplicate-safe retry, Socket.IO invalidation, focus return and disconnected polling.",
+    "limits": "Mock API and socket transport. No live gateway, funds, physical devices, clipboard permission or real chain settlement tested."
+  },
   "walletAndComposerReview": {
     "date": "2026-12-29",
     "routes": ["/wallet", "/?compose=post", "/?tab=flows"],

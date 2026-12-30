@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import useWalletRefresh from '@/hooks/useWalletRefresh';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, CheckCircle2, HandCoins, Loader2, Plus, Wallet } from 'lucide-react';
@@ -53,7 +54,6 @@ export default function TipButton({ postId, recipientName, recipientAvatar, reci
   useEffect(() => {
     if (!open || !owner) return;
     let active = true;
-    setBalance(null);
     setLoadFailed(false);
     void api.walletTransactions(null).then(page => {
       if (active) setBalance(page.balance);
@@ -62,6 +62,9 @@ export default function TipButton({ postId, recipientName, recipientAvatar, reci
     });
     return () => { active = false; };
   }, [open, owner, retry]);
+
+  const refreshBalance = useCallback(() => setRetry(previous => previous + 1), []);
+  useWalletRefresh(open && !!owner && !processing && successAmount === null, refreshBalance);
 
   const show = () => {
     if (locked.current || !owner) return;

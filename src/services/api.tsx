@@ -7,7 +7,7 @@ import type { ActionType } from "./actions";
 import type { ApiRequestOptions } from "./api.types";
 import { publicId } from '../helpers/publicId';
 import { httpClient } from "./httpClient";
-import { submitTip, walletAmount } from "./wallet";
+import { submitTip, scaledBalance, walletAmount, withdrawalCost, validWithdrawalStatus, type WithdrawalStatus } from "./wallet";
 import { currentCredential, forgetCredential, isSessionRejection, validSessionUser } from "./browserSession";
 import { DEFAULT_APP_URL } from "../constants/constants";
 import { getRuntimeAppDomain } from "../platform/runtime";
@@ -29,9 +29,59 @@ export interface PremiumStatus {
   manage: boolean;
 }
 
+export interface DepositOptions {
+  origin: string;
+  currency: string;
+  units: number;
+  asset?: string;
+  asset_units?: number;
+  chain_id?: number;
+  token?: string;
+}
+
+export type DepositRequest = { method: 'address' } | { method: 'checkout'; amount: string; idempotency_key: string };
+export type DepositResult = { address: string; chain: string } | { url: string; expires_at: string };
+
+function validDepositOptions(o: DepositOptions) {
+  const origin = new URL(o.origin);
+  const code = /^[A-Z][A-Z0-9]{1,15}$/;
+  return origin.protocol === 'https:' && origin.origin === o.origin && code.test(o.currency)
+    && Number.isSafeInteger(o.units) && o.units > 0 && (!o.asset || (code.test(o.asset)
+    && Number.isSafeInteger(o.asset_units) && (o.asset_units ?? 0) > 0
+    && Number.isSafeInteger(o.chain_id) && (o.chain_id ?? -1) >= 0 && (o.token == null || typeof o.token === 'string')));
+}
+
+export interface WalletStep {
+  state: 'setup' | 'activate' | 'ready' | 'new_address' | 'challenge' | 'waiting' | 'locked' | 'invalid' | 'limit' | 'funds';
+  uri?: string;
+  challenge?: string;
+  until?: string;
+  daily_limit: string;
+  remaining: string;
+  delay_hours: number;
+}
+
+export interface WithdrawalOptions {
+  asset: string;
+  chain: string;
+  chain_id: number;
+  token?: string;
+  units: number;
+  decimals: number;
+  quote: string;
+}
+
+function validWithdrawalOptions(o: WithdrawalOptions) {
+  return /^[A-Z][A-Z0-9]{1,15}$/.test(o.asset) && /^[a-z0-9-]+$/.test(o.chain)
+    && Number.isSafeInteger(o.chain_id) && o.chain_id >= 0 && Number.isInteger(o.decimals)
+    && o.decimals >= 0 && o.decimals <= 18 && Number.isSafeInteger(o.units) && o.units > 0
+    && typeof o.quote === 'string' && o.quote.length > 0 && (o.token == null || typeof o.token === 'string');
+}
+
 export interface WalletEntry {
+  status?: WithdrawalStatus;
   id: string;
-  kind: 'tip' | 'gift' | 'referral';
+  kind: 'tip' | 'gift' | 'referral' | 'deposit' | 'withdrawal' | 'withdrawal_return';
   amount: string;
   incoming: boolean;
   created_at: string;
@@ -241,16 +291,67 @@ export class ApiService {
     return url.href;
   }
 
+  async walletDeposit(body: DepositRequest, options: DepositOptions, signal: AbortSignal): Promise<DepositResult> {
+    if (!validDepositOptions(options)) throw new Error('Invalid deposit options');
+    const result = await this.call<DepositResult>(Actions.CMD_USER_DEPOSIT, { method: 'POST', body, signal });
+    if (body.method === 'address' && options.asset && 'address' in result && typeof result.chain === 'string' && result.chain &&
+      typeof result.address === 'string' && /^\S{8,256}$/.test(result.address)) return { address: result.address, chain: result.chain };
+    if (body.method === 'checkout' && 'url' in result) {
+      const url = new URL(result.url);
+      if (url.origin === options.origin && !url.username && !url.password && !url.search && !url.hash &&
+        /^\/checkout\/[A-Za-z0-9_-]+$/.test(url.pathname) && Date.parse(result.expires_at) > Date.now()) {
+        return { url: url.href, expires_at: result.expires_at };
+      }
+    }
+    throw new Error('Invalid wallet destination');
+  }
+
+  async walletSecurity(operation: 'status' | 'enroll' | 'activate' | 'prepare' | 'register', fields: Record<string, string> = {}, signal?: AbortSignal) {
+    const step = await this.call<WalletStep>(Actions.CMD_WALLET_SECURITY, { method: 'POST', body: { operation, ...fields }, signal });
+    if (!step || !['setup', 'activate', 'ready', 'new_address', 'challenge', 'waiting', 'locked', 'invalid', 'limit', 'funds'].includes(step.state)
+      || !walletAmount(step.daily_limit) || !walletAmount(step.remaining) || scaledBalance(step.remaining) > scaledBalance(step.daily_limit)
+      || !Number.isSafeInteger(step.delay_hours) || step.delay_hours < 1
+      || (step.state === 'activate' && !step.uri?.startsWith('otpauth://totp/'))
+      || (step.state === 'challenge' && !step.challenge)
+      || (['activate', 'challenge', 'waiting', 'locked'].includes(step.state) && !Number.isFinite(Date.parse(step.until ?? '')))) {
+      throw new Error('Invalid withdrawal verification');
+    }
+    return step;
+  }
+
+  async walletWithdraw(address: string, amount: string, options: WithdrawalOptions, key: string, challenge: string, otp: string) {
+    const cost = withdrawalCost(amount, options.units, options.decimals);
+    if (!validWithdrawalOptions(options) || !cost) throw new Error('Invalid withdrawal');
+    const result = await this.call<{ id: string; amount: string; status: WithdrawalStatus }>(Actions.CMD_USER_WITHDRAW, {
+      method: 'POST', body: { address, amount, quote: options.quote, idempotency_key: key, challenge, otp },
+    });
+    if (!result?.id || !validWithdrawalStatus(result.status) || result.amount !== cost) throw new Error('Invalid payout receipt');
+    return result;
+  }
+
   async walletTransactions(cursor: string | null) {
     const page = await this.call<{
       balance: string;
+      withdrawable?: string;
+      promotional?: string;
       transactions: WalletEntry[];
+      deposits?: DepositOptions | null;
+      withdrawals?: WithdrawalOptions | null;
       cursor?: { next?: string | null };
     }>(Actions.CMD_USER_TRANSACTIONS, { method: 'POST', body: { limit: 30, cursor } });
-    if (!walletAmount(page?.balance) || !Array.isArray(page.transactions) || page.transactions.some(item =>
+    if (!walletAmount(page?.balance) || (page.deposits != null && !validDepositOptions(page.deposits)) ||
+      (page.withdrawals != null && !validWithdrawalOptions(page.withdrawals)) || !Array.isArray(page.transactions) || page.transactions.some(item =>
       !item?.id || typeof item.incoming !== 'boolean' || !walletAmount(item.amount) ||
-      !['tip', 'gift', 'referral'].includes(item.kind) || !Number.isFinite(Date.parse(item.created_at))
+      !['tip', 'gift', 'referral', 'deposit', 'withdrawal', 'withdrawal_return'].includes(item.kind) ||
+      (item.kind === 'withdrawal' && (item.incoming || !validWithdrawalStatus(item.status))) ||
+      (['deposit', 'withdrawal_return'].includes(item.kind) && !item.incoming) || !Number.isFinite(Date.parse(item.created_at))
     )) throw new Error('Invalid wallet response');
+    if (page.withdrawable == null && page.promotional == null) {
+      page.withdrawals = null;
+    } else if (!walletAmount(page.withdrawable) || !walletAmount(page.promotional)
+      || scaledBalance(page.withdrawable) + scaledBalance(page.promotional) !== scaledBalance(page.balance)) {
+      throw new Error('Inconsistent wallet balance');
+    }
     return page;
   }
 

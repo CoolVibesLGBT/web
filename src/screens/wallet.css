@@ -9,4 +9,19 @@
 .cv-wallet-balance-card p, .cv-wallet-unavailable { color: var(--cv-neutral-2); font-size: .875rem; line-height: 1.5; }
 .cv-wallet-error { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
 .cv-wallet-main .cv-list-value { max-width: 48%; white-space: normal; overflow-wrap: anywhere; }
+.cv-wallet-deposit, .cv-wallet-deposit form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cv-wallet-balance-card bdi { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.cv-wallet-deposit .cv-wallet-qr { align-self: center; max-width: 100%; height: auto; }
+.cv-wallet-deposit input { width: 100%; min-width: 0; }
+.cv-wallet-deposit code { font-size: .875rem; user-select: all; }
+.cv-wallet-deposit p { color: var(--cv-neutral-2); font-size: .9375rem; line-height: 1.45; }
+.cv-wallet-deposit .cv-btn { min-height: 2.75rem; white-space: normal; text-align: center; }
+.cv-wallet-deposit .cv-list-description { white-space: normal; }
 .cv-wallet-amount { display: inline-block; font-variant-numeric: tabular-nums; color: var(--cv-neutral-1); }
+.cv-wallet-deposit summary { min-height: 2.75rem; line-height: 2.75rem; cursor: pointer; color: var(--cv-primary); }

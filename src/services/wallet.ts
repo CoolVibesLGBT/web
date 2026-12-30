@@ -24,6 +24,36 @@ export function tipHundredths(input: string): bigint {
   return hundredths(String(BigInt(integer || '0')) + (decimal ? '.' + decimal : ''))
 }
 
+export type WithdrawalStatus = 'submitting' | 'pending' | 'processing' | 'review' | 'finalized' | 'failed' | 'rejected'
+
+export function validWithdrawalStatus(value: unknown): value is WithdrawalStatus {
+  return typeof value === 'string' && ['submitting', 'pending', 'processing', 'review', 'finalized', 'failed', 'rejected'].includes(value)
+}
+
+export function withdrawalLabel(status: WithdrawalStatus) {
+  if (status === 'failed' || status === 'rejected') return 'wallet.withdraw_refunded'
+  if (status === 'review') return 'wallet.withdraw_review'
+  if (status === 'finalized') return 'wallet.withdraw_finalized'
+  if (status === 'processing' || status === 'submitting') return 'wallet.processing'
+  return 'wallet.withdraw_pending'
+}
+
+export function scaledBalance(value: string): bigint {
+  if (!walletAmount(value)) throw new Error('Invalid balance')
+  const [whole, fraction = ''] = value.split('.')
+  return BigInt(whole + fraction.padEnd(18, '0'))
+}
+
+export function withdrawalCost(amount: string, units: number, decimals: number) {
+  if (!walletAmount(amount) || (amount.split('.')[1]?.length ?? 0) > decimals ||
+      !Number.isSafeInteger(units) || units < 1) return null
+  const cost = scaledBalance(amount) * BigInt(units)
+  if (cost === 0n || cost >= 10n ** 38n) return null
+  const digits = String(cost).padStart(19, '0')
+  const fraction = digits.slice(-18).replace(/0+$/, '')
+  return digits.slice(0, -18) + (fraction ? '.' + fraction : '')
+}
+
 interface Attempt {
   key: string
   sending: boolean
