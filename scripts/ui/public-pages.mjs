@@ -47,7 +47,8 @@ try {
         await rows.last().scrollIntoViewIfNeeded()
         await rows.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())))
         assert(await rows.evaluateAll(items => items.every(row => row.scrollWidth <= row.clientWidth + 1 && row.clientHeight >= 44)), path)
-        assert.equal(await page.locator('a[href="mailto:hello@coolvibes.gay"]').count(), 1)
+        assert.equal(await page.locator('a[href^="mailto:"]').count(), 0)
+        assert.equal(await page.locator('button.cv-legal-message').filter({ hasText: '@core' }).count(), 1)
       }
       assert(await page.locator('.cv-legal').evaluate(node => node.scrollWidth <= node.clientWidth + 1), path)
     }

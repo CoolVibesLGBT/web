@@ -43,6 +43,7 @@ for (const route of publicPaths) {
   assert.deepEqual(canonicals.map(match => match[1]), [site + route], route)
   assert.ok(html.includes('property="og:url" content="' + site + route + '"'), route)
   assert.doesNotMatch(html, /<meta name="robots"[^>]*noindex/i)
+  assert.doesNotMatch(html, /mailto:|[a-z0-9._+-]+@coolvibes\.gay/i, route)
   assert.match(html, /<main\b[^>]*>[\s\S]*<h1>[^<]+<\/h1>/)
   assert.match(html, /<script\b[^>]*src="\/assets\/[^"]+\.js"/)
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1]
@@ -60,7 +61,11 @@ for (const [alias, canonical] of Object.entries(publicAliases)) {
   assert.equal(inspect(alias + '.html'), inspect(canonical + '.html'), 'Wrong document for /' + alias)
 }
 assert.match(inspect('team.html'), /href="https:\/\/github.com\/CoolVibesLGBT"/)
-assert.match(inspect('imprint.html'), /href="mailto:hello@coolvibes\.gay"/)
+for (const file of ['contact', 'imprint', 'team']) {
+  assert.match(inspect(file + '.html'), /@core/)
+}
+assert.match(inspect('contact.html'), /@moderator/)
+assert.match(inspect('contact.html'), /@support/)
 assert.doesNotMatch(inspect('_cv/shell.html'), /rel="canonical"|property="og:url"|cv-public-document/)
 console.log('Checked', publicPaths.length, 'public documents and the dynamic route fallback')
 for (const match of index.matchAll(/<(?:script|link|img|source)\b[^>]*?\b(?:href|src)=["']([^"']+)["']/gi)) {

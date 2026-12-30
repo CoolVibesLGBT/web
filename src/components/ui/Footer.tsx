@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Heart, Mail, Phone, MapPin } from 'lucide-react';
+import { Heart, MessageCircle, Phone, MapPin } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { DEFAULT_APP_MOTTO, DEFAULT_APP_NAME } from '@/constants/constants';
 
@@ -94,10 +94,10 @@ const Footer: React.FC = () => {
               <div className={`flex items-center space-x-3 ${
                 theme === 'dark' ? 'text-gray-300' : 'text-gray-600'
               }`}>
-                <Mail className={`w-4 h-4 ${
+                <MessageCircle className={`w-4 h-4 ${
                   theme === 'dark' ? 'text-gray-400' : 'text-gray-500'
                 }`} />
-                <a className="text-sm" href="mailto:hello@coolvibes.gay">hello@coolvibes.gay</a>
+                <a className="text-sm" href="/contact">{t('places.contact', { ns: 'common' })}</a>
               </div>
               <div className={`flex items-center space-x-3 ${
                 theme === 'dark' ? 'text-gray-300' : 'text-gray-600'

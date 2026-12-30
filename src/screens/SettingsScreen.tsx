@@ -31,7 +31,8 @@ import { usePremiumAccess } from '@/hooks/usePremiumAccess';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from '@/router';
 import { api } from '../services/api';
-import { openExternalUrl } from '../platform/runtime';
+import { useContactChat } from '@/features/legal/useContactChat';
+import { contactTopics } from '@/features/legal/contacts';
 import { allowBrowserNotifications, browserPermission, permissionChanged } from '@/services/browserNotifications';
 import { currentCredential } from '@/services/browserSession';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
@@ -152,10 +153,10 @@ export default function SettingsScreen() {
         navigate('/', { replace: true });
     }, [logout, navigate]);
 
+    const { open: openContact, failed: contactFailed, pending: contactPending } = useContactChat();
     const handleDataRequest = useCallback(() => {
-        if (typeof window === 'undefined') return;
-        openExternalUrl('mailto:privacy@coolvibes.gay');
-    }, []);
+        void openContact('privacy');
+    }, [openContact]);
 
     const handleOpenPrivacyManager = useCallback(() => {
         navigate('/legal/privacy');
@@ -275,7 +276,8 @@ export default function SettingsScreen() {
                     key: 'data-request',
                     icon: FileText,
                     label: t('settings.gdpr.request_title', { defaultValue: 'Data Request' }),
-                    subtitle: t('settings.gdpr.request_subtitle', { defaultValue: 'Request a copy of the personal data we hold about you.' }),
+                    subtitle: contactFailed ? t('chat_actions.action_failed') : t('settings.gdpr.request_subtitle', { defaultValue: 'Request a copy of the personal data we hold about you.' }),
+                    value: contactPending ? '…' : '@' + contactTopics.privacy,
                     onClick: handleDataRequest,
                 },
                 {
@@ -314,7 +316,7 @@ export default function SettingsScreen() {
                 },
             ],
         },
-    ]), [t, premiumFeatureEnabled, isDark, settings.blurPhotos, user, pushEnabled, changeAccountFlag, navigate, toggleTheme, handleDataRequest, handleOpenPrivacyManager]);
+    ]), [t, premiumFeatureEnabled, isDark, settings.blurPhotos, user, pushEnabled, changeAccountFlag, navigate, toggleTheme, handleDataRequest, contactFailed, contactPending, handleOpenPrivacyManager]);
 
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase('tr');
     const visibleGroups = useMemo(() => {

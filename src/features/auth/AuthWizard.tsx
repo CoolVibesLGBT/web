@@ -21,10 +21,11 @@ interface AuthWizardProps {
   isOpen: boolean;
   onClose: () => void;
   mode?: 'modal' | 'inline';
+  onAuthenticated?: (publicId: string) => void;
   initialChoice?: 'login' | 'register';
 }
 
-const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal', initialChoice = 'login' }): React.ReactElement | null => {
+const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, onAuthenticated, mode = 'modal', initialChoice = 'login' }): React.ReactElement | null => {
   const { theme } = useTheme();
   const { login } = useAuth();
   const externalRegistrationURL = getRuntimeRegistrationURL();
@@ -173,6 +174,7 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
           const response = await api.handleLogin(loginData);
           if (attempt !== submission.current) return;
           login(response.token, response.user);
+          onAuthenticated?.(response.user.public_id);
           onClose();
         } catch (err: any) {
           if (attempt !== submission.current) return;
@@ -216,6 +218,7 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
           const response = await api.handleRegister(user);
           if (attempt !== submission.current) return;
           login(response.token, response.user);
+          onAuthenticated?.(response.user.public_id);
           countPublicEvent('signup_completed');
           onClose();
         } catch (err: any) {

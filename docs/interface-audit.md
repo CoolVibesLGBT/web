@@ -1,10 +1,18 @@
 # Web interface design record
 
+## Private support conversations — 2026-12-30
+
+The [contact directory](../src/features/legal/contacts.ts) routes help, accessibility and privacy to @support, safety questions to @moderator and team, press and editorial inquiries to @core. Settings uses the same privacy destination for data requests. All 23 legal dictionaries and the static documents use these contact channels. Existing AVIF illustrations and the shared message label are reused.
+
+The [contact action](../src/features/legal/useContactChat.ts) checks the selected username against its pinned public ID before requesting a private conversation. Review these IDs against the intended Core accounts after a database reseed or account replacement. A document load or fragment link alone never creates a chat. Guests must sign in or register. There is no signed-out support submission in this flow.
+
+The [contact fixture](../scripts/ui/contact-chat.mjs) verified cancellation, sign-in, registration, direct entry for members, an ID mismatch, a rejected chat request, retry and the selected peer with no outgoing messages. It used intercepted services in Chrome at 320, 390, 820 and 1440 px, including Turkish, English, German, enlarged Arabic RTL, light and dark themes. Real message delivery, staff availability and physical devices were outside the check.
+
 ## Public links, team and imprint — 2026-12-30
 
 The [public path mapping](../src/features/legal/publicRoutes.ts) serves terms, privacy, privacy-policy, support and about at the corresponding existing legal documents. Both contact-us and legal/contact share the contact document. The imprint is also available at impressum. Team and imprint have separate canonical URLs and use existing public project and contact links. No personal profiles or unverified business identifiers are included.
 
-The build now emits 15 canonical pages plus 8 aliases. A local production check opened these with JavaScript disabled, then verified canonical and Open Graph URLs in Turkish and English after React loaded. The [public route checks](../scripts/ui/public-pages.mjs) exercised all requested addresses at 390 px in English. Selected pages also passed at 320 px in Turkish, 820 px with enlarged Arabic RTL and 1440 px in German with a signed-in fixture. Checks covered artwork decoding, horizontal containment, scrolling, keyboard navigation to Team and browser Back. These were Chrome fixtures with intercepted services. Email delivery, physical devices and legal completeness were outside the check.
+The build now emits 15 canonical pages plus 8 aliases. A local production check opened these with JavaScript disabled, then verified canonical and Open Graph URLs in Turkish and English after React loaded. The [public route checks](../scripts/ui/public-pages.mjs) exercised all requested addresses at 390 px in English. Selected pages also passed at 320 px in Turkish, 820 px with enlarged Arabic RTL and 1440 px in German with a signed-in fixture. Checks covered artwork decoding, horizontal containment, scrolling, keyboard navigation to Team and browser Back. These were Chrome fixtures with intercepted services. Physical devices and legal completeness were outside the check.
 
 ## Registration and first contribution — 2026-12-30
 
@@ -229,7 +237,7 @@ The web profile now derives its initial follow state from the existing authentic
 | ClassifiedsScreen | /classifieds; hiring, seeking, create listing, metadata form | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | HomeScreen | /pride; feed, people, stories, vibes, live, composer | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | LandingPage | /; /landing; discovery, safety, FAQ, join, language, theme | Interface shell, typography, form/control tokens; PublicHeader / Sheet | Source updated; no visual verification claimed |
-| LegalScreen | /contact and /legal/contact use existing help, about, privacy and accessibility illustrations. Landing footer, refresh and help navigation checked at 320/390/768/1280px in Chromium. Email delivery untested. /legal/*; document navigation, contents, contact and login | Interface shell, typography, form/control tokens; PublicHeader / Sheet | Source updated; no visual verification claimed |
+| LegalScreen | /contact and /legal/contact use existing help, about, privacy and accessibility illustrations. Landing footer, refresh and help navigation checked at 320/390/768/1280px in Chromium. Private chat checks are recorded above. /legal/*; document navigation, contents, contact and login | Interface shell, typography, form/control tokens; PublicHeader / Sheet | Source updated; no visual verification claimed |
 | LiveScreen | /live; LiveTab wrapper | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | LiveTab | embedded in live and home; broadcasts, join setup, creation, viewer, mic/camera and premium gate | Interface shell, typography, form/control tokens | Source updated; no visual verification claimed |
 | MatchScreen | /match, discovery, matches, liked, passed, profile detail | ViewTabs, Sheet, FormField, VirtuosoGrid | Local checks cover decisions, navigation, empty states and history. Profile preview and chat creation remain unverified. |

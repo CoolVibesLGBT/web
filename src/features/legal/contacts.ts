@@ -1,33 +1,52 @@
 import { SITE_URL } from '../../seo/seoConfig'
 
-const addresses = {
-  help: 'support@coolvibes.gay',
-  about: 'hello@coolvibes.gay',
-  privacy: 'privacy@coolvibes.gay',
-  accessibility: 'accessibility@coolvibes.gay',
+// Core seeds these names, but a username can change. Pin the public IDs of
+// the coolvibes.gay accounts so a reassigned name cannot receive a support DM.
+export const contactIds = {
+  support: '2116917942024146944',
+  moderator: '2116917941306920960',
+  core: '2116917944880467968',
 } as const
 
-type Topic = keyof typeof addresses
-const topics = Object.keys(addresses) as Topic[]
+type ContactAccount = keyof typeof contactIds
+export const contactTopics = {
+  help: 'support',
+  about: 'core',
+  privacy: 'support',
+  accessibility: 'support',
+  guidelines: 'moderator',
+} as const satisfies Record<string, ContactAccount>
 
+export type ContactTopic = keyof typeof contactTopics
 type OrganizationKey = keyof typeof import('../../locales/en/legal.json')['organization']
 
-// These pages use existing public contact channels and packaged illustrations.
-// Keep their static HTML and the localized views in sync.
-export function organizationPages(copy: (key: OrganizationKey) => string, label: (topic: Topic) => string) {
-  const email = (topic: Topic, heading = label(topic)) => ({
-    heading, href: 'mailto:' + addresses[topic], text: addresses[topic], art: topic, panel: 0,
+export function isContactTopic(value: string): value is ContactTopic {
+  return Object.prototype.hasOwnProperty.call(contactTopics, value)
+}
+
+export function sectionContact(page: string, section: number): ContactTopic | undefined {
+  if (page === 'privacy' && section === 6) return 'privacy'
+  if (page === 'accessibility' && section === 3) return 'accessibility'
+  if (page === 'about' && section === 3) return 'about'
+  if (page === 'help' && section === 2) return 'guidelines'
+  if (page === 'help' && section === 4) return 'help'
+  return undefined
+}
+
+export function organizationPages(copy: (key: OrganizationKey) => string, label: (topic: ContactTopic) => string) {
+  const dm = (topic: ContactTopic, heading = label(topic)) => ({
+    heading, account: contactTopics[topic], art: topic, panel: 0,
   })
   return {
-    '/contact': { links: topics.map(topic => email(topic)) },
+    '/contact': { links: (Object.keys(contactTopics) as ContactTopic[]).map(topic => dm(topic)) },
     '/team': {
       title: copy('team'),
       description: copy('team_description'),
       links: [
         { heading: copy('development'), href: 'https://github.com/CoolVibesLGBT', text: 'GitHub · CoolVibesLGBT', art: 'about', panel: 2 },
-        email('about', copy('partnerships')),
-        email('help'),
-        email('accessibility'),
+        dm('about', copy('partnerships')),
+        dm('help'),
+        dm('accessibility'),
       ],
     },
     '/imprint': {
@@ -35,8 +54,8 @@ export function organizationPages(copy: (key: OrganizationKey) => string, label:
       description: copy('imprint_description'),
       links: [
         { heading: 'CoolVibes', href: SITE_URL, text: SITE_URL, art: 'about', panel: 1 },
-        email('about', copy('editorial')),
-        email('privacy'),
+        dm('about', copy('editorial')),
+        dm('privacy'),
       ],
     },
   }

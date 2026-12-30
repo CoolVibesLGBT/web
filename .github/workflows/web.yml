@@ -33,7 +33,7 @@ jobs:
       - run: yarn playwright install --with-deps chromium
       - name: Check registration and measurement privacy in the production bundle
         run: node scripts/check-public-entry.mjs dist
-      - name: Check guest profiles, membership and wallet flows with isolated fixtures
+      - name: Check public pages, support chats, guest profiles, membership and wallet flows
         run: |
           yarn dev --host localhost --port 5173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
           server=$!
@@ -42,4 +42,4 @@ jobs:
             cat "$RUNNER_TEMP/vite.log"
             exit 1
           }
-          yarn check:ui profile-guest premium tip-dialog wallet-emoji
+          yarn check:ui public-pages contact-chat profile-guest premium tip-dialog wallet-emoji

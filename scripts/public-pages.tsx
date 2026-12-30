@@ -6,7 +6,7 @@ import legal from '../src/locales/en/legal.json'
 import common from '../src/locales/en/common.json'
 import { resolveSeo, SITE_NAME } from '../src/seo/seoConfig'
 import { legalAliases } from '../src/features/legal/publicRoutes'
-import { organizationPages } from '../src/features/legal/contacts'
+import { contactTopics, organizationPages, sectionContact } from '../src/features/legal/contacts'
 
 // Only reviewed, public copy belongs here. No API calls, account data or geolocation.
 type PublicPage = { title: string; description: string; summary?: string; body: ReactNode }
@@ -51,8 +51,9 @@ for (const [path, info] of Object.entries(organization)) {
   pages[path] = {
     title: 'title' in info ? info.title : common.places.contact,
     description: 'description' in info ? info.description : legal.need_help,
-    body: <ul>{info.links.map(({ heading, href, text }) =>
-      <li key={href}>{heading} <a href={href} referrerPolicy="no-referrer">{text}</a></li>
+    body: <ul>{info.links.map(link => 'account' in link
+      ? <li id={link.art} key={link.art}>{link.heading} <a href={'/contact#' + link.art}>@{link.account} · {common.profile.send_message}</a></li>
+      : <li key={link.href}>{link.heading} <a href={link.href} referrerPolicy="no-referrer">{link.text}</a></li>
     )}</ul>,
   }
 }
@@ -61,9 +62,13 @@ for (const [slug, page] of documents) {
     title: page.title,
     description: page.description,
     summary: page.sections[0].body,
-    body: page.sections.map(section => <section key={section.heading}>
-      <h2>{section.heading}</h2><p>{section.body}</p>
-    </section>),
+    body: page.sections.map((section, index) => {
+      const topic = sectionContact(slug, index)
+      return <section key={section.heading}>
+        <h2>{section.heading}</h2><p>{section.body}</p>
+        {topic && <a href={'/contact#' + topic}>@{contactTopics[topic]} · {common.profile.send_message}</a>}
+      </section>
+    }),
   }
 }
 

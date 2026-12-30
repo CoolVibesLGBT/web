@@ -7,7 +7,8 @@ import LegalIllustration from '@/features/legal/LegalIllustration'
 import PublicHeader from '@/features/landing/PublicHeader'
 import Brand from '@/features/landing/Brand'
 import { getLanguageTag, normalizeLanguage } from '@/i18n/language'
-import { organizationPages } from '@/features/legal/contacts'
+import { useContactChat } from '@/features/legal/useContactChat'
+import { organizationPages, sectionContact, contactTopics, isContactTopic, type ContactTopic } from '@/features/legal/contacts'
 import { LEGAL_PAGES, type LegalPage } from '@/features/legal/legalContent'
 import LanguageSelector, {
   getLanguageFlagDisplay,
@@ -29,7 +30,8 @@ export default function LegalScreen({ path }: { path: string }) {
   const location = useLocation()
   const rootRef = useRef<HTMLDivElement>(null)
   const [languageOpen, setLanguageOpen] = useState(false)
-  const [authOpen, setAuthOpen] = useState(false)
+  const [authTarget, setAuthTarget] = useState<ContactTopic | 'login' | null>(null)
+  const { open, pending, failed, resumeAfterLogin } = useContactChat()
   const isContact = path === '/contact'
   const organization = organizationPages(
     key => t(`organization.${key}`),
@@ -69,10 +71,30 @@ export default function LegalScreen({ path }: { path: string }) {
     noindex: notFound,
   })
   useEffect(() => {
-    rootRef.current?.scrollTo({ top: 0, behavior: 'instant' })
-  }, [location.pathname])
+    const topic = location.hash.slice(1)
+    if (isContact && isContactTopic(topic)) {
+      document.getElementById(topic)?.scrollIntoView({ block: 'center' })
+    } else {
+      rootRef.current?.scrollTo({ top: 0, behavior: 'instant' })
+    }
+  }, [location.pathname, location.hash, isContact])
 
-  const join = () => (isAuthenticated ? navigate('/pride') : setAuthOpen(true))
+  const join = () => (isAuthenticated ? navigate('/pride') : setAuthTarget('login'))
+  const message = (topic: ContactTopic) => (
+    <>
+      <button
+        type="button"
+        className="cv-legal-read cv-legal-message"
+        disabled={pending !== null}
+        aria-busy={pending === topic}
+        onClick={() => isAuthenticated ? void open(topic) : setAuthTarget(topic)}
+      >
+        <bdi dir="ltr">@{contactTopics[topic]}</bdi>
+        <span>{t('profile.send_message', { ns: 'common' })}</span>
+      </button>
+      {failed === topic && <p role="alert" className="cv-field-error">{t('chat_actions.action_failed', { ns: 'common' })}</p>}
+    </>
+  )
   const scrollTo = (id: string) =>
     rootRef.current?.querySelector<HTMLElement>(`#${id}`)?.scrollIntoView({
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -130,15 +152,26 @@ export default function LegalScreen({ path }: { path: string }) {
             )}
             {directory ? (
               <div className="cv-legal-index">
-                {directory.links.map(({ heading, href, text, art, panel }) => (
-                  <a className="cv-legal-index-item" href={href} key={href} referrerPolicy="no-referrer">
-                    <LegalIllustration page={art} panel={panel} className="cv-legal-index-image" />
-                    <div>
-                      <h2>{heading}</h2>
-                      <span className="cv-legal-read" dir="ltr">{text}</span>
+                {directory.links.map(link => {
+                  const art = <LegalIllustration page={link.art} panel={link.panel} className="cv-legal-index-image" />
+                  return 'account' in link ? (
+                    <div className="cv-legal-index-item" key={link.art} id={link.art}>
+                      {art}
+                      <div>
+                        <h2>{link.heading}</h2>
+                        {message(link.art)}
+                      </div>
                     </div>
-                  </a>
-                ))}
+                  ) : (
+                    <a className="cv-legal-index-item" href={link.href} key={link.href} referrerPolicy="no-referrer">
+                      {art}
+                      <div>
+                        <h2>{link.heading}</h2>
+                        <span className="cv-legal-read" dir="ltr">{link.text}</span>
+                      </div>
+                    </a>
+                  )
+                })}
                 {isContact && <Link className="cv-legal-read" to="/legal/help">{t('help_cta')}</Link>}
               </div>
             ) : page && currentPage ? (
@@ -179,8 +212,9 @@ export default function LegalScreen({ path }: { path: string }) {
                     </ol>
                   </nav>
                   <article className="cv-legal-document">
-                    {page.sections.map((section, index) => (
-                      <section id={`legal-section-${index}`} key={index}>
+                    {page.sections.map((section, index) => {
+                      const topic = sectionContact(currentPage, index)
+                      return <section id={`legal-section-${index}`} key={index}>
                         <h2>
                           <span aria-hidden="true">
                             {String(index + 1).padStart(2, '0')}
@@ -194,6 +228,7 @@ export default function LegalScreen({ path }: { path: string }) {
                             defaultValue: section.body,
                           })}
                         </p>
+                        {topic && message(topic)}
                         <LegalIllustration
                           page={currentPage}
                           panel={index}
@@ -206,7 +241,7 @@ export default function LegalScreen({ path }: { path: string }) {
                           })}
                         />
                       </section>
-                    ))}
+                    })}
                   </article>
                   <div className="cv-legal-support">
                     <div>
@@ -277,10 +312,13 @@ export default function LegalScreen({ path }: { path: string }) {
         isOpen={languageOpen}
         onClose={() => setLanguageOpen(false)}
       />
-      <AuthWizard
-        isOpen={authOpen}
-        onClose={() => setAuthOpen(false)}
-      />
+      {authTarget && (
+        <AuthWizard
+          isOpen
+          onClose={() => setAuthTarget(null)}
+          onAuthenticated={id => { if (authTarget !== 'login') resumeAfterLogin(authTarget, id) }}
+        />
+      )}
     </div>
   )
 }

@@ -45,7 +45,7 @@ export const LEGAL_PAGES: Record<LegalPage, LegalPageData> = {
       },
       {
         heading: 'Contact',
-        body: 'If you have any questions about this Privacy Policy, please contact us at privacy@coolvibes.gay.',
+        body: 'Message our support account with questions about this privacy policy.',
       },
     ],
   },
@@ -157,7 +157,7 @@ export const LEGAL_PAGES: Record<LegalPage, LegalPageData> = {
       },
       {
         heading: 'Feedback',
-        body: 'We welcome your feedback on the accessibility of CoolVibes. Please contact us at accessibility@coolvibes.gay if you experience accessibility barriers.',
+        body: 'Tell us about any accessibility barriers in CoolVibes.',
       },
     ],
   },
@@ -179,7 +179,7 @@ export const LEGAL_PAGES: Record<LegalPage, LegalPageData> = {
       },
       {
         heading: 'Contact',
-        body: 'Reach us at hello@coolvibes.gay for partnerships, press inquiries, or general questions.',
+        body: 'Message the team about partnerships, press inquiries or general questions.',
       },
     ],
   },
@@ -193,7 +193,7 @@ export const LEGAL_PAGES: Record<LegalPage, LegalPageData> = {
       },
       {
         heading: 'Account Issues',
-        body: 'If you have trouble logging in, use the "Forgot Password" option on the login screen. If you continue to have issues, contact support@coolvibes.gay.',
+        body: 'Sign in with your username and password. You need to be signed in to send a support message.',
       },
       {
         heading: 'Privacy & Safety',
@@ -205,7 +205,7 @@ export const LEGAL_PAGES: Record<LegalPage, LegalPageData> = {
       },
       {
         heading: 'Contact Support',
-        body: 'For any other issues, email us at support@coolvibes.gay or use the in-app feedback button in Settings.',
+        body: 'Start a private conversation with support. Never share your password or verification codes.',
       },
     ],
   },

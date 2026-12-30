@@ -1,12 +1,21 @@
 {
+  "contactChatReview": {
+    "date": "2026-12-30",
+    "routes": ["/contact", "/contact-us", "/legal/contact", "/team", "/imprint", "/impressum", "/support", "/privacy", "/privacy-policy", "/about", "/legal/help", "/legal/privacy", "/legal/about", "/legal/accessibility", "/settings", "/messages"],
+    "scope": ["Help, accessibility and data requests to @support", "Community issues to @moderator", "Editorial and partnership questions to @core", "Guest sign-in or registration followed by the selected private chat"],
+    "assets": ["Existing legal AVIF panels including guidelines", "Localized message action and error text", "23 legal dictionaries"],
+    "verification": ["scripts/ui/contact-chat.mjs", "scripts/ui/public-pages.mjs", "scripts/check-built-assets.mjs"],
+    "checks": ["390 px Turkish guest sign-in and English registration", "1440 px English identity mismatch and retry", "820 px enlarged Arabic RTL moderation chat", "320 px German permission failure and retry", "390 px English settings data request", "No automatic message"],
+    "limits": "Intercepted conversation and authentication APIs. No live chat creation, message delivery or hardware checks. Signed-out visitors must authenticate to send a message."
+  },
   "shortPublicRoutesReview": {
     "date": "2026-12-30",
     "routes": ["/terms", "/privacy", "/privacy-policy", "/support", "/impressum", "/imprint", "/team", "/about", "/contact", "/contact-us", "/legal/contact"],
-    "scope": ["Full HTML on direct loads", "No profile lookup", "Canonical and Open Graph URLs", "Keyboard navigation to Team and browser Back", "Public project and email links"],
+    "scope": ["Full HTML on direct loads", "No profile lookup on page load", "Canonical and Open Graph URLs", "Keyboard navigation to Team and browser Back", "Public project links and in-app contact actions"],
     "assets": ["Existing about, privacy, help and accessibility AVIF panels", "23 localized legal dictionaries"],
     "verification": ["scripts/check-built-assets.mjs", "scripts/ui/public-pages.mjs", "Local production documents in Chrome with JavaScript disabled and enabled"],
     "checks": ["All requested paths in English at 390 px", "Team, imprint, contact and privacy routes at 320 px in Turkish, 820 px in enlarged Arabic RTL and 1440 px in German with a member fixture", "Light and dark modes, link targets, scrolling and artwork decoding"],
-    "limits": "Browser fixtures only. No physical devices or email delivery checks. The imprint lists known site contacts. No registered entity, address or registry number was supplied."
+    "limits": "Browser fixtures only. No physical devices or live message delivery checks. The imprint lists known site contacts. No registered entity, address or registry number was supplied."
   },
   "guestEntryReview": {
     "date": "2026-12-30",
@@ -3888,8 +3897,8 @@
     },
     {
       "file": "src/screens/LegalScreen.tsx",
-      "contactRoutes": ["/contact", "/legal/contact"],
-      "contactVerification": "Landing footer, reload and help link checked in Chromium at 320, 390, 768 and 1280px. Email delivery untested.",
+      "contactRoutes": ["/contact", "/contact-us", "/legal/contact"],
+      "contactVerification": "Landing footer, reload and help link checked in Chromium at 320, 390, 768 and 1280px. See contactChatReview for private conversation checks.",
       "states": [
         {
           "name": "[languageOpen, setLanguageOpen]",
@@ -3897,18 +3906,20 @@
           "initial": "false"
         },
         {
-          "name": "[authOpen, setAuthOpen]",
-          "type": null,
-          "initial": "false"
+          "name": "[authTarget, setAuthTarget]",
+          "type": "ContactTopic | 'login' | null",
+          "initial": "null"
         }
       ],
       "fields": [],
       "headings": [
-        100,
-        110,
-        159,
-        197,
-        222
+        132,
+        142,
+        161,
+        169,
+        218,
+        257,
+        282
       ],
       "dialogs": [
         "AuthWizard"
