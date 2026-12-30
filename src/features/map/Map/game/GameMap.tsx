@@ -25,6 +25,8 @@ export interface GameMapProps {
   playerPosition?: [number, number] | null;
   /** [lat, lng] — oyuncu konumu yoksa haritanın başlangıçta ortalanacağı nokta. */
   initialCenter?: [number, number];
+  /** A single result selected by filtering, in [latitude, longitude] order. */
+  filteredPoint?: [number, number] | null;
   initialZoom?: number;
   pitch?: number;
   bearing?: number;
@@ -185,6 +187,7 @@ export default function GameMap({
   onMapMoveEnd,
   playerPosition,
   initialCenter,
+  filteredPoint,
   initialZoom = DEFAULT_ZOOM,
   pitch = DEFAULT_PITCH,
   bearing = DEFAULT_BEARING,
@@ -239,7 +242,9 @@ export default function GameMap({
       setGlMap(map);
     });
 
-    map.on('moveend', () => {
+    map.on('moveend', event => {
+      // Revealing a filtered result must not trigger another area request.
+      if ('filteredResult' in event) return;
       const c = map.getCenter();
       onMapMoveEndRef.current?.(c.lat, c.lng);
     });
@@ -266,6 +271,17 @@ export default function GameMap({
       recenterTargetRef.current = playerPosition;
     }
   }, [playerPosition]);
+
+  const [resultLat, resultLng] = filteredPoint ?? [];
+  useEffect(() => {
+    if (!glMap || resultLat == null || resultLng == null) return;
+    const center: [number, number] = [resultLng, resultLat];
+    const { x, y } = glMap.project(center);
+    const { clientWidth, clientHeight } = glMap.getContainer();
+    if (x < 0 || x > clientWidth || y < 0 || y > clientHeight) {
+      glMap.jumpTo({ center }, { filteredResult: true });
+    }
+  }, [glMap, resultLat, resultLng]);
 
   const handleRecenter = useCallback(() => {
     const map = mapRef.current;

@@ -60,6 +60,7 @@ try {
     await page.goto('http://localhost:5173/places')
     const card = page.getByText('Fixture Cafe', { exact: true }).first()
     await card.waitFor()
+    await expect(main.locator('.gm-map-root')).toHaveCount(0)
     await expect(main.locator('a[href="/places/local-only"] h3')).toHaveText('Καφές')
     assert.equal(await page.evaluate(() => window.locationRequests), 0)
     const search = main.getByRole('searchbox')
@@ -75,6 +76,7 @@ try {
     const tabs = main.getByRole('tablist', { name: copy.app.nav.places })
     await tabs.getByRole('tab', { name: copy.nearby.view_map, exact: true }).click()
     await expect(main.locator('article')).toHaveCount(0)
+    await expect(main.locator('.gm-map-root')).toBeVisible()
     await checkNavigation()
     if (item.width >= 1280) {
       const map = await main.locator('.gm-map-root').boundingBox()
@@ -88,6 +90,7 @@ try {
       }
     }
     await tabs.getByRole('tab', { name: copy.nearby.view_grid, exact: true }).click()
+    await expect(main.locator('.gm-map-root')).toBeHidden()
     await main.locator('article').first().click()
     await page.getByRole('heading', { name: 'Fixture Cafe', exact: true }).waitFor()
     await checkNavigation()

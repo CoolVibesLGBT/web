@@ -1,17 +1,9 @@
-import data from 'emoji-datasource-facebook/emoji.json';
+import sequences from 'virtual:emoji-sequences';
 import availableArtwork from './emojiManifest.json';
 
-interface Entry { unified: string; non_qualified?: string | null; skin_variations?: Record<string, Entry> }
-const known = new Set<string>();
-const unicode = (value: string) => String.fromCodePoint(...value.split('-').map(code => parseInt(code, 16)));
-for (const item of data as Entry[]) {
-  for (const variant of [item, ...Object.values(item.skin_variations ?? {})]) {
-    known.add(unicode(variant.unified));
-    if (variant.non_qualified) known.add(unicode(variant.non_qualified));
-  }
-}
+const known = new Set(sequences);
 // Longest sequences first so flags, skin tones and ZWJ families stay a single image.
-const pattern = [...known].sort((a, b) => b.length - a.length).map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+const pattern = sequences.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 export const emojiPattern = () => new RegExp(pattern, 'gu');
 
 // Apple draws its own color emoji glyphs natively (tweb's approach): let the system

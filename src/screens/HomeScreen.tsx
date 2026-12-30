@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from '@/router';
 import { useTheme } from '../contexts/ThemeContext';
 import Stories from '../features/post/Stories';
 import Flows from '../features/post/Flows';
-import CreatePost from '../features/post/CreatePost';
+import CreatePost from '../features/post/LazyCreatePost';
 import { useSettings } from '../contexts/SettingsContext';
 import VibesGL from '../features/post/VibesGL/VibesGL';
 import { AnimatePresence, motion } from 'framer-motion';

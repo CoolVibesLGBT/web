@@ -1,4 +1,13 @@
 {
+  "routeLoadingReview": {
+    "date": "2026-12-30",
+    "routes": ["/", "/lang/tr", "/lang/ar-sa", "/home", "/places", "/places/:publicId", "/nearby", "/notifications", "/checkin", "/messages"],
+    "scope": ["First React content and route transitions", "Language selection and RTL", "Guest and member navigation", "Places grid, map and filtering"],
+    "assets": ["Existing common, landing, legal and auth dictionaries", "Unicode sequences from the installed emoji catalog", "Existing GameMap marker artwork"],
+    "verification": ["scripts/ui/route-loading.mjs", "scripts/ui/places-navigation.mjs", "scripts/ui/transitions.mjs", "scripts/ui/profile-guest.mjs"],
+    "checks": ["320 px Turkish, 390 px English, 820 px enlarged Arabic RTL and 1440 px English transitions", "Places navigation at 320, 390, 820, 1280 and 1440 px", "Keyboard language change from Turkish to Arabic, guest redirect and two sign-in options", "Local production timings in interface-audit.md"],
+    "limits": "Local Chromium and intercepted API responses. The fixture uses a minimal map style. Device hardware, live API latency and real geolocation were not measured."
+  },
   "documentationSite": {
     "date": "2026-12-30",
     "routes": ["/docs", "/docs/:language", "/docs/guides/:guide", "/docs/llms.txt", "/docs/llms-full.txt", "/docs/sitemap.xml"],

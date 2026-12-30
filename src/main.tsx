@@ -1,5 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
+import { languageReady } from '@/i18n'
 import AppRoot from '@/entry/AppRoot'
 // Let Vite resolve each package's font and image URLs before Tailwind
 // processes the project stylesheet.
@@ -17,8 +18,11 @@ if (!rootElement) {
   throw new Error('Root element #root was not found')
 }
 
-createRoot(rootElement).render(
-  <React.StrictMode>
-    <AppRoot />
-  </React.StrictMode>
-)
+// Keep the server's localized document visible until the UI can use its language.
+void languageReady.then(() => {
+  createRoot(rootElement).render(
+    <React.StrictMode>
+      <AppRoot />
+    </React.StrictMode>
+  )
+})

@@ -1,38 +1,41 @@
 import AvatarImage from '@/components/ui/AvatarImage'
-import React, { useState, Suspense, lazy } from 'react';
+import React, { useState, Suspense } from 'react';
 import ChunkErrorBoundary from './components/ui/ChunkErrorBoundary';
-import { armHomeHistoryGuard, useLocation, useNavigate, usePrefetch } from '@/router';
+import { armHomeHistoryGuard, useLocation, useNavigate } from '@/router';
 import { motion, AnimatePresence } from 'framer-motion';
-import Footer from './components/ui/Footer';
+import { lazyView } from '@/router/lazyView';
+import { currentCredential } from '@/services/browserSession';
 
 // Lazy load screens for performance optimization
-const MatchScreen = lazy(() => import('./screens/MatchScreen'));
-const NearbyScreen = lazy(() => import('./screens/NearbyScreen'));
-const LiveScreen = lazy(() => import('./screens/LiveScreen'));
-const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
-const AppearanceScreen = lazy(() => import('./screens/AppearanceScreen'));
-const ChatBackgroundScreen = lazy(() => import('./screens/AppearanceScreen').then(module => ({ default: module.ChatBackgroundScreen })));
-const ProfileEngagementsScreen = lazy(() => import('./screens/ProfileEngagementsScreen'));
-const SearchScreen = lazy(() => import('./screens/SearchScreen'));
-const MessagesScreen = lazy(() => import('./screens/MessagesScreen'));
-const GroupsBrowseScreen = lazy(() => import('./screens/GroupsBrowseScreen'));
-const GroupInviteScreen = lazy(() => import('./screens/GroupInviteScreen'));
-const NotificationsScreen = lazy(() => import('./screens/NotificationsScreen'));
-const PlaceDetailsScreen = lazy(() => import('./screens/PlaceDetailsScreen'));
-const HomeScreen = lazy(() => import('./screens/HomeScreen'));
-const ClassifiedsScreen = lazy(() => import('./screens/ClassifiedsScreen'));
-const ClassifiedDetailScreen = lazy(() => import('./screens/ClassifiedDetailScreen'));
-const SettingsScreen = lazy(() => import('./screens/SettingsScreen'));
-const LandingPage = lazy(() => import('./screens/LandingPage'));
-const PremiumScreen = lazy(() => import('./screens/PremiumScreen'));
-const PostDetails = lazy(() => import('./screens/PostDetails'));
-const WalletScreen = lazy(() => import('./screens/WalletScreen'));
-const PlacesScreen = lazy(() => import('./screens/PlacesScreen'));
-const ReferralsScreen = lazy(() => import('./screens/ReferralsScreen'));
-const ReferralHandler = lazy(() => import('./screens/ReferralHandler'));
-const CheckInScreen = lazy(() => import('./screens/CheckInScreen'));
-const BrandkitScreen = lazy(() => import('./screens/BrandkitScreen'));
-const LegalScreen = lazy(() => import('./screens/LegalScreen'));
+const MatchScreen = lazyView(() => import('./screens/MatchScreen'));
+const NearbyScreen = lazyView(() => import('./screens/NearbyScreen'));
+const LiveScreen = lazyView(() => import('./screens/LiveScreen'));
+const ProfileScreen = lazyView(() => import('./screens/ProfileScreen'));
+const AppearanceScreen = lazyView(() => import('./screens/AppearanceScreen'));
+const ChatBackgroundScreen = lazyView(async () => ({
+  default: (await import('./screens/AppearanceScreen')).ChatBackgroundScreen,
+}));
+const ProfileEngagementsScreen = lazyView(() => import('./screens/ProfileEngagementsScreen'));
+const SearchScreen = lazyView(() => import('./screens/SearchScreen'));
+const MessagesScreen = lazyView(() => import('./screens/MessagesScreen'));
+const GroupsBrowseScreen = lazyView(() => import('./screens/GroupsBrowseScreen'));
+const GroupInviteScreen = lazyView(() => import('./screens/GroupInviteScreen'));
+const NotificationsScreen = lazyView(() => import('./screens/NotificationsScreen'));
+const PlaceDetailsScreen = lazyView(() => import('./screens/PlaceDetailsScreen'));
+const HomeScreen = lazyView(() => import('./screens/HomeScreen'));
+const ClassifiedsScreen = lazyView(() => import('./screens/ClassifiedsScreen'));
+const ClassifiedDetailScreen = lazyView(() => import('./screens/ClassifiedDetailScreen'));
+const SettingsScreen = lazyView(() => import('./screens/SettingsScreen'));
+const LandingPage = lazyView(() => import('./screens/LandingPage'));
+const PremiumScreen = lazyView(() => import('./screens/PremiumScreen'));
+const PostDetails = lazyView(() => import('./screens/PostDetails'));
+const WalletScreen = lazyView(() => import('./screens/WalletScreen'));
+const PlacesScreen = lazyView(() => import('./screens/PlacesScreen'));
+const ReferralsScreen = lazyView(() => import('./screens/ReferralsScreen'));
+const ReferralHandler = lazyView(() => import('./screens/ReferralHandler'));
+const CheckInScreen = lazyView(() => import('./screens/CheckInScreen'));
+const BrandkitScreen = lazyView(() => import('./screens/BrandkitScreen'));
+const LegalScreen = lazyView(() => import('./screens/LegalScreen'));
 
 import SplashScreen from './components/ui/SplashScreen';
 import RouteLoader from './components/ui/RouteLoader';
@@ -42,10 +45,10 @@ import { useAuth } from './contexts/AuthContext';
 import PhotoRequestNotice from '@/features/notifications/PhotoRequestNotice';
 import { useSettings } from './contexts/SettingsContext';
 import AuthWizard from './features/auth/AuthWizard';
-import { Wallet, MapPin, Heart, MessageCircle, User, Users, Sun, Moon, MoreHorizontal, Bell, LogOut, HandFist, Briefcase, Navigation, Settings as SettingsIcon, Globe, Video, Sparkles, Home, Plus, Menu, ArrowLeft } from 'lucide-react';
+import { MapPin, MessageCircle, User, Sun, Moon, MoreHorizontal, LogOut, Settings as SettingsIcon, Globe, Home, Plus, Menu, ArrowLeft } from 'lucide-react';
 import { AppHeader, AppTabBar, GroupedSection, ListRow, Sheet } from '@/components/ui/Interface';
 import LanguageSelector from './components/ui/LanguageSelector';
-import { resolvePreferredLanguage } from './i18n';
+import { applyPreferredLanguage } from './i18n';
 import IllustratedIcon from '@/components/ui/IllustratedIcon';
 import '@/features/illustrations/IllustratedNavigation.css';
 import { getLanguageTag, normalizeLanguage } from '@/i18n/language';
@@ -54,7 +57,7 @@ import { legalPath } from '@/features/legal/publicRoutes';
 import { cityFor, publicRoute } from '@/seo/publicLocales';
 import { getRouteSeo } from '@/seo/routeSeo';
 import { useTranslation } from 'react-i18next';
-import { DEFAULT_APP_MOTTO, DEFAULT_APP_NAME } from './constants/constants';
+import { DEFAULT_APP_NAME } from './constants/constants';
 import TrendsPanel, { type NormalizedTrend } from './features/discovery/TrendsPanel';
 import PwaInstallPrompt, { PwaInstallProvider, usePwaInstall } from './components/ui/PwaInstallPrompt';
 import ConfirmationModal from './components/ui/ConfirmationModal';
@@ -62,6 +65,7 @@ import { isFeatureEnabled } from '@/config/featureFlags';
 const ACTIVE_SCREEN_BY_PATH: Record<string, string> = {
   '/': 'pride',
   '/pride': 'pride',
+  '/home': 'pride',
   '/live': 'live',
   '/search': 'search',
   '/nearby': 'nearby',
@@ -99,133 +103,48 @@ const RESERVED_SINGLE_SEGMENT_ROUTES = new Set([
   'wallet',
 ]);
 
-const RIGHT_SIDEBAR_HIDDEN_PATHS_BASE = ['/messages', '/landing', '/premium'];
+const RIGHT_SIDEBAR_HIDDEN_PATHS = ['/messages', '/landing', '/premium'];
 
+// Match the xl breakpoint so a hidden desktop panel never fetches trends.
+const desktopQuery = typeof window === 'undefined' ? null : window.matchMedia('(min-width: 80rem)');
+const isDesktop = () => desktopQuery?.matches ?? false;
+function subscribeDesktop(notify: () => void) {
+  desktopQuery?.addEventListener('change', notify);
+  return () => desktopQuery?.removeEventListener('change', notify);
+}
 
-const PROTECTED_SINGLE_SEGMENT_ROUTES = new Set([
-  'checkin',
-  'classifieds',
-  'home',
-  'live',
-  'match',
-  'messages',
-  'nearby',
-  'notifications',
-  'premium',
-  'pride',
-  'profile',
-  'referrals',
-  'search',
-  'settings',
-  'wallet',
+// Keep the guard and the screen lookup on the same set of destinations.
+const memberScreens = new Map([
+  ['/checkin', CheckInScreen],
+  ['/classifieds', ClassifiedsScreen],
+  ['/home', HomeScreen],
+  ['/live', LiveScreen],
+  ['/match', MatchScreen],
+  ['/messages', MessagesScreen],
+  ['/nearby', NearbyScreen],
+  ['/notifications', NotificationsScreen],
+  ['/premium', PremiumScreen],
+  ['/pride', HomeScreen],
+  ['/profile', ProfileScreen],
+  ['/referrals', ReferralsScreen],
+  ['/search', SearchScreen],
+  ['/settings', SettingsScreen],
+  ['/wallet', WalletScreen],
 ]);
 
-const isProtectedRoutePath = (path: string) => {
-  if (path === '/') return false;
-  if (/^\/checkin\/[^/]+$/.test(path)) return true;
-  if (/^\/classifieds\/[^/]+$/.test(path)) return true;
-  const segment = path.match(/^\/([^/]+)$/)?.[1] || null;
-  return Boolean(segment && PROTECTED_SINGLE_SEGMENT_ROUTES.has(segment));
-};
+const isProtectedRoutePath = (path: string) =>
+  memberScreens.has(path) || /^\/(checkin|classifieds)\/[^/]+$/.test(path);
 
-const publicHomeHighlights = [
-  { icon: Heart, label: 'Stories', tone: 'text-rose-500 bg-rose-500/10' },
-  { icon: MapPin, label: 'Nearby', tone: 'text-emerald-600 bg-emerald-500/10' },
-  { icon: MessageCircle, label: 'Chat', tone: 'text-sky-600 bg-sky-500/10' },
-];
-
-const publicHomeStats = [
-  { value: '24K', label: 'Members' },
-  { value: '128', label: 'Cities' },
-  { value: '4.9', label: 'Trust' },
-];
-
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated } = useAuth();
-  const { theme } = useTheme();
-
-  if (!isAuthenticated) {
-    return (
-      <div className="relative h-full w-full overflow-y-auto text-slate-950 dark:text-white">
-        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden cv-pride-hero-bg">
-          <div className={`absolute inset-0 ${theme === 'dark' ? 'bg-black/18' : 'bg-white/18'}`} />
-        </div>
-
-        <header className="fixed top-4 inset-x-0 z-20 pointer-events-none flex justify-center px-4 md:top-8 md:px-12">
-          <div className="w-full max-w-[1440px]">
-            <div className="elite-floating pointer-events-auto inline-flex items-center gap-3 px-4 py-2 md:px-5 md:py-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-brand/25">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[11px] font-bold uppercase leading-none tracking-[0.34em] text-slate-950 dark:text-white">
-                  {DEFAULT_APP_NAME}
-                </span>
-                <span className="mt-0.5 text-[8px] font-bold uppercase tracking-normal text-brand">
-                  {DEFAULT_APP_MOTTO}
-                </span>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        <div className="relative z-10 mx-auto grid min-h-full w-full max-w-[1180px] grid-cols-1 items-center gap-8 px-4 py-6 sm:px-6 md:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,430px)] lg:gap-12">
-          <section className="order-2 hidden lg:block">
-            <div className="max-w-[620px]">
-              <h1 className="max-w-2xl text-[clamp(3rem,5.6vw,5.8rem)] font-black uppercase leading-[0.88] tracking-normal text-slate-950 dark:text-white">
-                {DEFAULT_APP_NAME}
-                <span className="mt-2 block h-2 w-full max-w-[430px] rounded-full bg-[linear-gradient(90deg,#e11d48,#f97316,#facc15,#10b981,#0ea5e9,#7c3aed)]" />
-              </h1>
-              <p className={`mt-7 max-w-xl text-lg font-semibold leading-relaxed ${theme === 'dark' ? 'text-white/68' : 'text-slate-600'}`}>
-                Güvenli topluluk, yakınındaki kişiler, hikayeler ve sohbetler tek sakin akışta.
-              </p>
-
-              <div className="mt-8 flex flex-wrap gap-2.5">
-                {publicHomeHighlights.map((item) => {
-                  const Icon = item.icon;
-                                    return (
-                    <div
-                      key={item.label}
-                      className={`inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/68 px-4 py-2 text-sm font-black uppercase tracking-[0.12em] shadow-[0_14px_40px_rgba(15,23,42,0.08)] backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.06] ${theme === 'dark' ? 'text-white/82' : 'text-slate-700'}`}
-                    >
-                      <span className={`flex h-7 w-7 items-center justify-center rounded-full ${item.tone}`}>
-                        <Icon className="h-3.5 w-3.5" />
-                      </span>
-                      {item.label}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-10 grid max-w-[520px] grid-cols-3 gap-2.5">
-                {publicHomeStats.map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-[22px] border border-white/70 bg-white/58 px-4 py-4 shadow-[0_18px_60px_rgba(15,23,42,0.08)] backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.055]"
-                  >
-                    <p className="text-2xl font-black leading-none text-slate-950 dark:text-white">{stat.value}</p>
-                    <p className="mt-2 text-[9px] font-black uppercase tracking-[0.22em] text-slate-400">{stat.label}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <section className="order-1">
-            <div className="mx-auto w-full max-w-[430px]">
-              <AuthWizard
-                isOpen={true}
-                onClose={() => { }}
-                mode="inline"
-              />
-            </div>
-          </section>
-        </div>
-      </div>
-    );
-  }
-  return <>{children}</>;
-};
+function activeDestination(path: string, search: string, live: boolean) {
+  if (path === '/' && live && new URLSearchParams(search).get('tab') === 'live') return 'live';
+  if (path === '/live' && !live) return 'pride';
+  if (path.startsWith('/classifieds/')) return 'classifieds';
+  if (path.startsWith('/checkin/')) return 'checkin';
+  if (path.startsWith('/places/')) return 'places';
+  if (path.startsWith('/settings/')) return 'settings';
+  if (path.startsWith('/messages/') || path.startsWith('/group/') || path === '/discover/groups') return 'messages';
+  return ACTIVE_SCREEN_BY_PATH[path] ?? (/^\/[^/]+$/.test(path) ? 'profile' : null);
+}
 
 const normalizePath = (path: string) => {
   if (!path) return '/';
@@ -235,8 +154,25 @@ const normalizePath = (path: string) => {
   return path;
 };
 
+// Only request code for the current URL while translations and session load.
+// The route guard below still decides whether a screen may mount or fetch data.
+function preloadEntry() {
+  const pathname = normalizePath(window.location.pathname);
+  const path = publicRoute(pathname)?.base ?? pathname;
+  const signedInHint = Boolean(currentCredential().token);
+  if (pathname === '/landing' || path === '/') {
+    return (pathname === '/landing' || !signedInHint ? LandingPage : HomeScreen).preload();
+  }
+  if (path === '/places' || cityFor(path)) return PlacesScreen.preload();
+  if (legalPath(path)) return LegalScreen.preload();
+  if (signedInHint && (path !== '/live' || isFeatureEnabled('live_enabled'))) {
+    return memberScreens.get(path)?.preload();
+  }
+}
+
+if (typeof window !== 'undefined') void preloadEntry();
+
 function AppContent() {
-  const [activeScreen, setActiveScreen] = useState('pride');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAuthWizardOpen, setIsAuthWizardOpen] = useState(false);
   const [isLanguageSelectorOpen, setIsLanguageSelectorOpen] = useState(false);
@@ -248,12 +184,11 @@ function AppContent() {
 
   const { theme, toggleTheme } = useTheme();
   const { user, isAuthenticated, isAuthReady, restoreFailed, retryAuthentication, logout } = useAuth();
-  const { showBottomBar, setShowBottomBar } = useSettings();
+  const { showBottomBar } = useSettings();
   const address = useLocation();
   const regional = publicRoute(address.pathname);
   const location = regional && regional.locale.lang !== 'en' ? { ...address, pathname: regional.base } : address;
   const navigate = useNavigate();
-  const prefetch = usePrefetch();
   const { t, i18n } = useTranslation('common');
   const { canInstall } = usePwaInstall();
   const previousCanInstallRef = React.useRef(false);
@@ -270,10 +205,7 @@ function AppContent() {
   const profilePath = React.useMemo(() => `/${user?.username || 'profile'}`, [user?.username]);
   const displayName = user?.displayname || user?.username || 'User';
   const username = user?.username || 'username';
-  const rightSidebarHiddenPaths = React.useMemo(() => {
-    return new Set(RIGHT_SIDEBAR_HIDDEN_PATHS_BASE);
-  }, []);
-  const shouldShowRightSidebar = !Array.from(rightSidebarHiddenPaths).some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
+  const shouldShowRightSidebar = !RIGHT_SIDEBAR_HIDDEN_PATHS.some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
 
   // Nearby and Check-In publish their full-screen map state to the shell.
   const [isNearbyImmersiveView, setIsNearbyImmersiveView] = React.useState(false);
@@ -297,60 +229,6 @@ function AppContent() {
     window.addEventListener('cv:checkin-controls-state', handleCheckInControlsState);
     return () => window.removeEventListener('cv:checkin-controls-state', handleCheckInControlsState);
   }, []);
-
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const connection = (navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
-    }).connection;
-    if (connection?.saveData) return;
-    if (connection?.effectiveType && ['slow-2g', '2g', '3g'].includes(connection.effectiveType)) {
-      return;
-    }
-
-    const routesToPrefetch = [
-      ...(liveEnabled ? ['/live'] : []),
-      '/messages',
-      '/notifications',
-      profilePath
-    ].filter(Boolean);
-
-    const warmChunks = () => {
-      // Prefetching is optional: failures must not become unhandled page errors.
-      void Promise.allSettled([
-        ...(liveEnabled ? [import('./screens/LiveScreen')] : []),
-        import('./screens/MessagesScreen'),
-        import('./screens/NotificationsScreen'),
-        import('./screens/ProfileScreen'),
-      ]);
-    };
-
-    let timeoutId: ReturnType<typeof globalThis.setTimeout> | undefined;
-    let idleId: number | undefined;
-    let cancelled = false;
-
-    const warmRoutes = () => {
-      if (cancelled) return;
-      routesToPrefetch.forEach((route) => prefetch(route));
-      warmChunks();
-    };
-
-    if ('requestIdleCallback' in window) {
-      idleId = (window as any).requestIdleCallback(warmRoutes, { timeout: 2000 });
-    } else {
-      timeoutId = globalThis.setTimeout(warmRoutes, 1800);
-    }
-
-    return () => {
-      cancelled = true;
-      if (typeof idleId === 'number' && 'cancelIdleCallback' in window) {
-        (window as any).cancelIdleCallback(idleId);
-      }
-      if (timeoutId !== undefined) {
-        globalThis.clearTimeout(timeoutId);
-      }
-    };
-  }, [liveEnabled, prefetch, profilePath]);
 
   const routeSeoPath = React.useMemo(
     () => (!liveEnabled && location.pathname === '/live' ? '/' : location.pathname),
@@ -404,6 +282,10 @@ function AppContent() {
       );
     }
 
+    // A signed-out direct visit is already redirecting to the landing page.
+    // Never mount protected content or a second sign-in screen in between.
+    if (!isAuthenticated && isProtectedRoutePath(path)) return <RouteLoader />;
+
     // Public routes
     if (path === '/splash') return <SplashScreen autoDismiss={false} animate={true} />;
     if (path === '/landing' || (path === '/' && !isAuthenticated)) return <LandingPage />;
@@ -415,11 +297,7 @@ function AppContent() {
       return <PostDetails />;
     }
     if (/^\/checkin\/[^/]+$/.test(path)) {
-      return (
-        <ProtectedRoute>
-          <PostDetails />
-        </ProtectedRoute>
-      );
+      return <PostDetails />;
     }
     if (/^\/[^/]+\/(followers|followings|blocking|blocked_by|like_given|like_received|dislike_given|dislike_received|matched|view_received)$/.test(path)) {
       return <ProfileEngagementsScreen />;
@@ -427,120 +305,19 @@ function AppContent() {
     if (path === '/brandkit') return <BrandkitScreen />;
     if (legalRoute) return <LegalScreen path={legalRoute} />;
 
-    // Protected routes
-    if (path === '/' || path === '/home' || path === '/pride') {
-      return (
-        <ProtectedRoute>
-          <HomeScreen />
-        </ProtectedRoute>
-      );
-    }
-    if (path === '/premium') {
-      return (
-        <ProtectedRoute>
-          <PremiumScreen />
-        </ProtectedRoute>
-      );
-    }
-    if (path === '/wallet') {
-      return (
-        <ProtectedRoute>
-          <WalletScreen />
-        </ProtectedRoute>
-      );
-    }
-    if (path === '/referrals') {
-      return (
-        <ProtectedRoute>
-          <ReferralsScreen />
-        </ProtectedRoute>
-      );
-    }
-    if (path === '/checkin') {
-      return (
-        <ProtectedRoute>
-          <CheckInScreen />
-        </ProtectedRoute>
-      );
-    }
-    if (path === '/search') {
-      return (
-        <ProtectedRoute>
-          <SearchScreen key={viewerId} />
-        </ProtectedRoute>
-      );
-    }
-    if (path === '/match') {
-      return (
-        <ProtectedRoute>
-          <MatchScreen />
-        </ProtectedRoute>
-      );
-    }
-    if (path === '/nearby') {
-      return (
-        <ProtectedRoute>
-          <NearbyScreen key={viewerId} />
-        </ProtectedRoute>
-      );
-    }
-    if (path === '/live') {
-      if (!liveEnabled) {
-        return (
-          <ProtectedRoute>
-            <HomeScreen />
-          </ProtectedRoute>
-        );
-      }
-      return <LiveScreen />;
-    }
-    if (path === '/profile') {
-      return (
-        <ProtectedRoute>
-          <ProfileScreen />
-        </ProtectedRoute>
-      );
-    }
+    if (path === '/' || (path === '/live' && !liveEnabled)) return <HomeScreen />;
+    const MemberScreen = memberScreens.get(path);
+    if (MemberScreen) return <MemberScreen key={viewerId} />;
+
     if (/^\/invite\/[A-Za-z0-9_-]{43}$/.test(path)) return <GroupInviteScreen key={path} token={path.split('/')[2]} />;
     if (/^\/group\/[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(path)) return <GroupInviteScreen key={path} username={path.split('/')[2]} />;
-    if (path === '/messages') {
-      return (
-        <ProtectedRoute>
-          <MessagesScreen />
-        </ProtectedRoute>
-      );
-    }
     if (path === '/messages/groups' || path === '/discover/groups') return <GroupsBrowseScreen key={viewerId ?? 'guest'} />;
-    if (path === '/notifications') {
-      return (
-        <ProtectedRoute>
-          <NotificationsScreen />
-        </ProtectedRoute>
-      );
-    }
     if (path === '/settings/appearance' || path === '/settings/appearance/background') {
-      return <ProtectedRoute>{path.endsWith('/background') ? <ChatBackgroundScreen /> : <AppearanceScreen />}</ProtectedRoute>;
-    }
-    if (path === '/settings') {
-      return (
-        <ProtectedRoute>
-          <SettingsScreen />
-        </ProtectedRoute>
-      );
-    }
-    if (path === '/classifieds') {
-      return (
-        <ProtectedRoute>
-          <ClassifiedsScreen />
-        </ProtectedRoute>
-      );
+      if (!isAuthenticated) return <AuthWizard isOpen mode="inline" onClose={() => navigate('/')} />;
+      return path.endsWith('/background') ? <ChatBackgroundScreen /> : <AppearanceScreen />;
     }
     if (/^\/classifieds\/[^/]+$/.test(path)) {
-      return (
-        <ProtectedRoute>
-          <ClassifiedDetailScreen />
-        </ProtectedRoute>
-      );
+      return <ClassifiedDetailScreen />;
     }
 
     // Public profile route (must be last among dynamic routes)
@@ -548,54 +325,10 @@ function AppContent() {
       return <ProfileScreen />;
     }
 
-    return <HomeScreen />;
-  }, [isAuthReady, isAuthenticated, liveEnabled, normalizedPath, legalRoute, restoreFailed, retryAuthentication, logout, t, viewerId]);
+    return isAuthenticated ? <HomeScreen /> : <LandingPage />;
+  }, [isAuthReady, isAuthenticated, liveEnabled, normalizedPath, legalRoute, restoreFailed, retryAuthentication, logout, t, viewerId, navigate]);
 
-  // Update activeScreen based on current URL
-  React.useEffect(() => {
-    const path = location.pathname;
-    const tab = new URLSearchParams(location.search || '').get('tab');
-    const nextScreen = ACTIVE_SCREEN_BY_PATH[path];
-
-    if (path === '/live' && !liveEnabled) {
-      setActiveScreen('pride');
-    } else if (path.startsWith('/classifieds')) {
-      setActiveScreen('classifieds');
-    } else if (path.startsWith('/checkin/')) {
-      setActiveScreen('checkin');
-    } else if (path.startsWith('/places/')) {
-      setActiveScreen('places');
-    } else if (path === '/' && tab === 'live') {
-      setActiveScreen(liveEnabled ? 'live' : 'pride');
-    } else if (path.startsWith('/settings/')) {
-      setActiveScreen('settings');
-    } else if (path.startsWith('/messages/') || path.startsWith('/group/') || path === '/discover/groups') {
-      setActiveScreen('messages');
-    } else if (nextScreen) {
-      setActiveScreen(nextScreen);
-    } else if (path.startsWith('/') && path.split('/').length === 2) {
-      // Profile route like /username
-      setActiveScreen('profile');
-    }
-
-    // Hide bottom bar on post detail screen (/:username/status/:postId)
-    if (path.includes('/status/')) {
-      setShowBottomBar(false);
-    }
-    else if (path.includes('/checkin/')) {
-      setShowBottomBar(false);
-    }
-    else if (path === '/match') {
-      setShowBottomBar(false);
-    }
-    // Show bottom bar if not on messages screen
-    // Note: MessagesScreen manages its own bottom bar visibility based on selectedChat
-    // Only set bottom bar for other screens, not for /messages
-    else if (path !== '/messages') {
-      setShowBottomBar(true);
-    }
-    // For /messages, MessagesScreen will handle bottom bar visibility internally
-  }, [liveEnabled, location.pathname, location.search, setShowBottomBar]);
+  const activeScreen = activeDestination(normalizedPath, location.search, liveEnabled);
 
   React.useEffect(() => {
     if (canInstall && !previousCanInstallRef.current) {
@@ -611,11 +344,8 @@ function AppContent() {
 
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
-    const preferred = resolvePreferredLanguage();
-    if (preferred && preferred !== i18n?.language) {
-      i18n.changeLanguage(preferred);
-    }
-  }, [i18n, address.pathname]);
+    applyPreferredLanguage();
+  }, [address.pathname]);
 
   React.useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -632,100 +362,20 @@ function AppContent() {
   }, [i18n?.language, rtlLangs]);
 
   const sidebarNavItems = React.useMemo(() => [
-    {
-      id: 'pride',
-      label: t('app.nav.home', { defaultValue: 'Pride' }),
-      path: '/',
-      icon: HandFist,
-      accent: 'from-rose-500/90 via-fuchsia-500/80 to-purple-500/70'
-    },
-    {
-      id: 'live',
-      label: t('app.nav.live', { defaultValue: 'Live' }),
-      path: '/live',
-      icon: Video,
-      accent: 'from-emerald-400/90 to-teal-500/80'
-    },
-    {
-      id: 'checkin',
-      label: t('app.nav.checkin', { defaultValue: 'Check-In' }),
-      path: '/checkin',
-      icon: Navigation,
-      accent: 'from-blue-400/80 to-indigo-500/80'
-    },
-    {
-      id: 'nearby',
-      label: t('app.nav.nearby'),
-      path: '/nearby',
-      icon: MapPin,
-      accent: 'from-amber-400/80 to-orange-500/80'
-    },
-    {
-      id: 'match',
-      label: t('app.nav.matches'),
-      path: '/match',
-      icon: Heart,
-      accent: 'from-rose-400/80 to-red-500/80'
-    },
-    {
-      id: 'places',
-      label: t('app.nav.places', { defaultValue: 'Places' }),
-      path: '/places',
-      icon: MapPin,
-      accent: 'from-green-400/80 to-emerald-500/80'
-    },
-    {
-      id: 'classifieds',
-      label: t('app.nav.classifieds', { defaultValue: 'İş Dünyası' }),
-      path: '/classifieds',
-      icon: Briefcase,
-      accent: 'from-indigo-400/80 to-blue-600/80'
-    },
-    {
-      id: 'messages',
-      label: t('app.nav.messages'),
-      path: '/messages',
-      icon: MessageCircle,
-      accent: 'from-sky-400/80 to-indigo-500/80'
-    },
-    {
-      id: 'notifications',
-      label: t('app.nav.notifications'),
-      path: '/notifications',
-      icon: Bell,
-      accent: 'from-emerald-400/80 to-teal-500/80'
-    },
-    {
-      id: 'wallet',
-      label: t('wallet.title'),
-      path: '/wallet',
-      icon: Wallet,
-      accent: 'from-cyan-400/80 to-blue-500/80'
-    },
-    {
-      id: 'referrals',
-      label: t('app.nav.referrals', { defaultValue: 'Referrals' }),
-      path: '/referrals',
-      icon: Users,
-      accent: 'from-fuchsia-400/80 to-purple-500/80'
-    },
-    {
-      id: 'settings',
-      label: t('app.nav.settings', { defaultValue: 'Settings' }),
-      path: '/settings',
-      icon: SettingsIcon,
-      accent: 'from-slate-400/80 to-slate-600/80'
-    },
-    {
-      id: 'profile',
-      label: t('app.nav.profile'),
-      path: profilePath,
-      icon: User,
-      accent: 'from-gray-900/80 to-gray-700/80'
-    }
-  ], [profilePath, t]).filter((item) => liveEnabled || item.id !== 'live');
-
-
+    { id: 'pride', label: t('app.nav.home', { defaultValue: 'Pride' }), path: '/' },
+    { id: 'live', label: t('app.nav.live', { defaultValue: 'Live' }), path: '/live' },
+    { id: 'checkin', label: t('app.nav.checkin', { defaultValue: 'Check-In' }), path: '/checkin' },
+    { id: 'nearby', label: t('app.nav.nearby'), path: '/nearby' },
+    { id: 'match', label: t('app.nav.matches'), path: '/match' },
+    { id: 'places', label: t('app.nav.places', { defaultValue: 'Places' }), path: '/places' },
+    { id: 'classifieds', label: t('app.nav.classifieds', { defaultValue: 'İş Dünyası' }), path: '/classifieds' },
+    { id: 'messages', label: t('app.nav.messages'), path: '/messages' },
+    { id: 'notifications', label: t('app.nav.notifications'), path: '/notifications' },
+    { id: 'wallet', label: t('wallet.title'), path: '/wallet' },
+    { id: 'referrals', label: t('app.nav.referrals', { defaultValue: 'Referrals' }), path: '/referrals' },
+    { id: 'settings', label: t('app.nav.settings', { defaultValue: 'Settings' }), path: '/settings' },
+    { id: 'profile', label: t('app.nav.profile'), path: profilePath }
+  ].filter((item) => liveEnabled || item.id !== 'live'), [liveEnabled, profilePath, t]);
 
   const openAuth = React.useCallback(() => {
     setIsMobileMenuOpen(false);
@@ -760,6 +410,7 @@ function AppContent() {
   };
 
   const openProfile = React.useCallback(() => {
+    setIsMobileMenuOpen(false);
     navigate(profilePath);
   }, [navigate, profilePath]);
 
@@ -918,13 +569,15 @@ function AppContent() {
   const showGuestNavigation = isAuthReady && !isAuthenticated && !isAuthGateRoute &&
     (isProfileShellRoute || normalizedPath === '/places' || isPlaceDetailRoute || !!cityFor(normalizedPath) ||
       normalizedPath === '/discover/groups' || normalizedPath === '/messages/groups' || normalizedPath.startsWith('/group/'));
-  const showLeftRail = showShellHud && (isAuthenticated || showGuestNavigation);
+  const desktop = React.useSyncExternalStore(subscribeDesktop, isDesktop, isDesktop);
+  const showLeftRail = desktop && showShellHud && (isAuthenticated || showGuestNavigation);
   const showRightRail = showLeftRail && shouldShowRightSidebar;
   // Reserve both widths so full-screen maps do not move the view tabs.
   const hideImmersiveRailContent =
     (normalizedPath === '/nearby' && isNearbyImmersiveView) ||
     (normalizedPath === '/checkin' && isCheckInImmersiveView);
-  const showDock = isAuthenticated && !isPublicPage && showBottomBar;
+  const showDock = isAuthenticated && !isPublicPage && !isPostDetailRoute && !isCheckInDetailRoute &&
+    normalizedPath !== '/match' && (!(isHomePerformanceRoute || normalizedPath === '/messages') || showBottomBar);
 
 
   const openNavigationMenu = React.useCallback(() => {
@@ -1135,7 +788,7 @@ function AppContent() {
             { id: 'more', label: t('app.nav.more', { defaultValue: 'More' }), icon: MoreHorizontal, active: isMobileMenuOpen, onSelect: openNavigationMenu },
           ]} />}
 
-          <Sheet isOpen={isMobileMenuOpen} onClose={closeMobileMenu} title={t('app.sidebar.primary', { defaultValue: 'Discover' })}>
+          {isMobileMenuOpen && <Sheet isOpen onClose={closeMobileMenu} title={t('app.sidebar.primary', { defaultValue: 'Discover' })}>
             <GroupedSection>
               {isAuthenticated
                 ? <ListRow title={displayName} description={`@${username}`} onClick={openProfile} icon={user ? <AvatarImage user={user} variant="icon" alt="" className="h-8 w-8 rounded-full object-cover" /> : <User />} />
@@ -1143,7 +796,7 @@ function AppContent() {
             </GroupedSection>
             <nav aria-label={t('app.sidebar.primary')}>
               <GroupedSection>
-                {sidebarNavItems.map(item => <ListRow key={item.id} title={item.label} selected={activeScreen === item.id} icon={<IllustratedIcon name={`nav-${item.id}`} className="h-8 w-8" />} onClick={() => navigateSidebar(item.path)} />)}
+                {sidebarNavItems.filter(item => !isAuthenticated || item.id !== 'profile').map(item => <ListRow key={item.id} title={item.label} selected={activeScreen === item.id} icon={<IllustratedIcon name={`nav-${item.id}`} className="h-8 w-8" />} onClick={() => navigateSidebar(item.path)} />)}
               </GroupedSection>
             </nav>
             <GroupedSection>
@@ -1152,17 +805,11 @@ function AppContent() {
               {isAuthenticated && <ListRow title={t('app.logout')} destructive icon={<LogOut />} onClick={() => requestLogout(closeMobileMenu)} />}
             </GroupedSection>
             <p className="cv-app-version" dir="ltr">{DEFAULT_APP_NAME} {__APP_VERSION__}</p>
-          </Sheet>
+          </Sheet>}
       </div>
 
-      {/* Footer - Only show on home screen */}
-      {activeScreen === 'xxhome' && <Footer />}
-
       {/* Auth Wizard */}
-      <AuthWizard
-        isOpen={isAuthWizardOpen}
-        onClose={() => setIsAuthWizardOpen(false)}
-      />
+      {isAuthWizardOpen && <AuthWizard isOpen onClose={() => setIsAuthWizardOpen(false)} />}
 
       {showInstallBanner && (
         <PwaInstallPrompt

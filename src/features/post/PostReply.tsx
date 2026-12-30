@@ -1,5 +1,5 @@
 import React from 'react';
-import CreatePost from './CreatePost';
+import CreatePost from './LazyCreatePost';
 
 interface PostReplyProps {
   onReply?: (content: string, parentPostId?: string) => void;

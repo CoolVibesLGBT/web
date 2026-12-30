@@ -1,5 +1,26 @@
 # Web interface design record
 
+## Route loading and navigation — 2026-12-30
+
+The app requests the selected language with English as a fallback. The landing page no longer starts background downloads for chat, profiles, live video and notifications. The route loader stays inside the content column until the selected module is ready. The current URL determines the active navigation item on the first render. The profile row in the signed-in mobile menu opens the profile and closes the menu.
+
+The Places grid does not start MapLibre. After the first map visit, the grid keeps the camera position and makes hidden controls inert. A single filtered result outside the viewport is brought into view without requesting more places. The Check-in list and closed composer also defer their optional modules.
+
+The [route loading fixture](../scripts/ui/route-loading.mjs) checks the request list, language changes and responsive sidebar. [Places navigation](../scripts/ui/places-navigation.mjs) and [transitions](../scripts/ui/transitions.mjs) cover map switching, filtering, keyboard access and marker navigation. These checks use Chromium with intercepted API calls and a minimal map style. They do not establish production latency or real-device performance.
+
+Local production bundles were compared against `fbcc8ef` in fresh 1440 px Chromium contexts using Turkish, 35 ms simulated latency and 1 MB/s download throughput. The table shows medians of three runs. Initial timing ends when the route's React container first has text and no route loader. Subsequent timings start from clicks in the order shown. This measures the React view, excluding time to finish loading live data or images.
+
+| Route | Previous | Updated |
+| --- | ---: | ---: |
+| Guest landing | 1,510 ms | 938 ms |
+| Guest Places | 1,984 ms | 963 ms |
+| Member Home | 1,983 ms | 1,254 ms |
+| Home → Notifications | 307 ms | 86 ms |
+| Notifications → Nearby | 312 ms | 131 ms |
+| Nearby → Places | 382 ms | 117 ms |
+
+The landing page requested 1.30 MB of gzip-compressed JavaScript before the change and 0.40 MB afterward, measured through 2.4 seconds after the first React view. The Places grid no longer requested a map style during that window. No runtime errors were reported in the updated samples. Browser plugin not available. The checks used Playwright and DOM measurements without screenshots.
+
 ## Landing page navigation — 2026-12-30
 
 The Explore bar follows the bottom edge of the public header. Section links account for both sticky elements, including text wrapping and safe-area padding. The [production entry check](../scripts/check-public-entry.mjs) compares the edges of the header, Explore bar and selected section after a click.

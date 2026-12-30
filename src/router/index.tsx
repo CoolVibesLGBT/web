@@ -142,12 +142,6 @@ export const useNavigate = () => {
   }, [])
 }
 
-export const usePrefetch = () => {
-  return React.useCallback((_to: string) => {
-    return
-  }, [])
-}
-
 export const useLocation = () => {
   setupBrowserListeners()
 

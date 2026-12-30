@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
-import CreatePost from '../features/post/CreatePost';
+import CreatePost from '../features/post/LazyCreatePost';
 import { api } from '../services/api';
 import { CoolVibesPostCard, PostSkeleton } from '../features/post/Flows';
 import { GroupedSection, ListRow, Sheet } from '@/components/ui/Interface';

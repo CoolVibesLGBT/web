@@ -12,9 +12,11 @@ import { UserCard } from '../features/profile/UserCard';
 import { api } from '../services/api';
 import { useTranslation } from 'react-i18next';
 
-import ProfileScreen from './ProfileScreen';
+import { lazyView } from '@/router/lazyView';
 import FeatureAdCard from '@/components/ads/FeatureAdCard';
 import { isFeatureEnabled } from '@/config/featureFlags';
+
+const ProfileScreen = lazyView(() => import('./ProfileScreen'));
 
 type MapComponentType = typeof import('../features/map/Map').default;
 

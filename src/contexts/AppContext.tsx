@@ -1,7 +1,7 @@
 import { normalizeLanguage } from '@/i18n/language';
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { api } from "../services/api";
-import i18n from "../i18n";
+import { useTranslation } from 'react-i18next';
 
 
 export interface LocalizedString {
@@ -91,7 +91,6 @@ interface AppContextType {
   loading: boolean;
   error: boolean;
   defaultLanguage: string;
-  setDefaultLanguage: (lang: string) => void;
 }
 
 const AppContext = createContext<AppContextType>({
@@ -100,14 +99,14 @@ const AppContext = createContext<AppContextType>({
   loading: true,
   error: false,
   defaultLanguage: "en",
-  setDefaultLanguage: () => { }
 });
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [data, setData] = useState<InitialData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [defaultLanguage, setDefaultLanguage] = useState<string>(() => i18n.language || "en");
+  const { i18n } = useTranslation('common');
+  const defaultLanguage = normalizeLanguage(i18n.language);
 
 
   const refresh = async () => {
@@ -129,27 +128,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refresh();
   }, []);
 
-  useEffect(() => {
-    const handleLanguageChange = (lng: string) => {
-      setDefaultLanguage(normalizeLanguage(lng));
-    };
-
-    i18n.on('languageChanged', handleLanguageChange);
-
-    return () => {
-      i18n.off('languageChanged', handleLanguageChange);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const savedLanguage = localStorage.getItem('lang');
-    const storedLang = savedLanguage ? normalizeLanguage(savedLanguage) : null;
-    if (storedLang && storedLang !== defaultLanguage) {
-      setDefaultLanguage(storedLang);
-    }
-  }, [defaultLanguage]);
-
   return (
     <AppContext.Provider value={{
       data,
@@ -157,7 +135,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       loading,
       error,
       defaultLanguage,
-      setDefaultLanguage,
     }}>
       {children}
     </AppContext.Provider>

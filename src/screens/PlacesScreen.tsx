@@ -3,7 +3,6 @@ import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
 import React, { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue, startTransition } from 'react';
 import { MapPin, Loader, RefreshCw, Grid, Map as MapIcon, LocateFixed } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { useTheme } from '../contexts/ThemeContext';
 import { api } from '../services/api';
 import type { Place } from '../types/places';
@@ -14,7 +13,7 @@ import { Link, useNavigate } from '@/router';
 import { cityCopy, cityPath, type City } from '@/seo/publicLocales';
 import cities from '@/seo/cities.json';
 import { useSEO } from '../hooks/useSEO';
-import GameMap, { type GameMarkerContent } from '../features/map/Map/game/GameMap';
+import GameMap, { type GameMarkerContent } from '../features/map/Map/game/LazyGameMap';
 import { generatePlaceImage } from '../helpers/helpers';
 import SearchField from '@/components/ui/SearchField';
 import { placeDetails, placeCoordinates } from '@/features/discovery/placeDetails';
@@ -57,7 +56,12 @@ const PlacesScreen: React.FC<{ city?: City }> = ({ city }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
+  const [viewMode, selectView] = useState<'grid' | 'map'>('grid');
+  const [mapOpened, setMapOpened] = useState(false);
+  const setViewMode = useCallback((mode: 'grid' | 'map') => {
+    if (mode === 'map') setMapOpened(true);
+    selectView(mode);
+  }, []);
   const [places, setPlaces] = useState<Place[]>([]);
   const [cursor, setCursor] = useState<CursorType>(null);
   const [loadingInitial, setLoadingInitial] = useState(true);
@@ -280,7 +284,7 @@ const PlacesScreen: React.FC<{ city?: City }> = ({ city }) => {
       window.removeEventListener('cv:places-set-category', handleCategory);
       window.removeEventListener('cv:places-refresh', handleRefresh);
     };
-  }, [handleInitialFetch]);
+  }, [handleInitialFetch, setViewMode]);
 
   const observerTarget = useRef<HTMLDivElement>(null);
   const cursorRef = useRef(cursor);
@@ -383,25 +387,15 @@ const PlacesScreen: React.FC<{ city?: City }> = ({ city }) => {
     navigate(`/places/${place.public_id}`, { state: { place } });
   }, [navigate]);
 
-  const renderMap = (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="absolute inset-0 z-0"
-    >
-      <GameMap
-        key={position ? 'located' : 'default'}
-        locations={filteredPlaces}
-        getMarkerId={getPlaceMarkerId}
-        getMarkerCoords={placeCoordinates}
-        getMarkerContent={getPlaceMarkerContent}
-        onMarkerClick={handlePlaceMarkerClick}
-        onMapMoveEnd={handleMapMove}
-        playerPosition={position}
-        initialCenter={[location.latitude, location.longitude]}
-      />
-    </motion.div>
-  );
+  const initialMapCenter = useMemo<[number, number]>(() => {
+    if (mapOpened && !position && !city) {
+      for (const place of filteredPlaces) {
+        const point = placeCoordinates(place);
+        if (point) return point;
+      }
+    }
+    return [location.latitude, location.longitude];
+  }, [mapOpened, position, city, filteredPlaces, location]);
 
   const renderContent = () => {
     if (loadingInitial && places.length === 0) {
@@ -458,22 +452,31 @@ const PlacesScreen: React.FC<{ city?: City }> = ({ city }) => {
   const isDark = theme === 'dark';
 
   return (
-    <motion.div
-      className="relative h-full w-full overflow-hidden"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
-    >
+    <div className="relative h-full w-full overflow-hidden">
       <h1 className="sr-only">{region?.title ?? t('app.nav.places')}</h1>
-      {/* Map layer — always mounted but only visible in map mode */}
-      <motion.div
-        animate={{ opacity: viewMode === 'map' ? 1 : 0, pointerEvents: viewMode === 'map' ? 'auto' : 'none' }}
-        transition={{ duration: 0.3 }}
-        className={viewMode === 'map' ? 'fixed inset-0 z-0 xl:absolute' : 'absolute inset-0 z-0'}
-      >
-        {renderMap}
-      </motion.div>
+      {/* Keep the camera position after the first map visit. Hidden controls
+          must not capture keyboard, mouse or touch input on the grid. */}
+      {mapOpened && (!loadingInitial || places.length > 0 || city || position) && (
+        <div inert={viewMode !== 'map'} className={viewMode === 'map'
+          ? 'fixed inset-0 z-0 xl:absolute'
+          : 'absolute inset-0 z-0 invisible pointer-events-none'}>
+          <div className="absolute inset-0">
+            <GameMap
+              key={position ? 'located' : 'default'}
+              locations={filteredPlaces}
+              getMarkerId={getPlaceMarkerId}
+              getMarkerCoords={placeCoordinates}
+              getMarkerContent={getPlaceMarkerContent}
+              onMarkerClick={handlePlaceMarkerClick}
+              onMapMoveEnd={handleMapMove}
+              playerPosition={position}
+              initialCenter={initialMapCenter}
+              filteredPoint={filteredPlaces.length === 1 && (selectedCategory !== 'all' || deferredSearchQuery.trim())
+                ? placeCoordinates(filteredPlaces[0]) : null}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Scrollable overlay — always the same structure */}
       <div className={`relative z-10 h-full skyline-page-scroll ${
@@ -582,7 +585,7 @@ const PlacesScreen: React.FC<{ city?: City }> = ({ city }) => {
         {viewMode === 'map' && <div className="flex-1" />}
       </div>
     </div>
-    </motion.div>
+    </div>
   );
 };
 

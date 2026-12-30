@@ -147,7 +147,7 @@ const LanguageItem = memo(({ lang, isSelected, onClick, theme }: any) => {
 LanguageItem.displayName = 'LanguageItem';
 
 const LanguageSelectorModal: React.FC<Props> = ({ isOpen, onClose }) => {
-  const { data, setDefaultLanguage } = useApp();
+  const { data } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -159,7 +159,6 @@ const LanguageSelectorModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
   const handleLanguageSelect = (langCode: string) => {
     const locale = normalizeLanguage(langCode);
-    setDefaultLanguage(locale);
     setLanguage(locale);
     const route = publicRoute(location.pathname);
     if (route && location.pathname !== '/landing' && (route.base !== '/' || !isAuthenticated)) {
@@ -168,6 +167,8 @@ const LanguageSelectorModal: React.FC<Props> = ({ isOpen, onClose }) => {
     }
     onClose();
   };
+
+  if (!isOpen) return null;
 
   const remoteLanguages = Object.values(data?.languages ?? {}) as LanguageOption[];
   const fallbackLanguages = SUPPORTED_LOCALES.map(({ lang }) => ({
