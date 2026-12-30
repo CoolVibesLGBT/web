@@ -4,6 +4,11 @@ import { expect } from '@playwright/test'
 import { browser, root, setup } from './fixture.mjs'
 
 const place = { public_id: 'fixture-cafe', extras: { place: { name: 'Fixture Cafe', latitude: 41, longitude: 29 } } }
+const localized = {
+  public_id: 'local-only', title: { el: 'Καφές' },
+  metadata: { name: 'Old title', description: 'Accessible entrance' },
+  location: { town: 'Kadıköy', country: 'Türkiye', latitude: 41.01, longitude: 29.01 },
+}
 try {
   for (const item of [
     { width: 1440, language: 'tr', theme: 'light' },
@@ -16,8 +21,13 @@ try {
     const authenticated = Boolean(item.authenticated)
     const { context, page, errors } = await setup(item, { authenticated, external: !authenticated })
     const copy = JSON.parse(fs.readFileSync(root + '/src/locales/' + item.language + '/common.json', 'utf8'))
-    await context.grantPermissions(['geolocation'])
-    await context.setGeolocation({ latitude: 41, longitude: 29 })
+    await page.addInitScript(() => {
+      window.locationRequests = 0
+      navigator.geolocation.getCurrentPosition = (success, failure) => {
+        window.locationRequests++
+        failure({ code: 1 })
+      }
+    })
     await page.route('https://tiles.openfreemap.org/styles/liberty', route => route.fulfill({
       json: { version: 8, sources: {}, layers: [] },
     }))
@@ -25,7 +35,7 @@ try {
       const request = route.request()
       const action = new URL(request.url()).searchParams.get('action') ?? request.postData()?.match(/name="action"\r\n\r\n([^\r]+)/)?.[1]
       if (action !== 'place.fetch') return route.fallback()
-      return route.fulfill({ json: { success: true, data: { places: [place], cursor: null } } })
+      return route.fulfill({ json: { success: true, data: { places: [place, localized], cursor: null } } })
     })
     const left = page.locator('.cv-desktop-navigation nav')
     const right = page.locator('.cv-right-sidebar')
@@ -50,6 +60,17 @@ try {
     await page.goto('http://localhost:5173/places')
     const card = page.getByText('Fixture Cafe', { exact: true }).first()
     await card.waitFor()
+    await expect(main.locator('a[href="/places/local-only"] h3')).toHaveText('Καφές')
+    assert.equal(await page.evaluate(() => window.locationRequests), 0)
+    const search = main.getByRole('searchbox')
+    await search.fill('Kadıköy')
+    await expect(main.locator('article')).toHaveCount(1)
+    await expect(main.locator('article')).toContainText('Καφές')
+    await search.fill('')
+    await main.getByRole('button', { name: copy.auth.allow_location, exact: true }).click()
+    await expect(main.getByText(copy.places.location_permission_error)).toBeVisible()
+    await expect(main.locator('article')).toHaveCount(2)
+    assert.equal(await page.evaluate(() => window.locationRequests), 1)
     await checkNavigation()
     const tabs = main.getByRole('tablist', { name: copy.app.nav.places })
     await tabs.getByRole('tab', { name: copy.nearby.view_map, exact: true }).click()

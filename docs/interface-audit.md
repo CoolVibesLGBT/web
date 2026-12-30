@@ -1,5 +1,13 @@
 # Web interface design record
 
+## Registration and first contribution — 2026-12-30
+
+The main action on the landing page selects registration. The header selects sign-in. Each opens the two existing choices. The adjacent link opens Places without an account. Places waits for an explicit request before asking for location. Search filters the loaded venues, including multi-language names, town and address. Denying permission keeps the list available. The default map centre is Istanbul.
+
+The [production bundle check](../scripts/check-public-entry.mjs) covers keyboard entry, Escape, both choices, registration rejection and successful retry in Chrome. The signed-in empty feed showed a translated conversation prompt and opened the existing post composer and referral route. Both checks ran at 320 px in Turkish, 390 px in English, 820 px with enlarged Arabic RTL and 1440 px in Turkish, across light and dark themes. [Places checks](../scripts/ui/places-navigation.mjs) also cover search and location denial. All services were intercepted. No live accounts, CAPTCHA, invitations, physical devices or visual captures were used.
+
+The global analytics script has been removed. The public counter sends a fixed path and event name for guest entry and registration on the production host. A browser request can still expose network metadata such as the IP address to the analytics service. The fixture checks the entire payload, omits referrers and cookies, and verifies silence for Do Not Track and Global Privacy Control. Counts include retries and can be blocked. Only the server can confirm the number of registrations.
+
 ## Public documents and search indexing — 2026-12-30
 
 The production build emits 13 English HTML documents from the existing public copy. Each has a title, canonical URL, description, main heading and ordinary links before React loads. The homepage links to Places and legal documents through the router's anchor component. Vercel serves clean URLs for the static files and resolves other routes to `/_cv/shell`. That shell has no hard-coded canonical, profile or post content. The app still decides visibility after it loads.

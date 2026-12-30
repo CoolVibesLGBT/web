@@ -1,4 +1,7 @@
 {
+  "explore_guest": "Explore lugares sem se cadastrar",
+  "signup_note": "Entre com um nome de usuário. Não precisa de telefone nem e-mail.",
+  "starter_question": "Que filme ou música tem a sua cara? Conte no seu primeiro post.",
   "home_label": "Página inicial do CoolVibes",
   "preview_label": "Visualização do aplicativo",
   "tab_discover": "Descubra",

@@ -1,4 +1,13 @@
 {
+  "guestEntryReview": {
+    "date": "2026-12-30",
+    "routes": ["/", "/places", "/?tab=flows", "/?compose=post", "/referrals"],
+    "scope": ["Sign-in and registration choices", "Failed registration and retry", "Guest search and explicit location request", "First post prompt and referral link"],
+    "assets": ["Existing localized landing artwork", "AuthIllustration", "SearchField", "AnimatedEmptyState"],
+    "verification": ["scripts/check-public-entry.mjs", "scripts/ui/places-navigation.mjs", "Local signed-in feed DOM checks for composer and referral navigation"],
+    "checks": ["320 Turkish light", "390 English dark", "820 enlarged Arabic RTL dark", "1440 Turkish light", "Keyboard and Escape", "DNT and GPC", "Mock registration failure and success"],
+    "limits": "Chrome fixtures with intercepted requests and CAPTCHA disabled. No external analytics submission, live signup, posts, invitations, real-device tests or independent security audit."
+  },
   "publicDocumentReview": {
     "date": "2026-12-30",
     "routes": ["/", "/places", "/legal", "/legal/privacy", "/legal/terms", "/legal/cookies", "/legal/guidelines", "/legal/accessibility", "/legal/about", "/legal/help", "/legal/conduct", "/contact", "/brandkit"],

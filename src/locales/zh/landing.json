@@ -1,4 +1,7 @@
 {
+  "explore_guest": "无需注册即可探索地点",
+  "signup_note": "使用用户名加入，无需手机号或电子邮箱。",
+  "starter_question": "哪部电影或哪首歌最能代表你？在第一篇帖子里分享吧。",
   "home_label": "CoolVibes 首页",
   "preview_label": "应用程式预览",
   "tab_discover": "探索",

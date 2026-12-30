@@ -1,4 +1,7 @@
 {
+  "explore_guest": "가입 없이 장소 둘러보기",
+  "signup_note": "사용자 이름으로 가입하세요. 전화번호나 전자우편 주소는 필요 없습니다.",
+  "starter_question": "자신을 가장 잘 표현하는 영화나 노래는 무엇인가요? 첫 게시물에서 소개해 보세요.",
   "home_label": "CoolVibes 홈",
   "preview_label": "앱 미리보기",
   "tab_discover": "발견하다",

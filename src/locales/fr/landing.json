@@ -1,4 +1,7 @@
 {
+  "explore_guest": "Explorer les lieux sans inscription",
+  "signup_note": "Un pseudo suffit. Aucun numéro de téléphone ni e-mail requis.",
+  "starter_question": "Quel film ou quelle chanson te ressemble ? Parles-en dans ta première publication.",
   "home_label": "Accueil CoolVibes",
   "preview_label": "Aperçu de l’application",
   "tab_discover": "Découvrir",

@@ -1,0 +1,114 @@
+// Run against the production bundle. No traffic leaves the browser fixture.
+import assert from 'node:assert/strict'
+import { statSync } from 'node:fs'
+import path from 'node:path'
+import { chromium } from '@playwright/test'
+
+const root = path.resolve(process.argv[2] || 'dist')
+const origin = 'https://coolvibes.gay'
+const browser = await chromium.launch({
+  channel: process.env.PLAYWRIGHT_CHANNEL || (process.platform === 'darwin' ? 'chrome' : undefined),
+})
+const cases = [
+  { width: 320, lang: 'tr', optOut: 'doNotTrack' },
+  { width: 390, lang: 'en' },
+  { width: 820, lang: 'ar', optOut: 'globalPrivacyControl' },
+  { width: 1440, lang: 'tr' },
+]
+try {
+  for (const { width, lang, optOut } of cases) {
+    const context = await browser.newContext({
+      locale: lang, viewport: { width, height: 810 }, reducedMotion: 'reduce',
+      colorScheme: width < 390 || width === 1440 ? 'light' : 'dark', serviceWorkers: 'block',
+    })
+    const events = []
+    const errors = []
+    let attempts = 0
+    await context.addInitScript(({ lang, optOut }) => {
+      localStorage.setItem('lang', lang)
+      if (optOut) Object.defineProperty(navigator, optOut, { value: optOut === 'doNotTrack' ? '1' : true })
+      if (lang === 'ar') document.addEventListener('DOMContentLoaded', () => {
+        document.documentElement.style.fontSize = '25.5px'
+      })
+    }, { lang, optOut })
+    await context.routeWebSocket('**/*', ws => ws.close())
+    await context.route('**/*', async route => {
+      const req = route.request()
+      const url = new URL(req.url())
+      if (url.origin === origin) {
+        const file = path.resolve(root, '.' + url.pathname)
+        if (!file.startsWith(root + path.sep) && file !== root) return route.abort()
+        if (statSync(file, { throwIfNoEntry: false })?.isFile()) return route.fulfill({ path: file })
+        if (!req.isNavigationRequest()) return route.abort()
+        const document = url.pathname === '/' ? 'index.html' : url.pathname === '/places' ? 'places.html' : '_cv/shell.html'
+        return route.fulfill({ path: path.join(root, document) })
+      }
+      if (url.hostname === 'analytics.researchcave.com') {
+        if (url.pathname !== '/api/track' || url.search || req.method() !== 'POST' || req.headers().referer || req.headers().cookie) {
+          errors.push('Unexpected analytics request')
+        }
+        events.push(req.postDataJSON())
+        return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': origin } })
+      }
+      if (url.hostname !== 'api.coolvibes.gay') return route.abort()
+      const action = url.searchParams.get('action') ?? req.postData()?.match(/name="action"\r\n\r\n([^\r]+)/)?.[1]
+      const user = { id: '1234', public_id: '1234', username: 'testfixture' }
+      let data = {}
+      if (action === 'system.initial_sync') data = {
+        preferences: { attributes: [], interests: [], fantasies: [] }, status: 'online',
+        languages: { [lang]: { code: lang } }, countries: {}, event_kinds: [], report_kinds: [],
+        registration_captcha: { enabled: false },
+      }
+      if (action === 'auth.register') {
+        attempts++
+        if (attempts === 1) return route.fulfill({ json: { success: false, message: 'Fixture error' } })
+        data = { token: 'fixture-account-token', user }
+      }
+      if (action === 'auth.user_info') data = { user }
+      if (action === 'place.fetch') data = { places: [], cursor: null }
+      return route.fulfill({ json: { success: true, data } })
+    })
+    const page = await context.newPage()
+    page.setDefaultTimeout(8000)
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(origin + '/?example=private#fixture', { waitUntil: 'domcontentloaded' })
+    const join = page.locator('.cv-landing-hero-actions button')
+    await join.waitFor()
+    assert.equal(await page.locator('.cv-landing').getAttribute('dir'), lang === 'ar' ? 'rtl' : 'ltr')
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    assert.equal(await page.locator('.cv-landing-places').getAttribute('href'), '/places')
+    await page.locator('.cv-public-login').click()
+    const choices = page.locator('.cv-auth-choice')
+    await choices.first().waitFor()
+    assert.equal(await choices.first().getAttribute('aria-pressed'), 'true')
+    await page.keyboard.press('Escape')
+    await choices.first().waitFor({ state: 'hidden' })
+    await join.focus()
+    await page.keyboard.press('Enter')
+    await choices.last().waitFor()
+    assert.equal(await choices.count(), 2)
+    assert.equal(await choices.last().getAttribute('aria-pressed'), 'true')
+    const submit = page.locator('.cv-auth-submit')
+    await submit.click()
+    await page.locator('input[autocomplete=username]').fill('testfixture')
+    for (const input of await page.locator('input[autocomplete=new-password]').all()) await input.fill('FixturePassword123!')
+    await page.locator('.cv-auth-fields input[type=checkbox]').check()
+    await submit.click()
+    await page.locator('.cv-auth-error').waitFor()
+    await submit.click()
+    await page.waitForFunction(() => localStorage.getItem('authToken') === 'fixture-account-token')
+    assert.equal(attempts, 2)
+    await page.goto(origin + '/settings')
+    await page.goto(origin + '/places')
+    assert.deepEqual(errors, [])
+    const expected = ['pageview', 'signup_opened', 'signup_submitted', 'signup_failed', 'signup_submitted', 'signup_completed']
+    assert.deepEqual(events, optOut ? [] : expected.map(name => ({
+      site_id: '97869b2bbfde', hostname: 'coolvibes.gay', pathname: '/',
+      ...(name === 'pageview' ? { type: name } : { type: 'custom_event', event_name: name }),
+    })))
+    await context.close()
+    console.log('Passed public entry', width, lang, optOut || 'minimal events')
+  }
+} finally {
+  await browser.close()
+}

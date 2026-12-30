@@ -6,6 +6,7 @@ import { useApp } from '../../contexts/AppContext';
 import { api, getCurrentAppDomain } from '../../services/api';
 import { useTranslation } from 'react-i18next';
 import { RECAPTCHA_SITE_KEY } from '../../appSettings';
+import { countPublicEvent } from '@/hooks/usePublicMetrics';
 import { validNewPassword } from '@/services/browserSession';
 import { getRuntimeRegistrationURL, openExternalUrl } from '../../platform/runtime';
 import ReCAPTCHA from 'react-google-recaptcha';
@@ -20,12 +21,14 @@ interface AuthWizardProps {
   isOpen: boolean;
   onClose: () => void;
   mode?: 'modal' | 'inline';
+  initialChoice?: 'login' | 'register';
 }
 
-const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal' }): React.ReactElement | null => {
+const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal', initialChoice = 'login' }): React.ReactElement | null => {
   const { theme } = useTheme();
   const { login } = useAuth();
-  const defaultAuthMode = mode === 'modal' ? 'login' : null;
+  const externalRegistrationURL = getRuntimeRegistrationURL();
+  const defaultAuthMode = mode === 'modal' ? (externalRegistrationURL ? 'login' : initialChoice) : null;
   const [currentStep, setCurrentStep] = useState(0);
   const [authMode, setAuthMode] = useState<'login' | 'register' | null>(defaultAuthMode);
   const [isPending, startTransition] = useTransition();
@@ -36,7 +39,6 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
   const { t, i18n } = useTranslation('auth');
   const [isLanguageSelectorOpen, setIsLanguageSelectorOpen] = useState(false);
   const [languageFlagFailed, setLanguageFlagFailed] = useState(false);
-  const externalRegistrationURL = getRuntimeRegistrationURL();
   const captchaEnabled = data?.registration_captcha?.enabled ?? isFeatureEnabled('captcha_enabled');
   const siteKey = data?.registration_captcha?.site_key || RECAPTCHA_SITE_KEY;
   const registrationFinalStep = captchaEnabled ? 3 : 2;
@@ -155,7 +157,8 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
       if (authMode === 'login') {
         setCurrentStep(1); // login-form
       } else {
-        setCurrentStep(2); // nickname (register için)
+        countPublicEvent('signup_opened');
+        setCurrentStep(2);
       }
     } else if (currentStep === 1 && authMode === 'login') {
       setError('');
@@ -209,12 +212,15 @@ const AuthWizard: React.FC<AuthWizardProps> = ({ isOpen, onClose, mode = 'modal'
       pending.current = true;
       startTransition(async () => {
         try {
+          countPublicEvent('signup_submitted');
           const response = await api.handleRegister(user);
           if (attempt !== submission.current) return;
           login(response.token, response.user);
+          countPublicEvent('signup_completed');
           onClose();
         } catch (err: any) {
           if (attempt !== submission.current) return;
+          countPublicEvent('signup_failed');
           const message = err.response?.data?.message ?? err.response?.message;
           setError(typeof message === 'string' ? message : t('register_error'));
           // Reset captcha on error

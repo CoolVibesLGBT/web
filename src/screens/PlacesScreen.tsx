@@ -1,7 +1,8 @@
+import { usePublicMetrics } from '@/hooks/usePublicMetrics'
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
 import ViewTabs from '@/components/ui/ViewTabs';
 import React, { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue, startTransition } from 'react';
-import { MapPin, Loader, RefreshCw, Grid, Map as MapIcon, X, Search } from 'lucide-react';
+import { MapPin, Loader, RefreshCw, Grid, Map as MapIcon, LocateFixed } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useTheme } from '../contexts/ThemeContext';
 import { api } from '../services/api';
@@ -13,6 +14,10 @@ import { useNavigate } from '@/router';
 import { useSEO } from '../hooks/useSEO';
 import GameMap, { type GameMarkerContent } from '../features/map/Map/game/GameMap';
 import { generatePlaceImage } from '../helpers/helpers';
+import SearchField from '@/components/ui/SearchField';
+import { placeDetails, placeCoordinates } from '@/features/discovery/placeDetails';
+
+const defaultArea = { latitude: 41.0082, longitude: 28.9784 };
 
 type CursorType = {
   next: string | null;
@@ -33,7 +38,8 @@ const PlaceCardSkeleton = () => {
 };
 
 const PlacesScreen: React.FC = () => {
-  const { t } = useTranslation('common');
+  usePublicMetrics()
+  const { t, i18n } = useTranslation('common');
   const { theme } = useTheme();
   const navigate = useNavigate();
 
@@ -54,7 +60,12 @@ const PlacesScreen: React.FC = () => {
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [location, setLocation] = useState(defaultArea);
+  const [position, setPosition] = useState<[number, number] | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState(false);
+  const generation = useRef(0);
+  const locationRequest = useRef(0);
 
   const fetchNearbyPlaces = useCallback(
     async (
@@ -63,12 +74,14 @@ const PlacesScreen: React.FC = () => {
     ) => {
       const isAppend = !reset;
 
-      if (isAppend && loadingMore) return;
+      if (isAppend && (loadingMore || loadingInitial)) return;
+      const request = ++generation.current;
 
       if (isAppend) {
         setLoadingMore(true);
       } else {
         setLoadingInitial(true);
+        setLoadingMore(false);
       }
       setError(null);
 
@@ -83,7 +96,8 @@ const PlacesScreen: React.FC = () => {
           DEFAULT_LIMIT
         )) as any;
 
-        if (response && response.places) {
+        if (generation.current !== request) return;
+        if (Array.isArray(response?.places)) {
           setPlaces((prev: Place[]) => {
             if (reset) return response.places;
             const existingIds = new Set(prev.map(p => p.public_id));
@@ -104,13 +118,12 @@ const PlacesScreen: React.FC = () => {
           throw new Error(response?.error || t('places.no_places'));
         }
       } catch (err: any) {
-        console.error('Mekanlar alınırken hata:', err);
+        if (generation.current !== request) return;
         setError(err.message || t('places.no_places'));
         setCursor(null);
       } finally {
-        if (isAppend) {
+        if (generation.current === request) {
           setLoadingMore(false);
-        } else {
           setLoadingInitial(false);
         }
       }
@@ -119,52 +132,39 @@ const PlacesScreen: React.FC = () => {
   );
 
   const handleInitialFetch = useCallback(() => {
-    setLoadingInitial(true);
-    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-      const istanbul = { latitude: 41.0082, longitude: 28.9784 };
-      setLocation(istanbul);
-      setPlaces([]);
-      setCursor(null);
-      fetchNearbyPlaces({ center: istanbul, reset: true });
-      setError(t('places.location_permission_error'));
+    void fetchNearbyPlaces({ center: location, reset: true });
+  }, [fetchNearbyPlaces, location]);
+
+  // Browsing the public directory must not prompt for location on entry.
+  useEffect(() => {
+    void fetchNearbyPlaces({ center: defaultArea, reset: true });
+    return () => { generation.current++; locationRequest.current++; };
+  }, []);
+
+  const locate = () => {
+    if (locating) return;
+    setLocationError(false);
+    if (!navigator.geolocation) {
+      setLocationError(true);
       return;
     }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const loc = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        };
-        setLocation(loc);
-        setPlaces([]);
-        setCursor(null);
-        fetchNearbyPlaces({ center: loc, reset: true });
-      },
-      (geoError) => {
-        if (import.meta.env.DEV) {
-          console.warn('Konum hatası:', geoError);
-        }
-        const errorCode = (geoError as { code?: number } | null)?.code;
-        // If permission is denied or the error is unknown, use a default location but notify the user
-        if (errorCode === 1 || errorCode == null) { // PERMISSION_DENIED or unknown
-          const istanbul = { latitude: 41.0082, longitude: 28.9784 };
-          setLocation(istanbul);
-          fetchNearbyPlaces({ center: istanbul, reset: true });
-          setError('LOCATION_DENIED');
-        } else {
-          setError(t('places.location_permission_error'));
-          setLoadingInitial(false);
-        }
-      },
-      { timeout: 10000 }
-    );
-  }, [fetchNearbyPlaces, t]);
-
-  useEffect(() => {
-    handleInitialFetch();
-     
-  }, []);
+    const request = ++locationRequest.current;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (request !== locationRequest.current) return;
+      const center = { latitude: coords.latitude, longitude: coords.longitude };
+      setLocating(false);
+      setPosition([coords.latitude, coords.longitude]);
+      setLocation(center);
+      setSelectedCategory('all');
+      setCursor(null);
+      void fetchNearbyPlaces({ center, reset: true });
+    }, () => {
+      if (request !== locationRequest.current) return;
+      setLocating(false);
+      setLocationError(true);
+    }, { timeout: 10000, enableHighAccuracy: false });
+  };
 
   const categories = useMemo<string[]>(() => {
     const allHashtags = places.flatMap((p: Place) => (
@@ -182,15 +182,15 @@ const PlacesScreen: React.FC = () => {
       if (selectedCategory !== 'all' && !tags.some((h: any) => h.tag === selectedCategory)) {
         return false;
       }
-      if (deferredSearchQuery) {
-        const name = (place.extras?.place?.name ?? '').toLowerCase();
-        const description = (place.extras?.place?.description ?? '').toLowerCase();
-        const query = deferredSearchQuery.toLowerCase();
-        return name.includes(query) || description.includes(query);
+      if (deferredSearchQuery.trim()) {
+        const info = placeDetails(place, i18n.language);
+        const query = deferredSearchQuery.trim().toLocaleLowerCase(i18n.language);
+        return [info.title, info.locationText, info.description, info.address].some(value =>
+          value.toLocaleLowerCase(i18n.language).includes(query));
       }
       return true;
     });
-  }, [places, selectedCategory, deferredSearchQuery]);
+  }, [places, selectedCategory, deferredSearchQuery, i18n.language]);
 
   useEffect(() => {
     const handleSearchQuery = (event: Event) => {
@@ -328,6 +328,7 @@ const PlacesScreen: React.FC = () => {
   }, [loadMore, viewMode]);
 
   const handleMapMove = useCallback((lat: number, lng: number) => {
+    if (viewMode !== 'map') return;
     const newLoc = { latitude: lat, longitude: lng };
     const lastCenter = lastMapCenterRef.current;
     const hasCenterChanged = !lastCenter
@@ -341,18 +342,17 @@ const PlacesScreen: React.FC = () => {
     // When moving the map, we treat it as a "load more" or "discovery" in the new area.
     // We don't reset the list to allow the user to see all items they've found.
     fetchNearbyPlaces({ center: newLoc });
-  }, [fetchNearbyPlaces]);
+  }, [fetchNearbyPlaces, viewMode]);
 
   const renderGrid = () => (
     <div className="space-y-4 pb-8">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 lg:gap-5">
         {filteredPlaces.map(place => (
           <PlaceCard
             key={place.public_id}
             place={place}
             selected={false}
             className="h-full"
-            onClick={p => navigate(`/places/${p.public_id}`, { state: { place: p } })}
           />
         ))}
       </div>
@@ -367,56 +367,43 @@ const PlacesScreen: React.FC = () => {
     </div>
   );
 
-  // Use a ref for the initial center to prevent the map from re-rendering/re-mounting
-  // when the user drags and updates the 'location' state.
-  const initialCenter = useRef<[number, number] | null>(null);
-  if (!initialCenter.current && location) {
-    initialCenter.current = [location.latitude, location.longitude];
-  }
-
-  const defaultCenter: [number, number] = initialCenter.current || [41.0082, 28.9784];
-
   const getPlaceMarkerId = useCallback((place: Place): string => place.public_id, []);
-  const getPlaceMarkerCoords = useCallback((place: Place): [number, number] | null => {
-    const { latitude, longitude } = (place as any).extras?.place ?? {};
-    return typeof latitude === 'number' && typeof longitude === 'number' ? [latitude, longitude] : null;
-  }, []);
   const getPlaceMarkerContent = useCallback((place: Place): GameMarkerContent => {
-    const { image, name } = (place as any).extras?.place ?? {};
+    const { image, title } = placeDetails(place, i18n.language);
     return {
       imageUrl: image || generatePlaceImage(place.public_id),
-      label: name,
+      label: title || t('places.details_title'),
       variant: 'pokestop',
     };
-  }, []);
+  }, [i18n.language, t]);
   const handlePlaceMarkerClick = useCallback((place: Place) => {
     navigate(`/places/${place.public_id}`, { state: { place } });
   }, [navigate]);
 
-  // Wait for the initial location so the persistent map starts at the actual center.
-  const renderMap = location ? (
+  const renderMap = (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       className="absolute inset-0 z-0"
     >
       <GameMap
+        key={position ? 'located' : 'default'}
         locations={filteredPlaces}
         getMarkerId={getPlaceMarkerId}
-        getMarkerCoords={getPlaceMarkerCoords}
+        getMarkerCoords={placeCoordinates}
         getMarkerContent={getPlaceMarkerContent}
         onMarkerClick={handlePlaceMarkerClick}
         onMapMoveEnd={handleMapMove}
-        playerPosition={location ? [location.latitude, location.longitude] : null}
-        initialCenter={defaultCenter}
+        playerPosition={position}
+        initialCenter={[location.latitude, location.longitude]}
       />
     </motion.div>
-  ) : null;
+  );
 
   const renderContent = () => {
     if (loadingInitial && places.length === 0) {
       return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 lg:gap-5">
           {Array.from({ length: 9 }).map((_, i) => (
             <PlaceCardSkeleton key={i} />
           ))}
@@ -425,7 +412,7 @@ const PlacesScreen: React.FC = () => {
     }
 
     // Show full-page error ONLY for fatal issues (API errors, etc.)
-    if (error && error !== 'LOCATION_DENIED') {
+    if (error) {
       return (
         <div className={`rounded-2xl p-8 mt-8 border text-center max-w-xl mx-auto relative z-10 ${theme === 'dark' ? 'cv-card-surface-solid border-white/10' : 'bg-white border-gray-200/50'
           }`}>
@@ -454,51 +441,8 @@ const PlacesScreen: React.FC = () => {
       );
     }
 
-    const showLocationBanner = error === 'LOCATION_DENIED';
-
     return (
       <div className="space-y-4">
-        {showLocationBanner && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`elite-bubble relative z-20 flex flex-col items-center justify-between gap-4 rounded-[20px] p-3.5 pointer-events-auto sm:flex-row md:p-4 ${theme === 'dark' ? 'cv-card-surface-soft border-white/10' : 'border-white/70 bg-white/80'
-              }`}
-          >
-            <div className="flex items-center gap-3">
-              <div className="sky-glow flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white">
-                <MapPin className="w-5 h-5" />
-              </div>
-              <div className="text-start">
-                <p className={`text-sm font-semibold tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-950'}`}>
-                  {t('places.location_banner_title', { defaultValue: 'Konum keşfi' })}
-                </p>
-                <p className={`mt-0.5 text-[0.765rem] font-semibold leading-snug ${theme === 'dark' ? 'text-zinc-500' : 'text-slate-500'}`}>
-                  {t('places.location_banner_description', {
-                    defaultValue: 'Yakınındaki mekanlar için konum izni ver. Şimdilik İstanbul sonuçları gösteriliyor.'
-                  })}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <button
-                onClick={handleInitialFetch}
-                className="sky-glow flex-1 whitespace-nowrap rounded-full px-4 py-2.5 text-xs font-semibold text-white transition-all active:scale-95 sm:flex-none"
-              >
-                {t('places.allow_location', { defaultValue: 'Konum Aç' })}
-              </button>
-              <button
-                onClick={() => setError(null)}
-                className={`elite-btn h-9 w-9 shrink-0 ${theme === 'dark' ? 'text-zinc-500 hover:bg-white/10 hover:text-white' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-950'
-                  }`}
-                aria-label={t('common.close', { defaultValue: 'Kapat' })}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </motion.div>
-        )}
-
         {filteredPlaces.length === 0 && !loadingInitial ? (
           <AnimatedEmptyState title={t('places.no_places_found_title')} description={t('places.no_places_found_subtitle')} />
         ) : (
@@ -548,18 +492,22 @@ const PlacesScreen: React.FC = () => {
 ]} activeId={viewMode} onSelect={id => setViewMode(id as 'grid' | 'map')} label={t('app.nav.places')} />
             </div>
 
+            <div className="flex items-center gap-2 px-1 pt-3 md:px-2">
+              <SearchField className="flex-1" value={searchQuery} onChange={setSearchQuery}
+                label={t('places.search_placeholder')} />
+              <button type="button" className="cv-icon-button shrink-0" disabled={locating}
+                onClick={locate} aria-label={t('auth.allow_location')} title={t('auth.allow_location')}>
+                {locating ? <Loader className="motion-safe:animate-spin" /> : <LocateFixed />}
+              </button>
+            </div>
+            {locationError && <p role="status" className="cv-card-surface-solid px-3 py-2 text-[0.882rem]">
+              {t('places.location_permission_error')}
+            </p>}
             <div className="flex min-h-[44px] items-center gap-2 px-1 pb-3 pt-3 md:px-2">
               <span className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-brand-light-solid)] px-3.5 text-[0.765rem] font-semibold text-[var(--color-brand)]">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
                 {filteredPlaces.length}
               </span>
-              {searchQuery && (
-                <span className="flex h-9 min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-[var(--cv-surface-3)] px-3.5 text-[0.765rem] font-semibold text-[var(--cv-neutral-2)]">
-                  <Search className="h-3.5 w-3.5 shrink-0" />
-                  <span className="max-w-[140px] truncate md:max-w-[200px]">{searchQuery}</span>
-                </span>
-              )}
-
               {/* ── Category Tags (sayaç ile yenile arasında, ortada) ── */}
               {categories.length > 1 && (
                 <div
@@ -581,7 +529,7 @@ const PlacesScreen: React.FC = () => {
                         type="button"
                         onClick={() => startTransition(() => setSelectedCategory(cat))}
                         aria-pressed={isSelected}
-                        className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[0.765rem] font-semibold transition-colors ${isSelected
+                        className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[0.765rem] font-semibold transition-colors ${isSelected
                           ? 'bg-[var(--color-brand)] text-white'
                           : 'bg-[var(--cv-surface-3)] text-[var(--cv-neutral-2)] hover:bg-[var(--cv-surface-3-hover)]'
                           }`}
@@ -599,7 +547,7 @@ const PlacesScreen: React.FC = () => {
                 disabled={loadingInitial}
                 aria-label={t('places.retry')}
                 title={t('places.retry')}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--cv-surface-3)] text-[var(--cv-neutral-1)] transition-all hover:bg-[var(--cv-surface-3-hover)] disabled:cursor-default disabled:opacity-50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--cv-surface-3)] text-[var(--cv-neutral-1)] transition-all hover:bg-[var(--cv-surface-3-hover)] disabled:cursor-default disabled:opacity-50"
               >
                 <RefreshCw className={`h-4 w-4 ${loadingInitial && places.length === 0 ? 'animate-spin' : ''}`} />
               </button>

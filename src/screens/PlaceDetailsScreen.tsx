@@ -116,7 +116,7 @@ const PlaceDetailsScreen: React.FC = () => {
     );
   }
 
-  const { address, town, province, country, website: mainUrl, telephone, email, image, postcode, locationText } = details;
+  const { address, website: mainUrl, telephone, email, image, postcode, locationText } = details;
   const i18nTitle = placeTitle || t('places.details_title');
 
   // Directions URL

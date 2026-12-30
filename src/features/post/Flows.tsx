@@ -1,4 +1,5 @@
 import AnimatedEmptyState from '@/components/ui/AnimatedEmptyState';
+import { Link } from '@/router';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, type CSSProperties } from 'react';
 import { Virtuoso } from 'react-virtuoso';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -675,7 +676,10 @@ const Flows: React.FC<FlowsProps> = ({ onPostClick, onProfileClick, scrollParent
             </div>
           </motion.div>
         ) : posts.length === 0 ? (
-          <AnimatedEmptyState title={t('post_feed.empty')} />
+          <AnimatedEmptyState title={t('post_feed.empty')} description={t('starter_question', { ns: 'landing' })}>
+            <Link className="cv-btn cv-btn-primary" to="/?compose=post">{t('create_post.title')}</Link>
+            <Link className="cv-btn cv-btn-secondary" to="/referrals">{t('referrals.invite_title')}</Link>
+          </AnimatedEmptyState>
         ) : (
           <>
             {(!scrollParentRef || scrollElement) && (

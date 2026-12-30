@@ -19,7 +19,11 @@ function reference(url, owner) {
 
 function inspect(name) {
   reference(name, '/')
-  return readFileSync(path.join(root, name), 'utf8')
+  const content = readFileSync(path.join(root, name), 'utf8')
+  if (name.endsWith('.html')) {
+    assert.doesNotMatch(content, /analytics\.researchcave\.com|\/api\/script\.js/i, 'Do not load session recording scripts in ' + name)
+  }
+  return content
 }
 
 const index = inspect('index.html')

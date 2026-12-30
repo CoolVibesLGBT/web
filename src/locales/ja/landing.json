@@ -1,4 +1,7 @@
 {
+  "explore_guest": "登録せずにスポットを探す",
+  "signup_note": "ユーザー名で登録。電話番号やメールアドレスは不要です。",
+  "starter_question": "あなたらしさを表す映画や曲は？ 最初の投稿で紹介してみましょう。",
   "home_label": "CoolVibes ホーム",
   "preview_label": "アプリのプレビュー",
   "tab_discover": "発見する",

@@ -1,3 +1,4 @@
+import { usePublicMetrics } from '@/hooks/usePublicMetrics'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -68,11 +69,12 @@ const sections = [
 const portraits = [0, 1, 2, 3, 4, 5]
 
 export default function LandingPage() {
+  usePublicMetrics()
   const { t, i18n } = useTranslation('landing')
   const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const pageRef = useRef<HTMLDivElement>(null)
-  const [authOpen, setAuthOpen] = useState(false)
+  const [authChoice, setAuthChoice] = useState<'login' | 'register' | null>(null)
   const [languageOpen, setLanguageOpen] = useState(false)
   const languageCode = normalizeLanguage(i18n.language)
   const languageFlag = getLanguageFlagDisplay(undefined, languageCode)
@@ -102,10 +104,11 @@ export default function LandingPage() {
         ? 'instant'
         : 'smooth',
     })
-  const join = () => {
+  const openAuth = (choice: 'login' | 'register') => {
     if (isAuthenticated) navigate('/pride')
-    else setAuthOpen(true)
+    else setAuthChoice(choice)
   }
+  const join = () => openAuth('register')
 
   return (
     <div
@@ -117,7 +120,7 @@ export default function LandingPage() {
       <a className="cv-landing-skip" href="#landing-main">
         {t('skip')}
       </a>
-      <PublicHeader onHome={scrollHome} onLogin={join} loginLabel={t(isAuthenticated ? 'open_app' : 'login')} onLanguage={() => setLanguageOpen(true)} language={languageCode} flag={languageFlag.src} navigation={[
+      <PublicHeader onHome={scrollHome} onLogin={() => openAuth('login')} loginLabel={t(isAuthenticated ? 'open_app' : 'login')} onLanguage={() => setLanguageOpen(true)} language={languageCode} flag={languageFlag.src} navigation={[
         { label: t('nav_discover'), onSelect: () => scrollTo('kesfet') },
         { label: t('nav_safety'), onSelect: () => scrollTo('guvenlik') },
         { label: t('nav_faq'), onSelect: () => scrollTo('sorular') },
@@ -150,16 +153,19 @@ export default function LandingPage() {
                 <br />
                 {t('hero_description_2')}
               </p>
-              <button
-                className="cv-landing-button cv-landing-button-primary"
-                onClick={join}
-              >
-                {t('hero_cta')}
-                <ArrowRight size={18} />
-              </button>
+              <div className="cv-landing-hero-actions">
+                <button className="cv-landing-button cv-landing-button-primary" onClick={join}>
+                  {isAuthenticated ? t('open_app') : t('create_account', { ns: 'auth' })}
+                  <ArrowRight size={18} />
+                </button>
+                <Link className="cv-landing-button cv-landing-places" to="/places">
+                  <MapPin size={18} />
+                  {t(isAuthenticated ? 'nearby_cta' : 'explore_guest')}
+                </Link>
+              </div>
               <p className="cv-landing-hero-note">
                 <ShieldCheck size={14} />
-                {t('hero_note')}
+                {t(isAuthenticated ? 'hero_note' : 'signup_note')}
                 <span>18+</span>
               </p>
             </div>
@@ -406,10 +412,9 @@ export default function LandingPage() {
         isOpen={languageOpen}
         onClose={() => setLanguageOpen(false)}
       />
-      <AuthWizard
-        isOpen={authOpen}
-        onClose={() => setAuthOpen(false)}
-      />
+      {authChoice && (
+        <AuthWizard isOpen initialChoice={authChoice} onClose={() => setAuthChoice(null)} />
+      )}
     </div>
   )
 }

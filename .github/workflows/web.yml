@@ -31,6 +31,8 @@ jobs:
       - run: yarn test
       - run: yarn build
       - run: yarn playwright install --with-deps chromium
+      - name: Check registration and measurement privacy in the production bundle
+        run: node scripts/check-public-entry.mjs dist
       - name: Check guest profiles, membership and wallet flows with isolated fixtures
         run: |
           yarn dev --host localhost --port 5173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
