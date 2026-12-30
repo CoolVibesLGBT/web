@@ -22,7 +22,7 @@ export default function TableSizePicker({ anchor, label, onSelect, onClose }: {
   const pressed = useRef<string | null>(null)
   const [size, setSize] = useState<TableSize>({ rows: 3, columns: 3 })
   const focus = (rows: number, columns: number) =>
-    grid.current?.querySelector<HTMLElement>(`[data-rows="${rows}"][data-columns="${columns}"]`)?.focus({ preventScroll: true })
+    grid.current?.querySelector<HTMLElement>(`[data-rows="${rows}"][data-columns="${columns}"]`)?.focus()
   useLayoutEffect(() => focus(3, 3), [])
 
   const preview = (next: TableSize | null) => { if (next && name(next) !== name(size)) setSize(next) }

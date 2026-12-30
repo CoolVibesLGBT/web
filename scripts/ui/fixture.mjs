@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url)).replace(/\/$/,'');
 const browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream'],channel:process.env.PLAYWRIGHT_CHANNEL || (process.platform==='darwin'?'chrome':undefined)});
 async function setup(item,{external=false,authenticated=true,privacy='public',premium=false,following=false}={}){
- const context=await browser.newContext({viewport:{width:item.width,height:900},colorScheme:item.theme,reducedMotion:'reduce'});
+ const context=await browser.newContext({viewport:{width:item.width,height:900},hasTouch:!!item.touch,colorScheme:item.theme,reducedMotion:'reduce'});
  await context.route('**/*',route=>{const url=new URL(route.request().url());return url.origin==='http://localhost:5173'?route.continue():route.abort();});
  const page=await context.newPage();
  page.setDefaultTimeout(15000);
+ page.setDefaultNavigationTimeout(60000);
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error'&&m.text().includes('Lexical Error:'))errors.push(m.text());});

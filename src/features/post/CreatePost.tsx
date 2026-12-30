@@ -1,3 +1,4 @@
+import { articleTextTheme } from '@/features/editor/Lexical/articleText';
 import { GroupedSection, ListRow, Sheet } from '@/components/ui/Interface';
 import { EmojiNode } from '@/features/editor/Lexical/nodes/EmojiNode';
 import EmojisPlugin from '@/features/editor/Lexical/plugins/EmojisPlugin';
@@ -1537,12 +1538,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
       },
       tableScrollableWrapper: 'cv-article-table-scroll',
       link: `${theme === 'dark' ? 'text-white underline' : 'text-gray-900 underline'}`,
-      text: {
-        bold: "font-semibold",
-        italic: "italic",
-        underline: "underline",
-        strikethrough: "line-through",
-      },
+      text: articleTextTheme,
       indent: 'PlaygroundEditorTheme__indent',
       layoutContainer: 'PlaygroundEditorTheme__layoutContainer',
       layoutItem: 'PlaygroundEditorTheme__layoutItem',
@@ -1744,7 +1740,7 @@ const CreatePost: React.FC<CreatePostProps> = ({
 
                           </div>
                           <OnChangePlugin onChange={onChange} />
-                          {!compact && <AutoFocusPlugin />}
+                          {!compact && window.matchMedia('(pointer: fine)').matches && <AutoFocusPlugin />}
                           <HistoryPlugin />
                         </div>
                       </LexicalComposer>

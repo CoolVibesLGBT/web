@@ -1,3 +1,4 @@
+import { articleTextTheme } from '@/features/editor/Lexical/articleText';
 import AvatarImage from '@/components/ui/AvatarImage'
 import { EmojiNode } from '@/features/editor/Lexical/nodes/EmojiNode';
 import EmojisPlugin from '@/features/editor/Lexical/plugins/EmojisPlugin';
@@ -22,7 +23,9 @@ import TipButton from '../../components/ui/TipButton';
 import { api } from '../../services/api';
 import type { EventRSVPStatus } from '../../services/api';
 import { useDwellView } from '../../hooks/useDwellView';
-import { CLEAR_HISTORY_COMMAND } from 'lexical';
+import { $getRoot, type SerializedEditorState } from 'lexical';
+import { articleContent } from './articleContent';
+import { useArticlePreview } from '@/features/editor/Lexical/plugins/useArticlePreview';
 import type * as Leaflet from 'leaflet';
 import { useTranslation } from 'react-i18next';
 import { resolveAppUrl } from '@/platform/runtime';
@@ -32,7 +35,7 @@ import { HeadingNode, QuoteNode } from '@lexical/rich-text';
 import { ListNode, ListItemNode } from '@lexical/list';
 import { LinkNode, AutoLinkNode } from '@lexical/link';
 import { CodeNode, CodeHighlightNode } from '@lexical/code';
-import { TableNode, TableRowNode, TableCellNode } from '@lexical/table';
+import { TableNode, TableRowNode, TableCellNode, setScrollableTablesActive } from '@lexical/table';
 import { MentionNode } from '../editor/Lexical/nodes/MentionNode';
 import { getLocalizedContent, getSafeImageURL, avatarURL } from '../../helpers/helpers';
 import { ImageNode } from '../editor/Lexical/nodes/ImageNode';
@@ -338,17 +341,6 @@ const replyMasonryItemStyle: CSSProperties = {
   containIntrinsicSize: '1px 520px',
 };
 
-const getPostLexicalContentString = (content: unknown): string => {
-  if (typeof content === 'string') return content;
-  if (content === null || content === undefined) return '';
-
-  try {
-    return JSON.stringify(content);
-  } catch {
-    return String(content);
-  }
-};
-
 const createPostLexicalTheme = (theme: ThemeMode) => ({
   paragraph: `relative m-0 w-full mb-2 text-base ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`,
   heading: {
@@ -366,12 +358,8 @@ const createPostLexicalTheme = (theme: ThemeMode) => ({
   },
   quote: `border-l-4 border-gray-300 dark:border-gray-600 pl-4 py-2 my-2 italic ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`,
   link: `${theme === 'dark' ? 'text-white underline' : 'text-gray-900 underline'}`,
-  text: {
-    bold: "font-semibold",
-    italic: "italic",
-    underline: "underline",
-    strikethrough: "line-through",
-  },
+  tableScrollableWrapper: 'cv-article-table-scroll',
+  text: articleTextTheme,
   image: 'editor-image',
   hashtag: "hashtag inline-block bg-[linear-gradient(to_right,_#d04b36,_#e36511,_#ffba00,_#00b180,_#147aab,_#675997)]  bg-clip-text text-transparent  font-semibold hover:underline cursor-pointer",
   mention: "mention font-semibold  font-md inline-block bg-[linear-gradient(to_right,_#d04b36,_#e36511,_#ffba00,_#00b180,_#147aab,_#675997)]  bg-clip-text text-transparent  font-semibold hover:underline cursor-pointer"
@@ -379,7 +367,7 @@ const createPostLexicalTheme = (theme: ThemeMode) => ({
 
 const createPostLexicalEditorConfig = (theme: ThemeMode, namespace = "CoolVibesEditorEx") => ({
   namespace,
-  editable: true,
+  editable: false,
   nodes: [EmojiNode, HashtagNode, HeadingNode, QuoteNode, ListNode, ListItemNode, LinkNode, AutoLinkNode, MentionNode, ImageNode, YouTubeNode, TweetNode, MetadataNode, CodeNode, CodeHighlightNode, TableNode, TableRowNode, TableCellNode, StickerNode],
   theme: createPostLexicalTheme(theme),
   onError(error: Error) {
@@ -387,40 +375,17 @@ const createPostLexicalEditorConfig = (theme: ThemeMode, namespace = "CoolVibesE
   },
 });
 
-// Internal component to manage editor state within LexicalComposer context
-// Moved outside Post component to prevent recreation on every render
-const PostContentEditor = React.memo(({ content }: { content: unknown }) => {
+const PostContentEditor = React.memo(({ content }: { content: SerializedEditorState }) => {
   const [editor] = useLexicalComposerContext();
-  const resolvedContent = getPostLexicalContentString(content);
-  const contentRef = useRef<string>(resolvedContent);
-  const isInitializedRef = useRef<boolean>(false);
-  // const { data: appData, defaultLanguage } = useApp();
+  useArticlePreview(editor);
 
   useEffect(() => {
-    // Only update if content actually changed
-    if (contentRef.current === resolvedContent && isInitializedRef.current) {
-      return;
-    }
-
-    if (!resolvedContent) {
-      return;
-    }
-
-    contentRef.current = resolvedContent;
-
-    // Defer editor state update to avoid flushSync during React rendering
-    // Use queueMicrotask to schedule after current render cycle
-    queueMicrotask(() => {
-      try {
-        editor.setEditable(false);
-        editor.setEditorState(editor.parseEditorState(resolvedContent));
-        editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
-        isInitializedRef.current = true;
-      } catch {
-        // JSON değil, direkt HTML
-      }
-    });
-  }, [resolvedContent, editor]);
+    // Enable Lexical's scroll wrapper without installing editing commands on every feed card.
+    setScrollableTablesActive(editor, true);
+    const state = editor.parseEditorState(content);
+    if (state.isEmpty()) editor.update(() => { $getRoot().clear(); });
+    else editor.setEditorState(state);
+  }, [content, editor]);
 
   return null;
 });
@@ -429,26 +394,40 @@ PostContentEditor.displayName = 'PostContentEditor';
 
 export const PostLexicalContent = React.memo(({
   content,
+  language,
   theme,
   className = 'relative',
   contentEditableClassName = 'editor-input lexical-editor py-0 px-0',
   placeholder = null,
 }: {
   content: unknown
+  language: string
   theme: ThemeMode
   className?: string
   contentEditableClassName?: string
   placeholder?: React.ReactNode
 }) => {
+  const article = useMemo(() => articleContent(content, language), [content, language]);
   const editorConfig = useMemo(
     () => createPostLexicalEditorConfig(theme, 'CoolVibesPostContent'),
     [theme]
   );
 
+  if (typeof article === 'string') {
+    if (!article) return placeholder ? <div className={className}>{placeholder}</div> : null;
+    return (
+      <div className={className}>
+        <div className={contentEditableClassName} dir="auto" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+          {article}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <PostMediaContext.Provider value={true}>
       <LexicalComposer initialConfig={editorConfig}>
-        <PostContentEditor content={content} />
+        <PostContentEditor content={article} />
         <div className={className}>
           <HashtagPlugin />
           <EmojisPlugin />
@@ -2143,7 +2122,8 @@ const Post: React.FC<PostProps> = ({
         {/* Post Content */}
         <div className="px-2 py-2">
           <PostLexicalContent
-            content={getLocalizedContent(post.content, defaultLanguage)}
+            content={post.content}
+            language={defaultLanguage}
             theme={theme}
           />
         </div>

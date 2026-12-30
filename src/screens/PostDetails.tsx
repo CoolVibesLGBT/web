@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useRef, startTransition } from
 import { useParams, useNavigate } from '@/router';
 import { useTheme } from '../contexts/ThemeContext';
 import Post, { type PostProps, type ApiPost } from '../features/post/Post';
+import { articleExcerpt } from '@/features/post/articleContent';
+import { useApp } from '@/contexts/AppContext';
 import { api } from '../services/api';
 import { PostSkeleton } from '../features/post/Flows';
 import { useSEO } from '../hooks/useSEO';
@@ -20,6 +22,7 @@ const replyMasonryItemStyle: React.CSSProperties = {
 
 const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restProps }) => {
   const { t } = useTranslation('common');
+  const { defaultLanguage } = useApp();
   const { postId, username } = useParams<{ postId: string; username?: string }>();
   const navigate = useNavigate();
   const { theme } = useTheme();
@@ -37,17 +40,18 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
   const isProcessingAttachment = useCallback((attachment?: { processing_status?: string | null }) => {
     return attachment?.processing_status === 'pending' || attachment?.processing_status === 'processing';
   }, []);
-  const resolveFetchedPost = useCallback((postData: PostFetchResponse) => {
-    return (postData as { post?: ApiPost; data?: { post?: ApiPost } }).post
-      ?? (postData as { data?: { post?: ApiPost } }).data?.post
-      ?? (postData as ApiPost);
-  }, []);
+  const resolveFetchedPost = useCallback((response: PostFetchResponse | null) => {
+    if (!response) return null;
+    const item = 'public_id' in response ? response : response.post ?? response.data?.post;
+    if (!item || (!item.author && !isDeletedMarker(item.deleted_at))) return null;
+    return item;
+  }, [isDeletedMarker]);
 
   const authorName = post?.author?.displayname || post?.author?.username;
-  const rawContent = post?.content && (typeof post.content === 'object' && post.content !== null)
-    ? (post.content as Record<string, string>).en || (post.content as Record<string, string>).tr || Object.values(post.content as Record<string, string>).find(Boolean)
-    : '';
-  const postExcerpt = htmlToPlainText(typeof rawContent === 'string' ? rawContent : '').slice(0, 120).trim() || undefined;
+  const postExcerpt = React.useMemo(() => {
+    if (!post || post.audience !== 'public' || isDeletedMarker(post.deleted_at)) return;
+    return htmlToPlainText(articleExcerpt(post.content, defaultLanguage)).slice(0, 120).trim() || undefined;
+  }, [post, defaultLanguage, isDeletedMarker]);
   const canonicalPath = username && postId ? `/${username}/status/${postId}` : postId ? `/status/${postId}` : undefined;
   const canonicalUrl = canonicalPath ? `${SITE_URL}${canonicalPath}` : undefined;
   const seoTitle = authorName
@@ -162,11 +166,12 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
       try {
         if (cancelled || !isMountedRef.current) return;
         setLoading(true);
+        setPost(null);
         setError(null);
         const postData = await api.fetchPost(postId) as PostFetchResponse;
         if (cancelled || !isMountedRef.current) return;
         const resolvedPost = resolveFetchedPost(postData);
-        if (isDeletedMarker(resolvedPost?.deleted_at)) {
+        if (resolvedPost && isDeletedMarker(resolvedPost.deleted_at)) {
           setIsDeleted(true);
           setPost(resolvedPost);
           setLoading(false);
@@ -226,6 +231,7 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
         if (cancelled || !isMountedRef.current) return;
 
         const resolvedPost = resolveFetchedPost(postData);
+        if (!resolvedPost) return;
         handlePostUpdate(resolvedPost);
 
         const stillProcessing = Array.isArray(resolvedPost?.attachments)
@@ -259,7 +265,7 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
     ? 'cv-card-surface-soft border-white/10 text-zinc-300'
     : 'border-white/70 bg-white/75 text-slate-600';
   const replyPosts = React.useMemo(
-    () => (post?.children || []).filter((child) => !isDeletedMarker(child.deleted_at)),
+    () => (post?.children || []).filter((child) => child?.author && !isDeletedMarker(child.deleted_at)),
     [post?.children, isDeletedMarker]
   );
 
@@ -268,7 +274,7 @@ const PostDetails: React.FC<PostDetailsProps> = ({ showChildren = true, ...restP
     try {
       const postData = await api.fetchPost(postId) as PostFetchResponse;
       const resolvedPost = resolveFetchedPost(postData);
-      handlePostUpdate(resolvedPost);
+      if (resolvedPost) handlePostUpdate(resolvedPost);
     } catch (err) {
       console.error('Error refreshing post details:', err);
     }

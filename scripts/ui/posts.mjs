@@ -28,6 +28,7 @@ try {
   });
   await page.goto('http://localhost:5173/?tab=flows');
   const feed=page.locator('.cv-feed-post .cv-post').first();await feed.waitFor();
+  await feed.getByText('Parity post content',{exact:true}).waitFor();
   await feed.getByText('Parity poll question',{exact:true}).waitFor();
   assert.equal(await feed.getByText('Parity option one',{exact:true}).count(),1);
   const outer=feed.locator('..');
@@ -85,6 +86,7 @@ try {
   await feed.getByRole('button',{name:'Comment',exact:true}).click();await page.locator('.cv-modal-glass-panel').waitFor();assert.equal(new URL(page.url()).pathname,'/','Reply does not navigate the card');
   await page.goto('http://localhost:5173/ersan/status/2113015734824079360');
   const detail=page.locator('.cv-post').first();await detail.waitFor();await detail.getByText('Parity poll question',{exact:true}).waitFor();await controlsFit(detail);
+  await detail.getByText('Parity post content',{exact:true}).waitFor();
   const gutters=await page.locator('.cv-post-detail-content').evaluate(e=>({left:getComputedStyle(e).paddingLeft,right:getComputedStyle(e).paddingRight,width:e.getBoundingClientRect().width,parent:e.parentElement.getBoundingClientRect().width}));assert.equal(gutters.left,'0px');assert.equal(gutters.right,'0px');assert.equal(gutters.width,gutters.parent);assert.equal(await detail.getByRole('button',{name:'Bookmark',exact:true}).getAttribute('aria-pressed'),'true','Feed and detail share saved actions');
   await detail.getByRole('button',{name:'Like post',exact:true}).focus();assert.deepEqual(await detail.getByRole('button',{name:'Like post',exact:true}).evaluate(e=>({outline:getComputedStyle(e).outlineStyle,shadow:getComputedStyle(e).boxShadow})),{outline:'none',shadow:'none'});
   assert.deepEqual(errors,[]);results.push({...item,status:'passed',checks:['Cool and detail use same renderer, poll/options and multi-attachment data','six responsive actions; four toggle APIs and failure rollback; gallery escapes containment and closes at viewport size','saved initial engagement and bookmark persist to detail; failure rolls back','reply opens without card navigation','no card border/radius or focus ring; detail uses column width with zero outer gutters'],calls});console.log(item.width,item.language,'post parity passed');await context.close();

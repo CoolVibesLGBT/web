@@ -6,7 +6,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import type { Place } from '../types/places';
 import { api } from '../services/api';
-import { generatePlaceImage, getLocalizedContent, avatarURL } from '../helpers/helpers';
+import { generatePlaceImage, avatarURL } from '../helpers/helpers';
 import { PostLexicalContent } from '../features/post/Post';
 import { useSEO } from '../hooks/useSEO';
 import { useApp } from '../contexts/AppContext';
@@ -227,7 +227,8 @@ const PlaceDetailsScreen: React.FC = () => {
                 </h2>
                 <div className="overflow-hidden rounded-[12px] border border-[var(--cv-card-border)] bg-[var(--cv-card-bg-solid)] p-4">
                   <PostLexicalContent
-                    content={getLocalizedContent(place.content as Record<string, unknown>, defaultLanguage)}
+                    content={place.content}
+                    language={defaultLanguage}
                     theme={theme}
                   />
                 </div>

@@ -47,24 +47,3 @@
 .cv-article-link form { display: grid; gap: .75rem; }
 .cv-article-link-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
 .cv-article-link-actions .cv-btn { min-height: 44px; }
-
-/* Block styles also apply to published posts, which reuse the same Lexical nodes. */
-.lexical-editor > code { display: block; margin-block: .35rem .5rem; padding: .75rem; border-radius: 6px; background: var(--cv-composer-fill); color: var(--cv-neutral-1); font: .882rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
-.editor-input.lexical-editor blockquote { margin-block: .35rem .5rem; padding: .25rem .6rem; border: 0; border-inline-start: 3px solid var(--color-brand); border-radius: 4px; background: color-mix(in srgb, var(--color-brand) 8%, transparent); color: var(--cv-neutral-1); font-style: normal; }
-.lexical-editor :is(h4, h5, h6) { margin-block: .75rem .4rem; font-weight: 600; color: var(--cv-neutral-1); line-height: 1.35; }
-.lexical-editor h4 { font-size: 1.059rem; } .lexical-editor h5 { font-size: 1rem; } .lexical-editor h6 { font-size: .941rem; }
-.lexical-editor li[role='checkbox'] { position: relative; padding-inline-start: 2rem; list-style: none; outline: none; }
-.lexical-editor li[role='checkbox']::before { content: ''; position: absolute; inset-inline-start: 0; top: .15em; width: 1.25rem; height: 1.25rem; border: 2px solid var(--cv-neutral-3); border-radius: 50%; }
-.lexical-editor[contenteditable='true'] li[role='checkbox']::before { cursor: pointer; }
-.lexical-editor li[role='checkbox'][aria-checked='true']::before { border-color: var(--color-brand); background: var(--color-brand); }
-.lexical-editor li[role='checkbox'][aria-checked='true']::after { content: ''; position: absolute; inset-inline-start: .47rem; top: .38em; width: .32rem; height: .6rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
-.lexical-editor li[role='checkbox'][aria-checked='true'] { color: var(--cv-neutral-2); text-decoration: line-through; }
-.lexical-editor .cv-article-table-scroll { max-width: 100%; margin-block: .5rem; overflow-x: auto; }
-.lexical-editor table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.lexical-editor table col { min-width: 7rem; }
-.lexical-editor :is(td, th) { min-width: 7rem; padding: .5rem; border: 1px solid var(--cv-inner-border); text-align: start; vertical-align: top; font-weight: inherit; }
-.lexical-editor th { background: var(--cv-composer-fill); font-weight: 600; }
-.lexical-editor :is(td, th) p:last-child { margin: 0; }
-/* The mobile editor stores a spoiler as this same inline style. Hover or tap reveals it. */
-.lexical-editor span[style*='currentcolor'] { border-radius: 4px; cursor: pointer; }
-.lexical-editor[contenteditable='true'] span[style*='currentcolor'], .lexical-editor span[style*='currentcolor']:hover { background-color: color-mix(in srgb, currentcolor 18%, transparent) !important; }

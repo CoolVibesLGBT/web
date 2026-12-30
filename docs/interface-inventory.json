@@ -1,4 +1,12 @@
 {
+  "articleReview": {
+    "date": "2026-12-30",
+    "routes": ["/?compose=post", "/?tab=flows", "/:username/status/:postId", "/profile", "/profile?edit=1", "/:username", "/places/:publicId"],
+    "scope": ["Keyboard and touch formatting", "Wide tables", "Concealed text and links", "Plain text and localized Lexical documents", "Biography save, reload and edit", "Link preview descriptions"],
+    "assets": ["Existing articleIcons.ts SVG paths", "Bundled Lucide menu icons", "Shared Roboto and fallback fonts"],
+    "verification": ["article-editor-checks.json", "post-parity-checks.json", "scripts/ui/bio.mjs", "scripts/ui/profile-guest.mjs", "scripts/check-contracts.mjs", "interface-audit.md"],
+    "limits": "Intercepted browser requests. Place descriptions and imported biography colors checked separately at 390 px. No real accounts, live publishing, external sharing, physical devices or screenshot comparison."
+  },
   "discoveryAndCheckInReview": {
     "date": "2026-12-30",
     "routes": ["/nearby", "/search", "/checkin"],
@@ -377,7 +385,7 @@
       "dialogs": [],
       "sharedComponents": [],
       "virtualized": false,
-      "visualVerification": "pending"
+      "visualVerification": "Keyboard focus after Escape verified in the article table picker. Other popover consumers were not individually checked."
     },
     {
       "file": "src/components/ui/PwaInstallPrompt.tsx",
@@ -1853,16 +1861,6 @@
       "file": "src/features/post/CreatePost.tsx",
       "states": [
         {
-          "name": "[activeEditor, setActiveEditor]",
-          "type": null,
-          "initial": "editor"
-        },
-        {
-          "name": "[, setIsLinkEditMode]",
-          "type": null,
-          "initial": "false"
-        },
-        {
           "name": "[_postText, _setPostText]",
           "type": null,
           "initial": "''"
@@ -1879,7 +1877,7 @@
         },
         {
           "name": "[editorInstance, setEditorInstance]",
-          "type": "unknown",
+          "type": "LexicalEditor | null",
           "initial": "null"
         },
         {
@@ -2172,11 +2170,9 @@
         2403
       ],
       "dialogs": [],
-      "sharedComponents": [
-        "AnimatedEmptyState"
-      ],
+      "sharedComponents": ["AnimatedEmptyState", "ArticleToolbarPlugin", "ArticleHistory", "Sheet"],
       "virtualized": false,
-      "visualVerification": "pending",
+      "visualVerification": "Article composer header, editor, menus, history, table and send bar checked by DOM measurements. See articleReview for scope.",
       "uiUpdate": {
         "date": "2026-10-22",
         "components": [
@@ -2607,7 +2603,7 @@
         "Post"
       ],
       "virtualized": false,
-      "visualVerification": "pending",
+      "visualVerification": "Plain text, concealed links, tables and post controls checked in Chromium fixtures. See articleReview.",
       "uiUpdate": {
         "date": "2026-10-22",
         "components": [
@@ -4687,9 +4683,9 @@
         311
       ],
       "dialogs": [],
-      "sharedComponents": [],
+      "sharedComponents": ["PostLexicalContent"],
       "virtualized": false,
-      "visualVerification": "pending"
+      "visualVerification": "Turkish dark mode, 390 px. Verified the localized article, tap to reveal and literal markup in plain text. Other place actions unvisited."
     },
     {
       "file": "src/screens/PlacesScreen.tsx",
@@ -4794,7 +4790,7 @@
         "Post"
       ],
       "virtualized": false,
-      "visualVerification": "pending",
+      "visualVerification": "Fixture checks for the shared post renderer. See articleReview and post-parity-checks.json.",
       "uiUpdate": {
         "date": "2026-10-22",
         "components": [
@@ -4825,24 +4821,13 @@
     },
     {
       "file": "src/screens/ProfileBio.tsx",
-      "states": [
-        {
-          "name": "[activeEditor, setActiveEditor]",
-          "type": null,
-          "initial": "editor"
-        },
-        {
-          "name": "[, setIsLinkEditMode]",
-          "type": null,
-          "initial": "false"
-        }
-      ],
+      "states": [],
       "fields": [],
       "headings": [],
       "dialogs": [],
-      "sharedComponents": [],
+      "sharedComponents": ["ArticleToolbarPlugin", "ArticleHistory"],
       "virtualized": false,
-      "visualVerification": "pending",
+      "visualVerification": "Biography formatting, toolbar geometry, save and reload checked in Chromium fixtures. See articleReview.",
       "runtimeVerification": {
         "scope": "/profile and /profile?edit=1 biography preview and editor",
         "change": "Wrap imported text and inline nodes in paragraphs before appending them to the Lexical root.",

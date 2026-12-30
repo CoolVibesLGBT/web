@@ -27,7 +27,8 @@ import ArticleIcon from './ArticleIcon'
 import ArticleMenu, { type ArticleMenuItem } from './ArticleMenu'
 import TableSizePicker, { type TableSize } from './TableSizePicker'
 import type { ArticleIconName } from './articleIcons'
-import { SPOILER_COLOR, useArticleHistory, useArticleState } from './useArticleState'
+import { SPOILER_COLOR } from '../../articleText'
+import { useArticleHistory, useArticleState } from './useArticleState'
 import './article-toolbar.css'
 
 type Tool = {

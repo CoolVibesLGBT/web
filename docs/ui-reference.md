@@ -105,8 +105,10 @@ Additional repeatable suites: `node scripts/check-ui.mjs discovery posts empty-s
 
 ## Article editor and check-in (2026-12-30)
 
-The post, reply and classified composers follow the mobile `ArticleEditor`: a round close button, centered title, undo/redo capsule, one unframed writing surface and a persistent tool bar with a round send action. `ArticleToolbarPlugin` uses the existing Lexical nodes and commands. It shows insertion tools at the caret and text tools for a selection. Alignment, size, letter case, highlight and colors stay in its More menu. `ProfileBio` uses the text tools of the same bar.
+The post, reply and classified composers follow the mobile `ArticleEditor` with a round close button, centered title, undo/redo capsule, one writing surface and a persistent toolbar. `ArticleToolbarPlugin` shows insertion tools at the caret and text tools for a selection. Alignment, size, letter case, highlight and colors stay in its More menu. `ProfileBio` uses the text tools of the same bar.
+
+Posts and place descriptions accept localized plain text or Lexical documents. Plain text keeps line breaks and displays markup literally. A wide table scrolls within its post. In a read-only article or biography, pressing Enter or Space, tapping or clicking reveals hidden text. A concealed link requires a second activation to navigate. Editors keep the text legible while marking the hidden range. Biography HTML imports only the toolbar's color, background, size and case options in addition to Lexical's standard conversions.
 
 Check-in follows the mobile `CheckInPicker`: location, activity heading, search, `ViewTabs` categories, removable selections and one virtual tag grid. The note, attachments and submit action stay fixed below. Categories live in `checkinTags.ts` because the API does not supply them; keep them in step with mobile `checkin_data.dart`.
 
-Run `yarn check:ui article checkin`. Without a local API, set `CHECKIN_CATALOG` to a JSON export of the tag seed and `CHECKIN_ARTWORK` to `core/static/checkin`. These are DOM fixtures, not a real-device or live-post check.
+Run `yarn check:ui article bio posts profile-guest` for the editor, saved biography, feed, detail and guest profile. For `yarn check:ui checkin` without a local API, set `CHECKIN_CATALOG` to a JSON export of the tag seed and `CHECKIN_ARTWORK` to `core/static/checkin`. These browser fixtures use intercepted requests and do not exercise a physical device or publish a live post.

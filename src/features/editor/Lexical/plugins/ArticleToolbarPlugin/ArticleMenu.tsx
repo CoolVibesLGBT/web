@@ -38,7 +38,7 @@ export default function ArticleMenu({ anchor, label, items, onClose }: {
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? controls.length - 1
       : (current + (forward ? 1 : controls.length - 1)) % controls.length
     event.preventDefault()
-    controls[next]?.focus({ preventScroll: true })
+    controls[next]?.focus()
   }
 
   const choice = (item: ArticleMenuItem, compact = false) => item.color

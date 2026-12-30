@@ -10,8 +10,7 @@ import {
   $getSelection, $isElementNode, $isRangeSelection, CAN_REDO_COMMAND, CAN_UNDO_COMMAND,
   COMMAND_PRIORITY_LOW, SELECTION_CHANGE_COMMAND, type LexicalEditor,
 } from 'lexical'
-
-export const SPOILER_COLOR = 'currentcolor'
+import { SPOILER_COLOR } from '../../articleText'
 
 const initial = {
   selected: false, table: false, block: 'paragraph', align: 'left', link: '',

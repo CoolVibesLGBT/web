@@ -3,6 +3,7 @@
   "results": [
     {
       "width": 320,
+      "height": 568,
       "language": "tr",
       "theme": "light",
       "status": "passed",
@@ -11,20 +12,20 @@
           "x": 0,
           "y": 0,
           "width": 320,
-          "height": 900,
+          "height": 568,
           "top": 0,
           "right": 320,
-          "bottom": 900,
+          "bottom": 568,
           "left": 0
         },
         "bar": {
           "x": 0,
-          "y": 836.015625,
+          "y": 504.015625,
           "width": 320,
           "height": 63.984375,
-          "top": 836.015625,
+          "top": 504.015625,
           "right": 320,
-          "bottom": 900,
+          "bottom": 568,
           "left": 0
         }
       },
@@ -33,33 +34,35 @@
         "headings, text formats, spoiler, validated link, alignment",
         "checklist toggle, table size picker, insert/edit/delete, undo and redo",
         "menus fit, Escape keeps the draft",
-        "intercepted Lexical JSON and shared feed renderer"
+        "intercepted Lexical JSON, wide table and concealed link reveal in feed"
       ]
     },
     {
       "width": 390,
+      "height": 844,
       "language": "en",
       "theme": "dark",
+      "touch": true,
       "status": "passed",
       "geometry": {
         "root": {
           "x": 0,
           "y": 0,
           "width": 390,
-          "height": 900,
+          "height": 844,
           "top": 0,
           "right": 390,
-          "bottom": 900,
+          "bottom": 844,
           "left": 0
         },
         "bar": {
           "x": 0,
-          "y": 836.015625,
+          "y": 780.015625,
           "width": 390,
           "height": 63.984375,
-          "top": 836.015625,
+          "top": 780.015625,
           "right": 390,
-          "bottom": 900,
+          "bottom": 844,
           "left": 0
         }
       },
@@ -68,7 +71,7 @@
         "headings, text formats, spoiler, validated link, alignment",
         "checklist toggle, table size picker, insert/edit/delete, undo and redo",
         "menus fit, Escape keeps the draft",
-        "intercepted Lexical JSON and shared feed renderer"
+        "intercepted Lexical JSON, wide table and concealed link reveal in feed"
       ]
     },
     {
@@ -104,7 +107,7 @@
         "headings, text formats, spoiler, validated link, alignment",
         "checklist toggle, table size picker, insert/edit/delete, undo and redo",
         "menus fit, Escape keeps the draft",
-        "intercepted Lexical JSON and shared feed renderer"
+        "intercepted Lexical JSON, wide table and concealed link reveal in feed"
       ]
     },
     {
@@ -139,7 +142,7 @@
         "headings, text formats, spoiler, validated link, alignment",
         "checklist toggle, table size picker, insert/edit/delete, undo and redo",
         "menus fit, Escape keeps the draft",
-        "intercepted Lexical JSON and shared feed renderer"
+        "intercepted Lexical JSON, wide table and concealed link reveal in feed"
       ]
     }
   ]

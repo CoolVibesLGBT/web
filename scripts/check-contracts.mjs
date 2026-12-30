@@ -554,6 +554,37 @@ const imageHelpers = compile('src/helpers/helpers.tsx', {
   '../platform/runtime': { resolvePublicAssetUrl: path => path },
 })
 
+test('articles keep localized text and Lexical documents distinct', () => {
+  const { articleContent } = compile('src/features/post/articleContent.ts')
+  const document = { root: { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'text', text: 'Hello' }] }] } }
+  const encoded = JSON.stringify(document)
+  for (const value of [document, document.root, encoded, { en: document }, { tr: ' ', en: encoded }]) {
+    assert.equal(JSON.stringify(articleContent(value, 'tr-TR')), encoded)
+  }
+  const translations = { en: encoded, tr: 'Merhaba', 'tr-TR': 'Selam' }
+  assert.equal(articleContent(translations, 'tr-TR'), 'Selam')
+  assert.equal(articleContent(translations, 'tr-CY'), 'Merhaba')
+  for (const literal of ['First\nSecond', '<i>Text</i>', '{unfinished', '{"example":123}']) {
+    assert.equal(articleContent(literal, 'en'), literal)
+  }
+  for (const empty of [null, undefined, {}, { tr: '', en: null }]) assert.equal(articleContent(empty, 'tr'), '')
+})
+
+test('article previews omit spoilers and format data, including inside links', () => {
+  const { articleExcerpt } = compile('src/features/post/articleContent.ts')
+  const document = { root: { type: 'root', children: [
+    { type: 'heading', children: [{ type: 'text', text: 'Title' }] },
+    { type: 'paragraph', children: [
+      { type: 'link', url: 'https://example.invalid', children: [
+        { type: 'text', text: 'Hidden', style: 'font-size: 20px; background-color:currentColor;' },
+      ] },
+      { type: 'text', text: 'An' }, { type: 'text', text: 'swer', format: 1 },
+    ] },
+  ] } }
+  assert.equal(articleExcerpt({ en: JSON.stringify(document), tr: 'Başlık' }, 'en'), 'Title Answer')
+  assert.equal(articleExcerpt({ en: document, tr: 'Başlık' }, 'tr'), 'Başlık')
+})
+
 test('avatar sources prefer usable thumbnails, then originals and local initials', () => {
   const { avatarSources, avatarURL } = imageHelpers
   const photo = { avatar: { file: { variants: { image: {

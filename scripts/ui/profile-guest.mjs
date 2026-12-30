@@ -31,6 +31,7 @@ try {
     await expect(page).toHaveTitle(new RegExp('@' + user.username))
     await expect(profile.locator('h1')).toHaveText(user.displayname)
     await expect(profile.locator('.cv-profile-bio')).toContainText(user.bio[item.language])
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', /Profile biography/)
     await expect(profile.locator('.cv-profile-metadata')).toContainText(user.location.display)
     await expect(profile.locator('.cv-profile-metadata a')).toHaveAttribute('href', user.website)
     await expect(profile).not.toContainText(tr.profile.privacy_limited_badge)
@@ -83,6 +84,7 @@ try {
       await expect(profile).toContainText(tr.profile.privacy_limited_badge)
       await expect(profile).not.toContainText(user.location.display)
       await expect(profile.locator('.cv-profile-bio, .cv-profile-metadata a, .cv-profile-tabs')).toHaveCount(0)
+      await expect(page.locator('meta[property="og:description"]')).not.toHaveAttribute('content', /Profile biography/)
       await expect(profile.locator('.cv-profile-connection').first()).toBeDisabled()
     }
     assert(calls.includes('user.fetch_profile'))

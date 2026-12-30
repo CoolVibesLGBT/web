@@ -6,23 +6,28 @@ import { browser, root, setup } from './fixture.mjs';
 const documentEnd = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End';
 const results = [];
 try {
-  await Promise.all([
-    { width: 320, language: 'tr', theme: 'light' },
-    { width: 390, language: 'en', theme: 'dark' },
+  for (const item of [
+    { width: 320, height: 568, language: 'tr', theme: 'light' },
+    { width: 390, height: 844, language: 'en', theme: 'dark', touch: true },
     { width: 820, language: 'ar', theme: 'dark', large: true },
     { width: 1440, language: 'en', theme: 'light' },
-  ].map(async item => {
+  ]) {
     const { context, page, user, errors } = await setup(item);
+    if (item.height) await page.setViewportSize({ width: item.width, height: item.height });
     const strings = JSON.parse(fs.readFileSync(`${root}/src/locales/${item.language}/common.json`));
     const label = strings.editor;
-    let submission;
+    let submission, post;
     await page.route('http://localhost:4001/**', route => {
-      const data = route.request().postData() ?? '';
-      if (!/name="action"\r\n\r\npost\.create/.test(data) && !route.request().url().includes('post.create')) return route.fallback();
+      const request = route.request(), data = request.postData() ?? '';
+      const action = new URL(request.url()).searchParams.get('action') ?? data.match(/name="action"\r\n\r\n([^\r]+)/)?.[1];
+      if (action === 'post.fetch') return route.fulfill({ json: { success: true, data: { post } } });
+      if (action !== 'post.create') return route.fallback();
       submission = data;
       const now = new Date().toISOString();
-      return route.fulfill({ json: { success: true, data: { post: { id: '11111111-1111-4111-8111-111111111111', public_id: '2113015734824079360',
-        author_id: user.id, author: user, content: data.match(/name="content"\r\n\r\n([^\r]+)/)?.[1] ?? null, created_at: now, updated_at: now, children: [], attachments: [], engagements: { counts: {}, engagement_details: [] } } } } });
+      post = { id: '11111111-1111-4111-8111-111111111111', public_id: '2113015734824079360', audience: 'public',
+        author_id: user.id, author: user, content: { [item.language]: data.match(/name="content"\r\n\r\n([^\r]+)/)?.[1] },
+        created_at: now, updated_at: now, children: [], attachments: [], engagements: { counts: {}, engagement_details: [] } };
+      return route.fulfill({ json: { success: true, data: { post } } });
     });
     await page.goto('http://localhost:5173/?compose=post');
     const dialog = page.locator('.cv-composer-dialog');
@@ -40,6 +45,7 @@ try {
     };
     await tool('block').waitFor();
     await page.waitForTimeout(400);
+    if (item.touch) await expect(editor).not.toBeFocused();
     await expect(send).toBeDisabled();
     const layout = async () => {
       const geometry = await dialog.evaluate(el => {
@@ -81,6 +87,11 @@ try {
     await link.locator('button[type="submit"]').click();
     await expect(link).toHaveCount(0);
     await expect(editor.locator('a')).toHaveAttribute('href', 'https://example.invalid/');
+    await choose('more', label.uppercase);
+    await expect(editor.locator('a strong')).toHaveCSS('text-transform', 'uppercase');
+    await tool('spoiler').click();
+    await expect(tool('spoiler')).toHaveAttribute('aria-pressed', 'true');
+    await expect(editor.locator('a strong')).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
     await choose('more', label.align_center);
     await expect(editor.locator('p').first()).toHaveCSS('text-align', 'center');
     await expect(editor).toBeFocused();
@@ -115,6 +126,7 @@ try {
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
     await expect(editor.locator('table')).toHaveCount(0);
+    await expect(tool('table')).toBeFocused();
     await tool('table').click();
     await size(2, 4).hover();
     await expect(picked).toHaveCount(8);
@@ -174,17 +186,56 @@ try {
     await page.keyboard.type('End');
     await layout();
     await expect(editor.getByText('End', { exact: true })).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await tool('table').click();
+    await size(2, 6).click();
+    await page.keyboard.type('Wide');
+    await expect(editor.locator('th').first()).toHaveText('Wide');
+    await layout();
     await send.click();
     await expect(dialog).toHaveCount(0);
     for (const value of ['"type":"heading"', '"tag":"h1"', '"listType":"check"', '"checked":true', '"type":"link"']) {
       assert(submission?.includes(value), 'Missing document data: ' + value);
     }
-    await page.locator('.cv-feed-post .lexical-editor li[role="checkbox"]').first().waitFor();
+    const published = page.locator('.cv-feed-post .lexical-editor').first();
+    await expect(published.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    const spoiler = published.getByRole('button', { name: label.spoiler }).filter({ hasText: 'Bold words' });
+    await expect(spoiler.locator('strong')).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+    const beforeReveal = page.url();
+    if (item.touch) await spoiler.tap();
+    else if (item.width === 320) await spoiler.press('Enter');
+    else await spoiler.click();
+    const revealed = published.getByRole('link', { name: /bold words/i });
+    await expect(revealed).toHaveAttribute('href', 'https://example.invalid/');
+    await expect(revealed.locator('strong')).toHaveCSS('text-transform', 'uppercase');
+    await expect(revealed.locator('strong')).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+    assert.equal(page.url(), beforeReveal, 'Revealing a spoiler must not follow the link or open the post');
+    const table = published.locator('.cv-article-table-scroll');
+    await expect(table.locator('th')).toHaveCount(6);
+    await expect(table.locator('th').first()).toHaveText('Wide');
+    assert(await published.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    if (item.width <= 390) {
+      assert(await table.evaluate(el => { el.scrollLeft = 500; return el.scrollLeft > 0 }), 'Wide tables scroll independently');
+    }
+    await page.goto(`http://localhost:5173/${user.username}/status/${post.public_id}`);
+    const detail = page.locator('.cv-post-detail-card .lexical-editor').first();
+    await detail.waitFor();
+    await expect(detail.locator('a[data-article-reveal]')).toHaveText('Bold words');
+    await expect(detail.locator('.cv-article-table-scroll th')).toHaveCount(6);
+    const description = await page.locator('meta[property="og:description"]').getAttribute('content');
+    assert.match(description, /^Heading/);
+    assert.doesNotMatch(description, /bold words|"root"|example\.invalid/i);
+    if (item.width === 390) {
+      post = null;
+      await page.reload();
+      await page.getByText(strings.post_details.errors.not_found, { exact: true }).waitFor();
+      await expect(page.locator('.cv-post')).toHaveCount(0);
+    }
+    await expect(page.locator('vite-error-overlay')).toHaveCount(0);
     assert.deepEqual(errors, []);
-    results.push({ ...item, status: 'passed', geometry: { root: geometry.root, bar: geometry.bar }, checks: ['header, scrolling document and fixed bar', 'headings, text formats, spoiler, validated link, alignment', 'checklist toggle, table size picker, insert/edit/delete, undo and redo', 'menus fit, Escape keeps the draft', 'intercepted Lexical JSON and shared feed renderer'] });
+    results.push({ ...item, status: 'passed', geometry: { root: geometry.root, bar: geometry.bar }, checks: ['header, scrolling document and fixed bar', 'headings, text formats, spoiler, validated link, alignment', 'checklist toggle, table size picker, insert/edit/delete, undo and redo', 'menus fit, Escape keeps the draft', 'intercepted Lexical JSON, wide table and concealed link reveal in feed'] });
     console.log(item.width, item.language, 'article editor passed');
     await context.close();
-  }));
-  results.sort((a, b) => a.width - b.width);
+  }
   fs.writeFileSync(`${root}/docs/article-editor-checks.json`, JSON.stringify({ method: 'Chromium DOM fixtures with an intercepted post API. No screenshots or live posts.', results }, null, 2) + '\n');
 } finally { await browser.close(); }

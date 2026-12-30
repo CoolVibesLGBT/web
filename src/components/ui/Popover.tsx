@@ -32,7 +32,13 @@ export default function Popover({ anchor, onClose, children, label, className = 
     };
     const toggle = (event: Event) => { if ((event as ToggleEvent).newState === 'closed') close.current(); };
     const outside = (event: PointerEvent) => { if (manual && event.target instanceof Node && !popup.contains(event.target) && !anchor?.contains(event.target)) close.current(); };
-    const escape = (event: KeyboardEvent) => { if (manual && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close.current(); } };
+    const escape = (event: KeyboardEvent) => {
+      if (!manual || event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (popup.contains(document.activeElement)) anchor?.focus({ preventScroll: true });
+      close.current();
+    };
     position(); popup.showPopover();
     popup.addEventListener('toggle', toggle);
     window.addEventListener('resize', position);

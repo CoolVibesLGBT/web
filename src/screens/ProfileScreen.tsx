@@ -1406,7 +1406,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ inline = false, isEmbed =
     }
     return '';
   }, [user?.bio, user?.default_language, defaultLanguage]);
-  const profileBioExcerpt = htmlToPlainText(profileBioText).slice(0, 150);
+  // Link previews have no reveal control. Use the generic description for restricted or concealed bios.
+  const profileBioExcerpt = user?.privacy_level === PrivacyLevel.Public && !/background-color:\s*currentcolor/i.test(profileBioText)
+    ? htmlToPlainText(profileBioText).slice(0, 150)
+    : '';
   useSEO({
     title: profileDisplayName ? `${profileDisplayName} (@${profileUsername})` : profileUsername ? `@${profileUsername}` : 'Profile',
     description: profileBioExcerpt

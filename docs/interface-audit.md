@@ -1,5 +1,15 @@
 # Web interface design record
 
+## Writing, publishing and reading articles — 2026-12-30
+
+The editor, feed and biography use the same Lexical text classes. Changes to case, underline and strikethrough now appear in the document. In a preview, tapping a concealed link reveals its text first. Enter and Space also reveal text. The editor keeps it readable while composing. Wide tables scroll inside the article. On a touch viewport the composer and biography editor do not take focus on entry.
+
+Post descriptions use the visible words in the selected language when the post is public. Profiles with a restricted biography or a spoiler use a generic description. A missing post shows the translated fallback.
+
+The [composer checks](article-editor-checks.json) exercise a heading, linked bold text, a checklist, table operations, keyboard navigation, undo, redo and intercepted submission. The [biography checks](../scripts/ui/bio.mjs) save HTML through the profile form, reload the profile, reveal the saved range and reopen it for editing. Chromium covered Turkish at 320 × 568, English at 390 × 844 with touch input, enlarged Arabic RTL at 820 × 900 and English at 1440 × 900. The [feed and detail checks](../scripts/ui/posts.mjs) also exercise plain text alongside polls and photos.
+
+At 390 px in Turkish dark mode, a separate check opened a localized document at `/places/:publicId`, revealed a formatted word, then loaded a plain description containing literal markup. Biography preview and editing preserved imported foreground and background colors, lowercase and a 22 px text size. An unrelated positioning declaration did not carry through. These checks used the existing article SVGs and shared fonts. API calls were intercepted. External link launches, live submissions and physical devices remain unverified. No screenshots were captured.
+
 ## Nearby views and check-in composer — 2026-12-30
 
 Nearby offers Grid, List, Card and Map. The previous animated view, its preview route and its membership promotion have been removed. Nearby reads its saved preference first, migrates any older setting and defaults to Grid when a value is unsupported. The [profile controls fixture](../scripts/ui/profile-controls.mjs) checks both storage keys on reload, ignores outdated view events and verifies the current reaction.
